@@ -19,6 +19,7 @@ import {
   totalesTandas,
   useFaltantesTanda,
   useRegistrarTanda,
+  useTeoricaRectificada,
   useTandasOrden,
   type OrdenProduccion,
   type TandaFila,
@@ -185,6 +186,9 @@ export function ModalEnvasado({
   const [obs, setObs] = useState('');
   const [finaliza, setFinaliza] = useState(false);
   const [obtenida, setObtenida] = useState<number | string>('');
+  /* Pedido del 2026-11-30 (Naza): el obtenido arranca con la teórica (rectificada si la hay). */
+  const rect = useTeoricaRectificada(orden.id).data ?? null;
+  const teorica = Number(rect?.cantidad ?? orden.cantidad_teorica);
 
   const previstas =
     (orden as { unidades_previstas?: number | null }).unidades_previstas ?? null;
@@ -260,13 +264,18 @@ export function ModalEnvasado({
           }
           description="Si no, queda pendiente para cargar los días siguientes."
           checked={finaliza}
-          onChange={(e) => setFinaliza(e.currentTarget.checked)}
+          onChange={(e) => {
+            const si = e.currentTarget.checked;
+            setFinaliza(si);
+            if (si && obtenida === '' && teorica > 0) setObtenida(teorica);
+          }}
         />
         {finaliza ? (
           <NumberInput
             label={`Granel obtenido (${orden.unidad})`}
             decimalScale={3}
             min={0}
+            description={`Teórica: ${numero(teorica, 3)} ${orden.unidad}. Corregila si salió otra cantidad.`}
             value={obtenida}
             onChange={setObtenida}
           />
