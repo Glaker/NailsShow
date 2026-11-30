@@ -1749,6 +1749,47 @@ export type Database = {
           },
         ]
       }
+      cotizacion_imagenes: {
+        Row: {
+          anulada: boolean
+          cotizacion_id: string
+          creado_en: string
+          creado_por: string
+          datos: string
+          id: string
+          nombre: string | null
+          orden: number
+        }
+        Insert: {
+          anulada?: boolean
+          cotizacion_id: string
+          creado_en?: string
+          creado_por?: string
+          datos: string
+          id?: string
+          nombre?: string | null
+          orden?: number
+        }
+        Update: {
+          anulada?: boolean
+          cotizacion_id?: string
+          creado_en?: string
+          creado_por?: string
+          datos?: string
+          id?: string
+          nombre?: string | null
+          orden?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cotizacion_imagenes_cotizacion_id_fkey"
+            columns: ["cotizacion_id"]
+            isOneToOne: false
+            referencedRelation: "cotizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cotizacion_lineas: {
         Row: {
           alicuota_iva: number | null
@@ -1871,6 +1912,7 @@ export type Database = {
           contenido_cantidad: number | null
           contenido_unidad: string | null
           costo_unitario: number | null
+          cotizacion_principal_id: string | null
           creado_en: string
           creado_por: string
           destino: Database["comercial"]["Enums"]["destino_cotizacion_enum"]
@@ -1909,6 +1951,7 @@ export type Database = {
           contenido_cantidad?: number | null
           contenido_unidad?: string | null
           costo_unitario?: number | null
+          cotizacion_principal_id?: string | null
           creado_en?: string
           creado_por?: string
           destino?: Database["comercial"]["Enums"]["destino_cotizacion_enum"]
@@ -1947,6 +1990,7 @@ export type Database = {
           contenido_cantidad?: number | null
           contenido_unidad?: string | null
           costo_unitario?: number | null
+          cotizacion_principal_id?: string | null
           creado_en?: string
           creado_por?: string
           destino?: Database["comercial"]["Enums"]["destino_cotizacion_enum"]
@@ -1994,6 +2038,13 @@ export type Database = {
             columns: ["cliente_potencial_id"]
             isOneToOne: false
             referencedRelation: "clientes_potenciales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cotizaciones_cotizacion_principal_id_fkey"
+            columns: ["cotizacion_principal_id"]
+            isOneToOne: false
+            referencedRelation: "cotizaciones"
             referencedColumns: ["id"]
           },
           {
@@ -2816,6 +2867,8 @@ export type Database = {
       }
       facturas_x: {
         Row: {
+          anulada_en: string | null
+          anulada_por: string | null
           canal: string
           cargada_en: string
           cargada_por: string
@@ -2824,12 +2877,17 @@ export type Database = {
           emisor_cuit: string
           fecha: string
           id: string
+          motivo_anulacion: string | null
           numero: string
+          numero_normalizado: string | null
+          pdf_sha256: string | null
           pedido_id: string | null
           tipo: string
           total: number | null
         }
         Insert: {
+          anulada_en?: string | null
+          anulada_por?: string | null
           canal?: string
           cargada_en?: string
           cargada_por?: string
@@ -2838,12 +2896,17 @@ export type Database = {
           emisor_cuit?: string
           fecha: string
           id?: string
+          motivo_anulacion?: string | null
           numero: string
+          numero_normalizado?: string | null
+          pdf_sha256?: string | null
           pedido_id?: string | null
           tipo?: string
           total?: number | null
         }
         Update: {
+          anulada_en?: string | null
+          anulada_por?: string | null
           canal?: string
           cargada_en?: string
           cargada_por?: string
@@ -2852,7 +2915,10 @@ export type Database = {
           emisor_cuit?: string
           fecha?: string
           id?: string
+          motivo_anulacion?: string | null
           numero?: string
+          numero_normalizado?: string | null
+          pdf_sha256?: string | null
           pedido_id?: string | null
           tipo?: string
           total?: number | null
@@ -8742,6 +8808,10 @@ export type Database = {
       }
     }
     Functions: {
+      agregar_producto_cotizacion: {
+        Args: { p_principal: string }
+        Returns: string
+      }
       alicuota_iva_arca: { Args: { p_alicuota: number }; Returns: number }
       alta_producto_de_sku: { Args: { p_sku_id: string }; Returns: string }
       anular_cobro_cliente: {
@@ -8759,6 +8829,10 @@ export type Database = {
       anular_etiquetado: {
         Args: { p_etiquetado_id: string; p_motivo: string }
         Returns: undefined
+      }
+      anular_factura_venta: {
+        Args: { p_id: string; p_motivo: string }
+        Returns: number
       }
       anular_movimiento: {
         Args: { p_motivo: string; p_movimiento_id: string }
@@ -9255,6 +9329,21 @@ export type Database = {
         Args: { p_factura_id: string }
         Returns: boolean
       }
+      factura_ya_cargada: {
+        Args: {
+          p_emisor_cuit: string
+          p_numero: string
+          p_pdf_sha256: string
+          p_tipo: string
+        }
+        Returns: {
+          cargada_en: string
+          cargada_por: string
+          numero: string
+          pdf_igual: boolean
+          tipo: string
+        }[]
+      }
       faltantes_en_curso: {
         Args: never
         Returns: {
@@ -9434,6 +9523,10 @@ export type Database = {
         }[]
       }
       normalizar_nombre: { Args: { p: string }; Returns: string }
+      numero_comprobante_normalizado: {
+        Args: { p_numero: string }
+        Returns: string
+      }
       origen_insumo: {
         Args: { p_insumo_id: string; p_pedido_id: string }
         Returns: string
@@ -9507,6 +9600,7 @@ export type Database = {
         }
         Returns: string
       }
+      quitar_producto_cotizacion: { Args: { p_id: string }; Returns: undefined }
       recalcular_venta: { Args: { p_pedido_id: string }; Returns: undefined }
       registrar_cobro_cliente: {
         Args: {
@@ -12102,6 +12196,47 @@ export type Database = {
           },
         ]
       }
+      ordenes_teorica_rectificaciones: {
+        Row: {
+          cantidad: number
+          cantidad_anterior: number
+          id: string
+          motivo: string
+          orden: number
+          orden_id: string
+          rectifico_en: string
+          rectifico_por: string
+        }
+        Insert: {
+          cantidad: number
+          cantidad_anterior: number
+          id?: string
+          motivo: string
+          orden?: never
+          orden_id: string
+          rectifico_en?: string
+          rectifico_por?: string
+        }
+        Update: {
+          cantidad?: number
+          cantidad_anterior?: number
+          id?: string
+          motivo?: string
+          orden?: never
+          orden_id?: string
+          rectifico_en?: string
+          rectifico_por?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ordenes_teorica_rectificaciones_orden_id_fkey"
+            columns: ["orden_id"]
+            isOneToOne: false
+            referencedRelation: "ordenes_produccion"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pares_volumen_exceso: {
         Row: {
           a: number[]
@@ -13719,6 +13854,10 @@ export type Database = {
         }
         Returns: string
       }
+      rectificar_teorica_orden: {
+        Args: { p_cantidad: number; p_motivo: string; p_orden_id: string }
+        Returns: string
+      }
       reemitir_rotulo_lote_insumo: {
         Args: { p_lote_id: string }
         Returns: undefined
@@ -13788,6 +13927,7 @@ export type Database = {
         }
         Returns: Json
       }
+      teorica_vigente: { Args: { p_orden_id: string }; Returns: number }
       terminar_orden: {
         Args: { p_cantidad: number; p_id: string; p_unidades: number }
         Returns: undefined
