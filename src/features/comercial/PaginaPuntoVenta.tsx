@@ -260,9 +260,12 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
   const lotesDe = (productoId: string | null) =>
     (lotes.data ?? []).filter((l) => l.producto_id === productoId && Number(l.saldo) > 0);
 
-  const [historialDe, setHistorialDe] = useState<{ id: string; nombre: string } | null>(
-    null,
-  );
+  const [historialDe, setHistorialDe] = useState<{
+    id: string;
+    nombre: string;
+    /** Solo lo del último mes (pedido del 2026-11-30, buscador sin stock). */
+    ultimoMes?: boolean;
+  } | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [sentido, setSentido] = useState<'entra' | 'sale'>('sale');
   const [tipo, setTipo] = useState<string>('SALIDA_VENTA');
@@ -502,6 +505,13 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           stock={stockTodos.data ?? []}
           depositoId={deposito.id}
           nombreDeposito={nombreDeposito}
+          onMovimientos={(p) =>
+            setHistorialDe({
+              id: p.id,
+              nombre: `${p.codigo_interno} ${p.nombre}`,
+              ultimoMes: true,
+            })
+          }
         />
 
         {rubros.length > 1 ? (
@@ -643,7 +653,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
       <Modal
         opened={historialDe !== null}
         onClose={() => setHistorialDe(null)}
-        title={`Movimientos · ${historialDe?.nombre ?? ''} · ${config.titulo}`}
+        title={`Movimientos${historialDe?.ultimoMes ? ' del último mes' : ''} · ${historialDe?.nombre ?? ''} · ${config.titulo}`}
         size="xl"
         radius="md"
       >
@@ -652,6 +662,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
             productoId={historialDe.id}
             depositoId={deposito.id}
             nombreDeposito={nombreDeposito}
+            ultimoMes={historialDe.ultimoMes ?? false}
           />
         ) : null}
       </Modal>
@@ -999,10 +1010,12 @@ function HistorialMovimientos({
   productoId,
   depositoId,
   nombreDeposito,
+  ultimoMes = false,
 }: {
   productoId: string;
   depositoId: string;
   nombreDeposito: (id: string) => string;
+  ultimoMes?: boolean;
 }) {
   const nomina = useNomina();
   // Trae el producto en todos los depósitos: la otra punta de una
@@ -1010,6 +1023,7 @@ function HistorialMovimientos({
   const todas = useMovimientosProductoPt(productoId);
   const refs = useReferenciasMovimientosPt(todas.data);
   const [cuantos, setCuantos] = useState(50);
+  const [abiertoEn] = useState(() => Date.now());
 
   if (todas.isLoading) return <Skeleton h={240} />;
   // Un error no es «sin movimientos»: decirlo así escondía la falla.
@@ -1020,11 +1034,16 @@ function HistorialMovimientos({
       </Alert>
     );
   }
-  const visibles = (todas.data ?? []).filter((m) => m.deposito_id === depositoId);
+  const desde = ultimoMes ? abiertoEn - 31 * 24 * 3600 * 1000 : 0;
+  const visibles = (todas.data ?? []).filter(
+    (m) => m.deposito_id === depositoId && new Date(m.ocurrido_en).getTime() >= desde,
+  );
   if (visibles.length === 0) {
     return (
       <Text size="sm" c="dimmed">
-        Este producto todavía no tiene movimientos en este depósito.
+        {ultimoMes
+          ? 'Este producto no tuvo movimientos en este depósito en el último mes.'
+          : 'Este producto todavía no tiene movimientos en este depósito.'}
       </Text>
     );
   }
@@ -1145,6 +1164,7 @@ function BuscadorStock({
   stock,
   depositoId,
   nombreDeposito,
+  onMovimientos,
 }: {
   busqueda: string;
   onBusqueda: (v: string) => void;
@@ -1152,6 +1172,7 @@ function BuscadorStock({
   stock: { producto_id: string; deposito_id: string; saldo: number }[];
   depositoId: string;
   nombreDeposito: (id: string) => string;
+  onMovimientos: (p: { id: string; codigo_interno: string; nombre: string }) => void;
 }) {
   const hay = busqueda.trim().length >= 2;
   const encontrados = hay
@@ -1196,7 +1217,16 @@ function BuscadorStock({
             : no hay en este depósito.{' '}
             {otros.length > 0
               ? `Hay ${otros.map((x) => `${numero(x.n, 0)} en ${nombreDeposito(x.d)}`).join(', ')}.`
-              : 'Tampoco hay en otro depósito.'}
+              : 'Tampoco hay en otro depósito.'}{' '}
+            {/* Pedido del 2026-11-30 (Naza): ver por qué se quedó sin stock. */}
+            <Button
+              size="compact-sm"
+              variant="subtle"
+              leftSection={<IconHistory size={14} />}
+              onClick={() => onMovimientos(p)}
+            >
+              Movimientos del último mes
+            </Button>
           </Alert>
         );
       })}
