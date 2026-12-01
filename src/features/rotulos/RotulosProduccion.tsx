@@ -228,7 +228,10 @@ export function PlanillaRotulosProduccion({
   const desdeOrden = (o: OrdenProduccion, clave: number): Renglon => {
     const p = (productos.data ?? []).find((x) => x.id === o.producto_id);
     const i = listaTerceros.findIndex((t) => t.id === p?.tercero_id);
-    const cant = o.unidades_obtenidas ?? o.cantidad_obtenida ?? o.cantidad_teorica;
+    // Producto terminado: en unidades, las obtenidas o las previstas; kg solo
+    // si la orden no tiene ninguna de las dos (pedido del 2026-12-01).
+    const unidades = o.unidades_obtenidas ?? o.unidades_previstas;
+    const cant = unidades ?? o.cantidad_obtenida ?? o.cantidad_teorica;
     return {
       clave,
       ordenId: o.id,
@@ -236,7 +239,10 @@ export function PlanillaRotulosProduccion({
       producto: p?.nombre ?? '',
       // Mismo formato que el loteo: DDMMAAAA (pedido del 2026-10-23).
       lote: textoLote(o.jornada),
-      cantidad: `${numero(Number(cant), 2)} ${o.unidades_obtenidas !== null ? 'unidades' : o.unidad}`,
+      cantidad:
+        unidades !== null
+          ? `${numero(unidades)} unidades`
+          : `${numero(Number(cant), 2)} ${o.unidad}`,
       cliente: i >= 0 ? listaTerceros[i]!.nombre : 'Nail Show',
       estado: 'Aprobado',
       color: i >= 0 ? COLORES_TERCEROS[i % COLORES_TERCEROS.length]! : MAGENTA,
