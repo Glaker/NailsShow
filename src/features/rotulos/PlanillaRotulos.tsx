@@ -24,8 +24,17 @@ import { imprimirRotulo } from './imprimir';
 
 type Estado = Rotulo['estado'];
 
-/** Los rótulos que tiene sentido tener impresos: los del circuito. */
-const ESTADOS: Estado[] = ['CUARENTENA', 'EN_ANALISIS', 'APROBADO', 'RECHAZADO'];
+/**
+ * Los rótulos que tiene sentido tener impresos: los del circuito y el azul
+ * del saldo de apertura, para que su lote no arranque en cuarentena.
+ */
+const ESTADOS: Estado[] = [
+  'CUARENTENA',
+  'EN_ANALISIS',
+  'APROBADO',
+  'RECHAZADO',
+  'SALDO_APERTURA',
+];
 
 /** Rótulos por hoja A4 apaisada: tres de ancho, dos de alto (global.css). */
 export const POR_HOJA = 6;
