@@ -106,7 +106,11 @@ const esquemaLote = z.object({
   planchas_etiquetas: z.number().int().nonnegative().nullable(),
   etiquetas_por_plancha: z.number().int().nonnegative().nullable(),
   protocolo_recibido: z.boolean(),
-  peso_pigmento_kg: z.number().nonnegative().nullable(),
+  // Vacío llega como '': es «sin pesar», y el aviso de RN-03 lo da el submit.
+  peso_pigmento_kg: z.preprocess(
+    (v) => (v === '' ? null : v),
+    z.number().nonnegative().nullable(),
+  ),
   contenedores_limpiados: z.boolean(),
   /* Costo del lote (comercial.costos_lote). Opcional: si queda vacío se carga
      después desde Costos › Lotes. Lo valida la base, no este esquema. */
