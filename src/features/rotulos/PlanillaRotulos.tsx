@@ -254,7 +254,9 @@ export function CeldasInsumos({
 /** Imprime la hoja cuando están todos los QR (se generan aparte). */
 export function imprimirPlanilla(selector: string, total: number) {
   const planilla = document.querySelector<HTMLElement>(selector);
-  const listo = () => (planilla?.querySelectorAll('img').length ?? 0) >= total;
+  // Solo los QR: las fotos de insumo ya vienen cargadas y no cuentan.
+  const listo = () =>
+    (planilla?.querySelectorAll('img[alt^="Código QR"]').length ?? 0) >= total;
   const intentar = (n: number) =>
     listo() || n === 0
       ? imprimirRotulo(planilla)

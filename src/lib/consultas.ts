@@ -106,6 +106,27 @@ export function useLotesPorEstado() {
 }
 
 /* ------------------------------------------------------------------------- *
+ * Fotos de insumos (20261201140000): van en el rótulo APROBADO.
+ * ------------------------------------------------------------------------- */
+
+/** Foto vigente de cada insumo, por id de insumo. */
+export function useFotosInsumos() {
+  return useQuery({
+    queryKey: ['insumo_fotos'],
+    // ponytail: trae todas (≈15 KB c/u); filtrar por insumo si pasan de unos cientos.
+    queryFn: async () => {
+      const { data, error } = await gmp()
+        .from('insumo_fotos')
+        .select('insumo_id, datos')
+        .eq('anulada', false);
+      if (error) throw error;
+      return new Map(data.map((f) => [f.insumo_id, f.datos]));
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+/* ------------------------------------------------------------------------- *
  * Lotes de insumo
  * ------------------------------------------------------------------------- */
 
