@@ -294,8 +294,8 @@ export function FormularioInsumo({
             {...form.getInputProps('requiere_protocolo', { type: 'checkbox' })}
           />
           <Switch
-            label="Se pesa durante la recepción"
-            description="RN-03 · pigmentos y similares"
+            label="Es pigmento: se pesa al recibirlo"
+            description="RN-03 · solo pigmentos. No es la unidad de medida: un aceite o un extracto va sin tildar."
             {...form.getInputProps('requiere_pesada_recepcion', { type: 'checkbox' })}
           />
           <Switch
