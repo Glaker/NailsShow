@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { Box, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
 import QRCode from 'qrcode';
 import { useFotosInsumos, type LoteVista, type Rotulo } from '@/lib/consultas';
 import { fecha, fechaHora, numero } from '@/lib/formato';
@@ -56,12 +56,14 @@ export function NombreGrande({ etiqueta, valor }: { etiqueta: string; valor: str
 /** Dato secundario del rótulo con foto: en chico, en un renglón. */
 function CampoChico({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
-    <Text fz={12} lh={1.3}>
-      <Text span fz={10} fw={700} style={{ letterSpacing: 0.6, opacity: 0.7 }}>
-        {etiqueta.toUpperCase()}:
-      </Text>{' '}
-      {valor}
-    </Text>
+    <Box style={{ minWidth: 0 }}>
+      <Text fz={10} fw={700} lh={1.2} style={{ letterSpacing: 0.6, opacity: 0.7 }}>
+        {etiqueta.toUpperCase()}
+      </Text>
+      <Text fz={14} fw={600} lh={1.2} style={{ overflowWrap: 'anywhere' }}>
+        {valor}
+      </Text>
+    </Box>
   );
 }
 
@@ -116,7 +118,7 @@ export function cantidadDelLote(
 ): string {
   return lote.cantidad_unidades === null || lote.cantidad_unidades === undefined
     ? ''
-    : `${numero(lote.cantidad_unidades, 3)} ${lote.unidad ?? ''}`.trim();
+    : `${numero(lote.cantidad_unidades, Number.isInteger(Number(lote.cantidad_unidades)) ? 0 : 3)} ${lote.unidad ?? ''}`.trim();
 }
 
 export function RotuloLote({
@@ -191,59 +193,65 @@ export function RotuloLote({
       </Group>
 
       {foto ? (
-        <Group align="flex-start" wrap="nowrap" p="md" pt="sm" gap="md">
-          <img
-            src={foto}
-            alt={`Foto de ${lote.insumo_nombre ?? 'el insumo'}`}
-            width={170}
-            height={170}
-            style={{ display: 'block', objectFit: 'contain', flexShrink: 0 }}
-          />
-          <Stack gap="xs" style={{ flex: 1, minWidth: 0 }}>
-            <Text
-              fz={30}
-              fw={800}
-              lh={1.05}
-              lineClamp={3}
-              style={{ overflowWrap: 'anywhere' }}
-            >
-              {lote.insumo_nombre ?? '—'}
-            </Text>
-            {textoCantidad ? (
-              <Text fz={30} fw={800} lh={1.1}>
-                {textoCantidad}
+        // Foto, nombre y cantidad arriba; el resto en chico abajo, a todo el
+        // ancho, para no dejar vacío el espacio bajo la foto.
+        <Stack gap="sm" p="md" pt="sm">
+          <Group align="flex-start" wrap="nowrap" gap="md">
+            <img
+              src={foto}
+              alt={`Foto de ${lote.insumo_nombre ?? 'el insumo'}`}
+              width={160}
+              height={160}
+              style={{ display: 'block', objectFit: 'contain', flexShrink: 0 }}
+            />
+            <Stack gap="xs" style={{ flex: 1, minWidth: 0 }}>
+              <Text
+                fz={28}
+                fw={800}
+                lh={1.05}
+                lineClamp={4}
+                style={{ overflowWrap: 'anywhere' }}
+              >
+                {lote.insumo_nombre ?? '—'}
               </Text>
-            ) : null}
-            <Group align="flex-end" justify="space-between" wrap="nowrap" gap="xs">
-              <Stack gap={0} style={{ minWidth: 0 }}>
-                <CampoChico
-                  etiqueta="N° interno / código"
-                  valor={`${lote.numero_registro_interno ?? '—'} · ${lote.codigo_interno ?? '—'}`}
-                />
-                <CampoChico
-                  etiqueta="Lote proveedor"
-                  valor={lote.lote_proveedor ?? '—'}
-                />
-                <CampoChico
-                  etiqueta="Validez"
-                  valor={lote.plazo_validez ? fecha(lote.plazo_validez) : 'No indicado'}
-                />
-                <CampoChico etiqueta="Proveedor" valor={lote.proveedor ?? '—'} />
-              </Stack>
-              {qr ? (
-                <img
-                  src={qr}
-                  alt="Código QR del lote"
-                  width={72}
-                  height={72}
-                  style={{ display: 'block', flexShrink: 0 }}
-                />
-              ) : (
-                <Box w={72} h={72} style={{ background: '#f1f3f5', borderRadius: 4 }} />
-              )}
-            </Group>
-          </Stack>
-        </Group>
+              {textoCantidad ? (
+                <Text fz={30} fw={800} lh={1.1}>
+                  {textoCantidad}
+                </Text>
+              ) : null}
+            </Stack>
+          </Group>
+          <Group align="flex-end" justify="space-between" wrap="nowrap" gap="sm">
+            <SimpleGrid
+              cols={2}
+              spacing="sm"
+              verticalSpacing={4}
+              style={{ flex: 1, minWidth: 0 }}
+            >
+              <CampoChico
+                etiqueta="N° interno / código"
+                valor={`${lote.numero_registro_interno ?? '—'} · ${lote.codigo_interno ?? '—'}`}
+              />
+              <CampoChico etiqueta="Lote proveedor" valor={lote.lote_proveedor ?? '—'} />
+              <CampoChico
+                etiqueta="Validez"
+                valor={lote.plazo_validez ? fecha(lote.plazo_validez) : 'No indicado'}
+              />
+              <CampoChico etiqueta="Proveedor" valor={lote.proveedor ?? '—'} />
+            </SimpleGrid>
+            {qr ? (
+              <img
+                src={qr}
+                alt="Código QR del lote"
+                width={84}
+                height={84}
+                style={{ display: 'block', flexShrink: 0 }}
+              />
+            ) : (
+              <Box w={84} h={84} style={{ background: '#f1f3f5', borderRadius: 4 }} />
+            )}
+          </Group>
+        </Stack>
       ) : (
         <>
           <NombreGrande etiqueta="Nombre" valor={lote.insumo_nombre ?? '—'} />
