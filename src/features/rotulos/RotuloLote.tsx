@@ -131,10 +131,11 @@ export function RotuloLote({
   const [qr, setQr] = useState<string | null>(null);
   const estado = rotulo.estado;
   const tinta = TINTA[estado];
-  // El APROBADO lleva la foto del insumo, si tiene (pedido del 2026-12-01).
+  // Lo que se puede usar lleva la foto del insumo, si tiene (pedido del
+  // 2026-12-01): el APROBADO y el saldo de apertura, que también se usa.
   const fotos = useFotosInsumos();
-  const foto =
-    estado === 'APROBADO' && lote.insumo_id ? fotos.data?.get(lote.insumo_id) : undefined;
+  const conFoto = estado === 'APROBADO' || estado === 'SALDO_APERTURA';
+  const foto = conFoto && lote.insumo_id ? fotos.data?.get(lote.insumo_id) : undefined;
 
   useEffect(() => {
     let vigente = true;
