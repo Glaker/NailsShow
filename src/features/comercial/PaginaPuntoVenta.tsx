@@ -62,6 +62,7 @@ import { CorregirReparto } from '@/features/produccion/Hermanos';
 import type { DepositoHermanos } from '@/lib/consultasHermanos';
 import { PanelCalle5 } from './Calle5';
 import { ArmarPack } from './ArmarPack';
+import { inferirRubro } from './rubros';
 
 /**
  * Qué depósito de producto terminado muestra la pantalla. La de Calle 5 es la
@@ -284,14 +285,27 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
      mayorista, como en el portal de clientes (pedido del 2026-11-16). Lo que no
      está en la lista va al final, en «Otros». */
   const enLista = new Map((lista.data ?? []).map((f) => [f.producto_id, f]));
-  const rubroDe = (id: string | null) =>
-    rubroSinPromo(id ? enLista.get(id)?.rubro : null);
+  /* Lo que no está en la lista va al rubro que se deduce del nombre
+     (pedido del 2026-12-02), al final de ese rubro. */
+  const ubicacion = (id: string | null, nombre: string | null) => {
+    const f = id ? enLista.get(id) : undefined;
+    if (f) return { rubro: f.rubro, orden: f.orden_lista ?? Infinity };
+    const r = inferirRubro(nombre ?? '', lista.data ?? []);
+    const finDelRubro = Math.max(
+      ...(lista.data ?? []).filter((x) => x.rubro === r).map((x) => x.orden_lista ?? 0),
+    );
+    return { rubro: r, orden: r ? finDelRubro + 0.5 : Infinity };
+  };
+  const ubicados = new Map(
+    stock.data.map((f) => [f.producto_id ?? '', ubicacion(f.producto_id, f.producto)]),
+  );
+  const rubroDe = (id: string | null) => rubroSinPromo(ubicados.get(id ?? '')?.rubro);
   const conStock = stock.data
     .filter((f) => Number(f.saldo) > 0)
     .sort(
       (a, b) =>
-        (enLista.get(a.producto_id ?? '')?.orden_lista ?? Infinity) -
-          (enLista.get(b.producto_id ?? '')?.orden_lista ?? Infinity) ||
+        (ubicados.get(a.producto_id ?? '')?.orden ?? Infinity) -
+          (ubicados.get(b.producto_id ?? '')?.orden ?? Infinity) ||
         (a.producto ?? '').localeCompare(b.producto ?? ''),
     );
   const rubros = [...new Set(conStock.map((f) => rubroDe(f.producto_id)))];
