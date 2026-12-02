@@ -30,6 +30,7 @@ import { BadgeEntrega, BadgeEstadoPedido } from './estadoPedido';
 import { FormularioPedido } from './FormularioPedido';
 import { FaltantesConsolidados } from './FaltantesConsolidados';
 import { VentasEsperandoFecha } from './VentasEsperandoFecha';
+import { PanelFaltantes } from '@/features/ventas/Faltantes';
 import { TableroPedidos, BadgePara } from './TableroPedidos';
 import { useTerceros } from '@/lib/consultasTercerizados';
 
@@ -157,6 +158,7 @@ export function PaginaPedidos() {
       {proponeFechas && pedidos.data ? (
         <Stack mb="md">
           <VentasEsperandoFecha pedidos={pedidos.data} />
+          <PanelFaltantes vista="produccion" />
         </Stack>
       ) : null}
 

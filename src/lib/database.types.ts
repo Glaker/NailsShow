@@ -261,6 +261,13 @@ export type Database = {
             foreignKeyName: "avisos_compra_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "avisos_compra_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_pendientes_despacho"
             referencedColumns: ["pedido_id"]
           },
@@ -2335,6 +2342,13 @@ export type Database = {
             foreignKeyName: "despacho_diferencias_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "despacho_diferencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_pendientes_despacho"
             referencedColumns: ["pedido_id"]
           },
@@ -2434,6 +2448,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "despachos_pt_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -2878,6 +2899,13 @@ export type Database = {
             foreignKeyName: "facturas_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "facturas_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_pendientes_despacho"
             referencedColumns: ["pedido_id"]
           },
@@ -2982,6 +3010,13 @@ export type Database = {
             foreignKeyName: "facturas_x_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "facturas_x_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_pendientes_despacho"
             referencedColumns: ["pedido_id"]
           },
@@ -3070,6 +3105,160 @@ export type Database = {
           },
           {
             foreignKeyName: "facturas_x_renglones_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_tareas_carga"
+            referencedColumns: ["producto_id"]
+          },
+        ]
+      }
+      faltantes_resueltos: {
+        Row: {
+          accion: string
+          id: string
+          motivo: string | null
+          pedido_destino_id: string | null
+          pedido_id: string
+          producto_id: string
+          resuelto_en: string
+          resuelto_por: string
+        }
+        ComputedFields: never
+        Insert: {
+          accion: string
+          id?: string
+          motivo?: string | null
+          pedido_destino_id?: string | null
+          pedido_id: string
+          producto_id: string
+          resuelto_en?: string
+          resuelto_por?: string
+        }
+        Update: {
+          accion?: string
+          id?: string
+          motivo?: string | null
+          pedido_destino_id?: string | null
+          pedido_id?: string
+          producto_id?: string
+          resuelto_en?: string
+          resuelto_por?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_destino_id_fkey"
+            columns: ["pedido_destino_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_destino_id_fkey"
+            columns: ["pedido_destino_id"]
+            isOneToOne: false
+            referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_destino_id_fkey"
+            columns: ["pedido_destino_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_destino_id_fkey"
+            columns: ["pedido_destino_id"]
+            isOneToOne: false
+            referencedRelation: "v_pendientes_despacho"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_destino_id_fkey"
+            columns: ["pedido_destino_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_destino_id_fkey"
+            columns: ["pedido_destino_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["pedido_stock_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_destino_id_fkey"
+            columns: ["pedido_destino_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_pedidas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_pendientes_despacho"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["pedido_stock_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_pedidas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_costo_producto"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltan_etiquetar"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_producto_id_fkey"
             columns: ["producto_id"]
             isOneToOne: false
             referencedRelation: "v_tareas_carga"
@@ -3199,6 +3388,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "fotos_pedido_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -4645,6 +4841,13 @@ export type Database = {
             foreignKeyName: "pedido_cajas_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_cajas_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_pendientes_despacho"
             referencedColumns: ["pedido_id"]
           },
@@ -4770,6 +4973,13 @@ export type Database = {
             foreignKeyName: "pedido_consumos_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_consumos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_pendientes_despacho"
             referencedColumns: ["pedido_id"]
           },
@@ -4849,6 +5059,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_etiquetados_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -4938,6 +5155,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_ordenes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -5057,6 +5281,13 @@ export type Database = {
             foreignKeyName: "pedido_origen_insumos_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_origen_insumos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_pendientes_despacho"
             referencedColumns: ["pedido_id"]
           },
@@ -5155,6 +5386,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_renglones_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -5357,6 +5595,13 @@ export type Database = {
             foreignKeyName: "pedidos_para_pedido_id_fkey"
             columns: ["para_pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedidos_para_pedido_id_fkey"
+            columns: ["para_pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_pendientes_despacho"
             referencedColumns: ["pedido_id"]
           },
@@ -5534,6 +5779,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "propuestas_fecha_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -5826,6 +6078,13 @@ export type Database = {
             foreignKeyName: "reservas_pt_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "reservas_pt_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_pendientes_despacho"
             referencedColumns: ["pedido_id"]
           },
@@ -5981,6 +6240,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "reservas_stock_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -7432,6 +7698,13 @@ export type Database = {
             foreignKeyName: "facturas_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "facturas_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_pendientes_despacho"
             referencedColumns: ["pedido_id"]
           },
@@ -7472,6 +7745,62 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: []
+      }
+      v_faltantes_pedido: {
+        Row: {
+          cliente: string | null
+          cliente_id: string | null
+          codigo: string | null
+          deposito_origen_id: string | null
+          despachado_en: string | null
+          disponible_origen: number | null
+          disponible_total: number | null
+          facturado: number | null
+          faltante: number | null
+          numero: string | null
+          pedido: number | null
+          pedido_id: string | null
+          producto: string | null
+          producto_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "pedido_renglones_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_costo_producto"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "pedido_renglones_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltan_etiquetar"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "pedido_renglones_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_tareas_carga"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "pedidos_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedidos_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_clientes"
+            referencedColumns: ["cliente_id"]
+          },
+        ]
       }
       v_gastos: {
         Row: {
@@ -8090,6 +8419,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "reservas_stock_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -8956,6 +9292,10 @@ export type Database = {
       }
     }
     Functions: {
+      actualizar_factura_venta: {
+        Args: { p_factura: Json; p_pedido_id?: string }
+        Returns: Json
+      }
       agregar_producto_cotizacion: {
         Args: { p_principal: string }
         Returns: string
