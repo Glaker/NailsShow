@@ -18,6 +18,7 @@ import { IconPlus, IconSearch, IconShoppingCart } from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { Vacio } from '@/components/Vacio';
 import { PanelFaltantes } from './Faltantes';
+import { useFaltantesPedido } from '@/lib/consultasFaltantes';
 import { fecha, numero } from '@/lib/formato';
 import {
   ESTADOS_SIN_APROBAR,
@@ -31,7 +32,7 @@ import { BadgeEstadoPedido } from '@/features/comercial/estadoPedido';
 import { useEnviadosPorCliente } from '@/lib/consultasClientesUsuarios';
 
 const pesos = (n: number) => `$${numero(n, 0)}`;
-type Filtro = 'abiertos' | 'entregados' | 'todos';
+type Filtro = 'abiertos' | 'entregados' | 'todos' | 'faltantes';
 
 /** Color de la fila, como en la planilla: verde entregado y pago, naranja con algo pendiente. */
 /** Todavía no se aprobó: no reservó nada ni mandó nada a Producción (20261019120100). */
@@ -87,6 +88,11 @@ export function PaginaVentas() {
   const navigate = useNavigate();
   const [texto, setTexto] = useState('');
   const [filtro, setFiltro] = useState<Filtro>('abiertos');
+  // El numerito: faltantes de pedidos despachados que ya se pueden completar.
+  const faltantes = useFaltantesPedido();
+  const completables = (faltantes.data ?? []).filter(
+    (f) => f.disponible_total >= f.faltante,
+  ).length;
 
   const filas = useMemo(() => {
     const t = texto.trim().toLowerCase();
@@ -122,7 +128,6 @@ export function PaginaVentas() {
           </Button>
         }
       />
-      <PanelFaltantes vista="ventas" />
       <Group mb="md" gap="sm" wrap="wrap">
         <TextInput
           placeholder="Buscar cliente, número, destino…"
@@ -138,10 +143,31 @@ export function PaginaVentas() {
             { value: 'abiertos', label: 'Abiertos' },
             { value: 'entregados', label: 'Entregados' },
             { value: 'todos', label: 'Todos' },
+            {
+              value: 'faltantes',
+              label: (
+                <Group gap={6} wrap="nowrap" justify="center">
+                  Faltantes
+                  {completables > 0 ? (
+                    <Badge
+                      circle
+                      size="md"
+                      color="red"
+                      variant="filled"
+                      aria-label={`${completables} se pueden completar`}
+                    >
+                      {completables}
+                    </Badge>
+                  ) : null}
+                </Group>
+              ),
+            },
           ]}
         />
       </Group>
-      {ventas.isLoading ? (
+      {filtro === 'faltantes' ? (
+        <PanelFaltantes vista="ventas" />
+      ) : ventas.isLoading ? (
         <Skeleton h={320} radius="lg" />
       ) : filas.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
