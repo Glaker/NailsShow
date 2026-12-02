@@ -137,7 +137,7 @@ export function PanelFaltantes({ vista }: { vista: 'ventas' | 'produccion' }) {
                   <Table.Td ta="right" fw={700}>
                     {numero(p.faltan, 0)}
                   </Table.Td>
-                  <Table.Td ta="right" c={p.hay >= p.faltan ? undefined : 'red.8'}>
+                  <Table.Td ta="right" {...(p.hay < p.faltan ? { c: 'red.8' } : {})}>
                     {numero(p.hay, 0)}
                   </Table.Td>
                   <Table.Td>{p.pedidos.join(', ')}</Table.Td>
