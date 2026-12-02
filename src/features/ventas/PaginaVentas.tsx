@@ -17,6 +17,7 @@ import {
 import { IconPlus, IconSearch, IconShoppingCart } from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { Vacio } from '@/components/Vacio';
+import { PanelFaltantes } from './Faltantes';
 import { fecha, numero } from '@/lib/formato';
 import {
   ESTADOS_SIN_APROBAR,
@@ -121,6 +122,7 @@ export function PaginaVentas() {
           </Button>
         }
       />
+      <PanelFaltantes vista="ventas" />
       <Group mb="md" gap="sm" wrap="wrap">
         <TextInput
           placeholder="Buscar cliente, número, destino…"

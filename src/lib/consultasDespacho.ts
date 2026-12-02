@@ -132,6 +132,7 @@ const invalidar = (qc: ReturnType<typeof useQueryClient>) => {
     'pendientes-despacho',
     'disponible-pt',
     'stock-pt',
+    'faltantes-pedido',
   ])
     void qc.invalidateQueries({ queryKey: [k] });
 };

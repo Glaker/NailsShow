@@ -80,6 +80,14 @@ import {
   useVenta,
   type FilaLista,
 } from '@/lib/consultasVentas';
+import {
+  estadoStock,
+  mismoCliente,
+  useFaltantesPedido,
+  useResolverFaltantes,
+  type Faltante,
+} from '@/lib/consultasFaltantes';
+import { BotonDescartar } from './Faltantes';
 
 const pesos = (n: number) => `$${numero(n, 0)}`;
 const pct = (n: number) => `${numero(n * 100, 0)} %`;
@@ -550,6 +558,11 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
   const [deC5, setDeC5] = useState<Record<string, number | string>>({});
 
   const v = venta.data?.venta;
+  /* Faltantes de pedidos anteriores del cliente (pedido de Ventas,
+     2026-12-02): se ofrecen para agregar; quedan resueltos al guardar. */
+  const faltantes = useFaltantesPedido();
+  const resolverFaltantes = useResolverFaltantes();
+  const [agregados, setAgregados] = useState(new Map<string, Faltante>());
   // Circuito de 20261019120100: el pedido se edita hasta que Ventas lo
   // aprueba. Con la fecha ya propuesta, cambiar productos o cantidades lo
   // devuelve a Producción para reconfirmar (lo hace la base).
@@ -662,6 +675,17 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
       caja: caja.get(pid)?.pct ?? null,
       cantidad_caja: caja.get(pid)?.uds ?? null,
     }));
+  const faltantesCliente = (faltantes.data ?? []).filter(
+    (f) =>
+      f.pedido_id !== id &&
+      !agregados.has(`${f.pedido_id}|${f.producto_id}`) &&
+      cliente.trim() !== '' &&
+      mismoCliente(f, clienteFiscal?.id ?? v?.cliente_id, cliente),
+  );
+  const agregarFaltante = (f: Faltante) => {
+    setCant((m) => new Map(m).set(f.producto_id, (m.get(f.producto_id) ?? 0) + f.faltante));
+    setAgregados((m) => new Map(m).set(`${f.pedido_id}|${f.producto_id}`, f));
+  };
   const guardarBorrador = async () => {
     const nuevoId = await guardar.mutateAsync({
       id,
@@ -669,6 +693,14 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
       lineas: lineas(),
       previos: venta.data?.renglones ?? [],
     });
+    if (agregados.size > 0) {
+      await resolverFaltantes.mutateAsync({
+        faltantes: [...agregados.values()],
+        accion: 'AGREGADO',
+        destino: nuevoId,
+      });
+      setAgregados(new Map());
+    }
     if (nuevo) void navigate(`/ventas/${nuevoId}`, { replace: true });
     return nuevoId;
   };
@@ -954,6 +986,57 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           title="Aprobado con faltantes: sale con menos unidades"
         >
           {datos.faltantesNota}
+        </Alert>
+      ) : null}
+
+      {editable && (faltantesCliente.length > 0 || agregados.size > 0) ? (
+        <Alert
+          color="orange"
+          variant="light"
+          mb="md"
+          icon={<IconTruckDelivery size={20} />}
+          title="Este cliente tiene faltantes de pedidos anteriores"
+        >
+          <Text size="sm" mb="xs">
+            Lo pidió y no se le pudo entregar. Agregalo a este pedido, o descartalo si ya
+            no lo quiere.
+          </Text>
+          <Table verticalSpacing={4}>
+            <Table.Tbody>
+              {faltantesCliente.map((f) => {
+                const e = estadoStock(f);
+                return (
+                  <Table.Tr key={`${f.pedido_id}-${f.producto_id}`}>
+                    <Table.Td>
+                      {numero(f.faltante, 0)} × {f.producto}
+                      <Text size="xs" c="dimmed">
+                        del pedido {f.numero}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Badge color={e.color} variant="light">
+                        {e.texto}
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td>
+                      <Group gap="xs" justify="flex-end" wrap="nowrap">
+                        <Button size="sm" onClick={() => agregarFaltante(f)}>
+                          Agregar a este pedido
+                        </Button>
+                        <BotonDescartar faltantes={[f]} />
+                      </Group>
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              })}
+            </Table.Tbody>
+          </Table>
+          {agregados.size > 0 ? (
+            <Text size="sm" mt="xs" fw={600}>
+              Agregado: {[...agregados.values()].map((f) => `${numero(f.faltante, 0)} × ${f.producto}`).join(', ')}.
+              Queda registrado al guardar el pedido.
+            </Text>
+          ) : null}
         </Alert>
       ) : null}
 
