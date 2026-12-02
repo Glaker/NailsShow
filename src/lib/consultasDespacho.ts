@@ -239,6 +239,36 @@ export function useCargarFacturaVenta() {
   });
 }
 
+/**
+ * La versión modificada de una factura ya cargada (mismo comprobante, otro
+ * PDF): la base anula la vieja y carga esta en una transacción (20261202120000).
+ */
+export function useActualizarFactura() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: { pedidoId: string | null; canal: Canal; factura: FacturaX }) => {
+      const r = (await (comercial() as unknown as SupabaseClient).rpc(
+        'actualizar_factura_venta',
+        {
+          p_factura: { ...a.factura, canal: a.canal },
+          p_pedido_id: a.pedidoId,
+        },
+      )) as { data: ResultadoFacturaX | null; error: Error | null };
+      if (r.error) throw r.error;
+      return r.data!;
+    },
+    onSuccess: (r) => {
+      invalidar(qc);
+      avisarExito(
+        r.negativos.length
+          ? `Factura actualizada. ${r.negativos.length} SKU quedaron en negativo: contalos.`
+          : 'Factura actualizada: la anterior quedó anulada y el stock se ajustó a la nueva.',
+      );
+    },
+    onError: avisarError,
+  });
+}
+
 export function useCargarConteo() {
   const qc = useQueryClient();
   return useMutation({

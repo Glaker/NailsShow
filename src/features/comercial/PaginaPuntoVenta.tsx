@@ -28,6 +28,7 @@ import {
   IconArrowUp,
   IconBuildingStore,
   IconClipboardCheck,
+  IconFileSpreadsheet,
   IconFileText,
   IconHistory,
   IconInfoCircle,
@@ -63,6 +64,8 @@ import type { DepositoHermanos } from '@/lib/consultasHermanos';
 import { PanelCalle5 } from './Calle5';
 import { ArmarPack } from './ArmarPack';
 import { inferirRubro } from './rubros';
+import { filasExcelStock } from './excelStock';
+import { descargarXlsx } from '@/lib/xlsx';
 
 /**
  * Qué depósito de producto terminado muestra la pantalla. La de Calle 5 es la
@@ -124,11 +127,35 @@ export function PaginaDepositos() {
   const [params, setParams] = useSearchParams();
   const depositos = useDepositos();
   const stock = useStockPuntoVenta();
+  const productos = useProductos();
   const elegido =
     DEPOSITOS_PT.find((d) => d.config.numero === params.get('dep')) ?? DEPOSITOS_PT[0]!;
+  const excel = () => {
+    const deps = DEPOSITOS_PT.flatMap((d) => {
+      const id = (depositos.data ?? []).find((x) => x.numero === d.config.numero)?.id;
+      return id ? [{ id, nombre: d.nombre }] : [];
+    });
+    const hoy = new Date().toISOString().slice(0, 10);
+    descargarXlsx(
+      filasExcelStock(productos.data ?? [], stock.data ?? [], deps),
+      `stock-${hoy}`,
+      'Stock',
+    );
+  };
 
   return (
     <Stack gap="lg">
+      <Group justify="flex-end">
+        <Button
+          size="md"
+          variant="default"
+          leftSection={<IconFileSpreadsheet size={18} />}
+          disabled={!stock.data || !productos.data || !depositos.data}
+          onClick={excel}
+        >
+          Descargar Excel (negativos y ceros marcados)
+        </Button>
+      </Group>
       <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="md">
         {DEPOSITOS_PT.map((d) => {
           const id = (depositos.data ?? []).find((x) => x.numero === d.config.numero)?.id;
