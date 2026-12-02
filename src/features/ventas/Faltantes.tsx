@@ -81,7 +81,15 @@ export function BotonDescartar({ faltantes }: { faltantes: Faltante[] }) {
 export function PanelFaltantes({ vista }: { vista: 'ventas' | 'produccion' }) {
   const faltantes = useFaltantesPedido();
   const filas = faltantes.data ?? [];
-  if (filas.length === 0) return null;
+  if (filas.length === 0)
+    return vista === 'ventas' && faltantes.isSuccess ? (
+      <Paper withBorder radius="lg" p="md">
+        <Text size="sm" c="dimmed">
+          No hay faltantes pendientes: todo lo pedido se entregó, se agregó a otro pedido o
+          se descartó.
+        </Text>
+      </Paper>
+    ) : null;
 
   if (vista === 'produccion') {
     const porProducto = new Map<
