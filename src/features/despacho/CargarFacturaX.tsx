@@ -22,6 +22,7 @@ import {
   type FacturaX,
 } from '@/lib/facturaX';
 import {
+  useActualizarFactura,
   useCargarConteo,
   useCargarFacturaVenta,
   useCargarFacturaX,
@@ -63,8 +64,11 @@ export function CargarFacturaX({
   const cargar = useCargarFacturaX();
   const vender = useCargarFacturaVenta();
   const contar = useCargarConteo();
+  const actualizar = useActualizarFactura();
   const yaCargada = useFacturaYaCargada(resultado ? null : factura);
   const repetida = yaCargada.data ?? null;
+  // Mismo comprobante con otro PDF: se modificó en Holistor y se puede actualizar.
+  const actualizable = !!repetida && !repetida.pdf_igual;
 
   // El pedido sugerido: el elegido a mano, el que vino de la fila, o el abierto del mismo cliente.
   const sugerido = useMemo(() => {
@@ -139,6 +143,7 @@ export function CargarFacturaX({
     setCanalElegido(null);
     setResultado(null);
     setConteo({});
+    actualizar.reset();
     cerrar();
   };
 
@@ -174,6 +179,7 @@ export function CargarFacturaX({
       {resultado ? (
         <Stack gap="md">
           <Alert color="estadoAprobado" variant="light" title="Factura cargada">
+            {actualizar.isSuccess ? 'La factura anterior quedó anulada y se cargó esta. ' : ''}
             {mayorista
               ? `El stock bajó por lo facturado y lo reservado que no salió volvió a quedar libre. El pedido ${pedido?.numero ?? ''} quedó despachado.`
               : 'El stock de Berna bajó por lo facturado.'}
@@ -302,7 +308,10 @@ export function CargarFacturaX({
                   {repetida.pdf_igual ? 'Este mismo PDF' : 'Este comprobante'} ya lo cargó{' '}
                   {repetida.cargada_por ?? 'otra persona'} el{' '}
                   {fechaHora(repetida.cargada_en)} (factura {repetida.tipo}{' '}
-                  {repetida.numero}). No se puede cargar de nuevo: el stock ya bajó.
+                  {repetida.numero}).{' '}
+                  {actualizable
+                    ? 'Este PDF es distinto: si la modificaste después, actualizala. La anterior queda anulada y el stock se ajusta a esta. Si no, ignorala.'
+                    : 'No se puede cargar de nuevo: el stock ya bajó.'}
                 </Alert>
               ) : null}
               <SegmentedControl
@@ -397,10 +406,27 @@ export function CargarFacturaX({
               ) : null}
               <Group justify="flex-end">
                 <Button variant="default" size="md" onClick={salir}>
-                  Cancelar
+                  {repetida ? 'Ignorar' : 'Cancelar'}
                 </Button>
+                {actualizable ? (
+                  <Button
+                    size="md"
+                    color="orange"
+                    disabled={mayorista && (!pedidoId || renglones.isLoading)}
+                    loading={actualizar.isPending}
+                    onClick={() =>
+                      actualizar.mutate(
+                        { pedidoId: mayorista ? pedidoId : null, canal, factura },
+                        { onSuccess: (r) => setResultado(r) },
+                      )
+                    }
+                  >
+                    Actualizar la factura cargada
+                  </Button>
+                ) : null}
                 <Button
                   size="md"
+                  display={actualizable ? 'none' : undefined}
                   disabled={
                     !!repetida ||
                     yaCargada.isLoading ||
