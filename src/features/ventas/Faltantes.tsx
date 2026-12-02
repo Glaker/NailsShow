@@ -1,17 +1,16 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { notifications } from '@mantine/notifications';
+import { useTieneRol } from '@/features/auth/sesion';
 import {
   Alert,
   Anchor,
   Badge,
   Button,
   Group,
-  Modal,
   Paper,
-  Stack,
   Table,
   Text,
-  Textarea,
 } from '@mantine/core';
 import { IconPackageImport } from '@tabler/icons-react';
 import { fecha, numero } from '@/lib/formato';
@@ -22,55 +21,65 @@ import {
   type Faltante,
 } from '@/lib/consultasFaltantes';
 
-/** «Descartar»: lo saca de la lista; queda quién, cuándo y por qué. */
+/**
+ * «Descartar», sin motivo (pedido de Ventas, 2026-12-02): un toque arma el
+ * botón y el segundo descarta, para que un roce en la tablet no lo pierda.
+ * Lo saca de la lista; queda quién y cuándo.
+ */
 export function BotonDescartar({ faltantes }: { faltantes: Faltante[] }) {
   const resolver = useResolverFaltantes();
-  const [abierto, setAbierto] = useState(false);
-  const [motivo, setMotivo] = useState('');
+  const [seguro, setSeguro] = useState(false);
   return (
-    <>
-      <Button size="sm" variant="default" onClick={() => setAbierto(true)}>
-        Descartar
-      </Button>
-      <Modal
-        opened={abierto}
-        onClose={() => setAbierto(false)}
-        title="Descartar el faltante"
-        centered
-      >
-        <Stack gap="md">
-          <Text size="sm">
-            {faltantes.map((f) => `${numero(f.faltante, 0)} × ${f.producto}`).join(', ')}{' '}
-            del pedido {faltantes[0]?.numero}. Deja de aparecer; queda registrado quién lo
-            descartó y por qué.
-          </Text>
-          <Textarea
-            label="Por qué (opcional)"
-            placeholder="Ej.: el cliente ya no lo quiere"
-            value={motivo}
-            onChange={(e) => setMotivo(e.currentTarget.value)}
-          />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setAbierto(false)}>
-              Volver
-            </Button>
-            <Button
-              color="estadoRechazado"
-              loading={resolver.isPending}
-              onClick={() =>
-                resolver.mutate(
-                  { faltantes, accion: 'DESCARTADO', motivo },
-                  { onSuccess: () => setAbierto(false) },
-                )
-              }
-            >
-              Descartar
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
-    </>
+    <Button
+      size="sm"
+      variant={seguro ? 'filled' : 'default'}
+      {...(seguro ? { color: 'estadoRechazado' } : {})}
+      loading={resolver.isPending}
+      onBlur={() => setSeguro(false)}
+      onClick={() =>
+        seguro ? resolver.mutate({ faltantes, accion: 'DESCARTADO' }) : setSeguro(true)
+      }
+    >
+      {seguro ? '¿Descartar? Tocá de nuevo' : 'Descartar'}
+    </Button>
   );
+}
+
+// Los faltantes ya avisados en esta sesión: al recargar se vuelve a avisar.
+const avisados = new Set<string>();
+
+/**
+ * Pop-up (pedido de Ventas, 2026-12-02): cuando un faltante de un pedido
+ * despachado pasa a tener stock para completarse, avisa en cualquier pantalla
+ * a quien vende. Se revisa cada 5 minutos; tocándolo lleva a Ventas › Faltantes.
+ */
+export function AvisoFaltantes() {
+  const vende = useTieneRol('VENTAS', 'ADMINISTRACION', 'GERENCIA', 'DESPACHO');
+  const navigate = useNavigate();
+  const faltantes = useFaltantesPedido({ enabled: vende, refetchInterval: 5 * 60_000 });
+  useEffect(() => {
+    const nuevos = (faltantes.data ?? []).filter(
+      (f) =>
+        f.disponible_total >= f.faltante && !avisados.has(`${f.pedido_id}|${f.producto_id}`),
+    );
+    if (nuevos.length === 0) return;
+    for (const f of nuevos) avisados.add(`${f.pedido_id}|${f.producto_id}`);
+    notifications.show({
+      color: 'estadoAprobado',
+      autoClose: false,
+      title:
+        nuevos.length === 1
+          ? 'Ya se puede completar un faltante'
+          : `Ya se pueden completar ${nuevos.length} faltantes`,
+      message: `${nuevos
+        .slice(0, 4)
+        .map((f) => `${numero(f.faltante, 0)} × ${f.producto} (${f.cliente}, ${f.numero})`)
+        .join('; ')}${nuevos.length > 4 ? '…' : ''}. Hay stock: consultale al cliente. Tocá para verlos.`,
+      style: { cursor: 'pointer' },
+      onClick: () => void navigate('/ventas?vista=faltantes'),
+    });
+  }, [faltantes.data, navigate]);
+  return null;
 }
 
 /**

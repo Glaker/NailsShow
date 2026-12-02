@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Anchor,
   Badge,
@@ -87,7 +87,15 @@ export function PaginaVentas() {
   const actualizar = useActualizarVenta();
   const navigate = useNavigate();
   const [texto, setTexto] = useState('');
-  const [filtro, setFiltro] = useState<Filtro>('abiertos');
+  const [params] = useSearchParams();
+  const [filtro, setFiltro] = useState<Filtro>(
+    params.get('vista') === 'faltantes' ? 'faltantes' : 'abiertos',
+  );
+  // El pop-up de faltantes lleva acá aunque ya se esté en Ventas.
+  const vista = params.get('vista');
+  useEffect(() => {
+    if (vista === 'faltantes') setFiltro('faltantes');
+  }, [vista]);
   // El numerito: faltantes de pedidos despachados que ya se pueden completar.
   const faltantes = useFaltantesPedido();
   const completables = (faltantes.data ?? []).filter(

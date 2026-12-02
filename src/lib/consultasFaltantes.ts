@@ -41,9 +41,10 @@ export function estadoStock(f: Faltante) {
   return { color: 'gray', texto: `Sin stock (hay ${numero(f.disponible_total, 0)})` };
 }
 
-export function useFaltantesPedido() {
+export function useFaltantesPedido(o: { enabled?: boolean; refetchInterval?: number } = {}) {
   return useQuery({
     queryKey: ['faltantes-pedido'],
+    ...o,
     queryFn: async (): Promise<Faltante[]> => {
       const { data, error } = await comercial()
         .from('v_faltantes_pedido')
