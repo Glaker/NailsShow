@@ -65,6 +65,7 @@ import { SUPERFICIE } from './theme';
 import { MODO_PRACTICA } from '@/lib/practica';
 import { SelectorMoneda } from '@/features/costos/vistaMoneda';
 import { Giorgio } from './giorgio/Giorgio';
+import { AvisoFaltantes } from '@/features/ventas/Faltantes';
 
 /** Cartel fijo de la app de práctica: datos inventados, nada se factura. */
 export function CartelPractica() {
@@ -531,6 +532,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
         {/* La clave por ruta repite la entrada suave en cada cambio de pantalla. */}
         <div className="entrada entrada-pagina" key={pathname}>
+          <AvisoFaltantes />
           {children}
         </div>
       </AppShell.Main>
