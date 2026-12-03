@@ -373,6 +373,13 @@ export function PaginaProductos() {
     'GERENCIA_PRODUCCION',
     'ADMINISTRADOR_SISTEMA',
   );
+  // Gerencia da de alta productos, no los edita (20261203130000).
+  const puedeCrear = useTieneRol(
+    'DIRECCION_TECNICA',
+    'GERENCIA_PRODUCCION',
+    'ADMINISTRADOR_SISTEMA',
+    'GERENCIA',
+  );
 
   const abrirAlta = () => {
     setEnEdicion(undefined);
@@ -402,7 +409,7 @@ export function PaginaProductos() {
         titulo="Catálogo de productos"
         descripcion="Los productos terminados que fabrica la planta. Base de las órdenes de producción."
         acciones={
-          puedeEditar ? (
+          puedeCrear ? (
             <Button leftSection={<IconPlus size={18} />} onClick={abrirAlta}>
               Nuevo producto
             </Button>
@@ -464,7 +471,7 @@ export function PaginaProductos() {
             titulo="El catálogo está vacío"
             descripcion="Cargá los productos terminados que fabrica la planta. Sin catálogo no se puede registrar una producción."
             accion={
-              puedeEditar ? (
+              puedeCrear ? (
                 <Button
                   variant="light"
                   leftSection={<IconPlus size={16} />}
