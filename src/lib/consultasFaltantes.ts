@@ -32,13 +32,17 @@ export const mismoCliente = (
     ? f.cliente_id === clienteId
     : f.cliente.trim().toLowerCase() === cliente.trim().toLowerCase();
 
-/** Si hay stock libre para completar el faltante: en su depósito o en otro. */
+/**
+ * Si el sistema dice que hay stock libre para completar el faltante. Es lo
+ * que dice el sistema: mientras Berna arme cajas sin reservar, hay que
+ * confirmarlo en el depósito (Ventas, 2026-12-03).
+ */
 export function estadoStock(f: Faltante) {
   if (f.disponible_origen >= f.faltante)
-    return { color: 'estadoAprobado', texto: 'Hay stock: consultale al cliente' };
+    return { color: 'estadoAprobado', texto: 'El sistema dice que hay: confirmalo' };
   if (f.disponible_total >= f.faltante)
-    return { color: 'azul', texto: 'Hay stock en otro depósito' };
-  return { color: 'gray', texto: `Sin stock (hay ${numero(f.disponible_total, 0)})` };
+    return { color: 'azul', texto: 'El sistema dice que hay en otro depósito' };
+  return { color: 'gray', texto: `Sin stock en el sistema (hay ${numero(f.disponible_total, 0)})` };
 }
 
 export function useFaltantesPedido(o: { enabled?: boolean; refetchInterval?: number } = {}) {

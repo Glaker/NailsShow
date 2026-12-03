@@ -69,12 +69,12 @@ export function AvisoFaltantes() {
       autoClose: false,
       title:
         nuevos.length === 1
-          ? 'Ya se puede completar un faltante'
-          : `Ya se pueden completar ${nuevos.length} faltantes`,
+          ? 'Un faltante se podría completar'
+          : `${nuevos.length} faltantes se podrían completar`,
       message: `${nuevos
         .slice(0, 4)
         .map((f) => `${numero(f.faltante, 0)} × ${f.producto} (${f.cliente}, ${f.numero})`)
-        .join('; ')}${nuevos.length > 4 ? '…' : ''}. Hay stock: consultale al cliente. Tocá para verlos.`,
+        .join('; ')}${nuevos.length > 4 ? '…' : ''}. El sistema dice que hay stock: confirmalo en el depósito y consultale al cliente. Tocá para verlos.`,
       style: { cursor: 'pointer' },
       onClick: () => void navigate('/ventas?vista=faltantes'),
     });
@@ -171,9 +171,9 @@ export function PanelFaltantes({ vista }: { vista: 'ventas' | 'produccion' }) {
       </Group>
       {completables > 0 ? (
         <Alert color="estadoAprobado" variant="light" mb="sm">
-          Ya hay stock para completar {completables}{' '}
-          {completables === 1 ? 'faltante' : 'faltantes'}: consultale al cliente si lo
-          quiere. Cuando cargues su próximo pedido, la app te ofrece agregarlo.
+          Según el sistema hay stock para completar {completables}{' '}
+          {completables === 1 ? 'faltante' : 'faltantes'}: confirmalo en el depósito (lo
+          armado sin reservar no se descuenta) y consultale al cliente si lo quiere. Cuando cargues su próximo pedido, la app te ofrece agregarlo.
         </Alert>
       ) : (
         <Text size="sm" c="dimmed" mb="sm">
