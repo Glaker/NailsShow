@@ -457,6 +457,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
   const pedirFecha = usePedirFecha();
   // Aprobar es de Ventas (comercial.enviar_venta, 20261019120100).
   const puedeAprobar = useTieneRol('VENTAS', 'ADMINISTRACION');
+  const puedeDespachar = useTieneRol('VENTAS', 'ADMINISTRACION', 'DESPACHO');
   const propuesta = usePropuestaFecha(id ?? undefined);
   const nomina = useNomina();
 
@@ -863,11 +864,10 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
               Finalizar pedido
             </Button>
           ) : null}
-          {/* Despachado (pedido del 2026-11-18): lo reservado sale del stock. */}
-          {!nuevo &&
-          puedeAprobar &&
-          (v!.estado === 'CONFIRMADO' || v!.estado === 'EN_PRODUCCION') &&
-          reservas.data?.length ? (
+          {/* Despachado (pedido del 2026-11-18). A mano desde cualquier estado
+              abierto, haya reserva o no (pedido de Ventas, 2026-12-03): después
+              se carga la factura y de ahí salen los faltantes. */}
+          {!nuevo && puedeDespachar && v!.estado !== 'CUMPLIDO' && v!.estado !== 'CANCELADO' ? (
             <Button
               color="teal"
               leftSection={<IconTruckDelivery size={18} />}
@@ -1867,6 +1867,13 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
         centered
       >
         <Stack gap="md">
+          {v && v.estado !== 'CONFIRMADO' && v.estado !== 'EN_PRODUCCION' ? (
+            <Alert color="orange" variant="light">
+              El pedido no está aprobado ni tiene fecha de Producción: se despacha igual, a
+              mano, y queda anotado. Después cargá la factura para que salgan los
+              faltantes.
+            </Alert>
+          ) : null}
           <Text size="sm">
             El pedido queda entregado y se libera lo reservado (
             {numero((reservas.data ?? []).reduce((s, x) => s + x.vigente, 0))} u). No
@@ -1886,6 +1893,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
             label="Bajar también el stock (ajuste de stock)"
             description="Por las dudas: baja lo reservado ahora, como antes. Si después se carga la factura X, corrige la diferencia sin descontar dos veces."
             checked={bajarStock}
+            disabled={!reservas.data?.length}
             onChange={(e) => setBajarStock(e.currentTarget.checked)}
           />
           <Group justify="flex-end">

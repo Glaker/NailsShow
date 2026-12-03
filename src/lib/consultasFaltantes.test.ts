@@ -23,7 +23,7 @@ describe('faltantes de pedidos', () => {
     expect(mismoCliente(f({}), 'c1', ' florencia grillo ')).toBe(true);
   });
   it('avisa cuando el stock alcanza', () => {
-    expect(estadoStock(f({ disponible_origen: 4, disponible_total: 4 })).texto).toMatch(/consultale/);
+    expect(estadoStock(f({ disponible_origen: 4, disponible_total: 4 })).texto).toMatch(/confirmalo/);
     expect(estadoStock(f({ disponible_total: 10 })).texto).toMatch(/otro depósito/);
     expect(estadoStock(f({ disponible_total: 3 })).texto).toMatch(/Sin stock/);
   });
