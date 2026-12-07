@@ -28,6 +28,7 @@ import {
   IconChartLine,
   IconChartHistogram,
   IconCalculator,
+  IconReceipt2,
   IconPresentation,
   IconChartBar,
   IconChecklist,
@@ -314,6 +315,14 @@ export const NAVEGACION: ItemNavegacion[] = [
     etiquetaCorta: 'Cotizar',
     icono: IconCalculator,
     roles: [FINANZAS, 'GERENCIA', 'GERENCIA_PRODUCCION', 'DIRECCION_TECNICA'],
+  },
+  {
+    // Liquidación de sueldos por horas (Administración).
+    ruta: '/recibos-sueldo',
+    etiqueta: 'Recibos de sueldo',
+    etiquetaCorta: 'Recibos',
+    icono: IconReceipt2,
+    roles: ['ADMINISTRACION'],
   },
   {
     // Vista de gerencia: pocos números, grandes (Fase 5 de costos).

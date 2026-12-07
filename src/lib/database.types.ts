@@ -2487,6 +2487,48 @@ export type Database = {
           },
         ]
       }
+      dias_especiales: {
+        Row: {
+          anulado_en: string | null
+          anulado_por: string | null
+          cargado_en: string
+          cargado_por: string | null
+          empleado_id: string
+          fecha: string
+          id: string
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_en?: string | null
+          anulado_por?: string | null
+          cargado_en?: string
+          cargado_por?: string | null
+          empleado_id?: string
+          fecha: string
+          id?: string
+          tipo: string
+        }
+        Update: {
+          anulado_en?: string | null
+          anulado_por?: string | null
+          cargado_en?: string
+          cargado_por?: string | null
+          empleado_id?: string
+          fecha?: string
+          id?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dias_especiales_empleado_id_fkey"
+            columns: ["empleado_id"]
+            isOneToOne: false
+            referencedRelation: "sueldos_empleado"
+            referencedColumns: ["empleado_id"]
+          },
+        ]
+      }
       escalas_descuento: {
         Row: {
           carga: number
@@ -3266,6 +3308,34 @@ export type Database = {
           },
         ]
       }
+      feriados: {
+        Row: {
+          anulado: boolean
+          cargado_en: string
+          cargado_por: string | null
+          fecha: string
+          nombre: string
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulado?: boolean
+          cargado_en?: string
+          cargado_por?: string | null
+          fecha: string
+          nombre: string
+          tipo: string
+        }
+        Update: {
+          anulado?: boolean
+          cargado_en?: string
+          cargado_por?: string | null
+          fecha?: string
+          nombre?: string
+          tipo?: string
+        }
+        Relationships: []
+      }
       fotos_costo_producto: {
         Row: {
           acondicionamiento: number | null
@@ -3985,6 +4055,114 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_tareas_carga"
             referencedColumns: ["producto_id"]
+          },
+        ]
+      }
+      jornadas_trabajo: {
+        Row: {
+          anulada_en: string | null
+          anulada_por: string | null
+          cargada_en: string
+          cargada_por: string | null
+          empleado_id: string
+          fin: string | null
+          id: string
+          inicio: string
+          modalidad: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulada_en?: string | null
+          anulada_por?: string | null
+          cargada_en?: string
+          cargada_por?: string | null
+          empleado_id?: string
+          fin?: string | null
+          id?: string
+          inicio: string
+          modalidad?: string
+        }
+        Update: {
+          anulada_en?: string | null
+          anulada_por?: string | null
+          cargada_en?: string
+          cargada_por?: string | null
+          empleado_id?: string
+          fin?: string | null
+          id?: string
+          inicio?: string
+          modalidad?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jornadas_trabajo_empleado_id_fkey"
+            columns: ["empleado_id"]
+            isOneToOne: false
+            referencedRelation: "sueldos_empleado"
+            referencedColumns: ["empleado_id"]
+          },
+        ]
+      }
+      liquidaciones_sueldo: {
+        Row: {
+          aumento_estandar: boolean
+          aumento_pct: number
+          bono: number
+          bono_detalle: string | null
+          cerrada_en: string | null
+          cerrada_por: string | null
+          creada_en: string
+          creada_por: string | null
+          detalle: Json | null
+          empleado_id: string
+          id: string
+          mes: string
+          total: number | null
+          valor_dia: number | null
+          valor_hora: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          aumento_estandar?: boolean
+          aumento_pct?: number
+          bono?: number
+          bono_detalle?: string | null
+          cerrada_en?: string | null
+          cerrada_por?: string | null
+          creada_en?: string
+          creada_por?: string | null
+          detalle?: Json | null
+          empleado_id: string
+          id?: string
+          mes: string
+          total?: number | null
+          valor_dia?: number | null
+          valor_hora?: number | null
+        }
+        Update: {
+          aumento_estandar?: boolean
+          aumento_pct?: number
+          bono?: number
+          bono_detalle?: string | null
+          cerrada_en?: string | null
+          cerrada_por?: string | null
+          creada_en?: string
+          creada_por?: string | null
+          detalle?: Json | null
+          empleado_id?: string
+          id?: string
+          mes?: string
+          total?: number | null
+          valor_dia?: number | null
+          valor_hora?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "liquidaciones_sueldo_empleado_id_fkey"
+            columns: ["empleado_id"]
+            isOneToOne: false
+            referencedRelation: "sueldos_empleado"
+            referencedColumns: ["empleado_id"]
           },
         ]
       }
@@ -6547,6 +6725,34 @@ export type Database = {
             referencedColumns: ["producto_id"]
           },
         ]
+      }
+      sueldos_empleado: {
+        Row: {
+          actualizado_en: string
+          actualizado_por: string | null
+          empleado_id: string
+          horas_dia: number
+          valor_dia: number
+          valor_hora: number
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          actualizado_por?: string | null
+          empleado_id: string
+          horas_dia?: number
+          valor_dia: number
+          valor_hora: number
+        }
+        Update: {
+          actualizado_en?: string
+          actualizado_por?: string | null
+          empleado_id?: string
+          horas_dia?: number
+          valor_dia?: number
+          valor_hora?: number
+        }
+        Relationships: []
       }
       tanda_etiquetados: {
         Row: {
@@ -9998,6 +10204,10 @@ export type Database = {
           cantidad: number
           insumo_id: string
         }[]
+      }
+      mes_sueldo_cerrado: {
+        Args: { p_empleado: string; p_fecha: string }
+        Returns: boolean
       }
       necesidad_pedido: {
         Args: { p_pedido_id: string }
