@@ -121,6 +121,7 @@ function Resumen({
           jornadas: datos.jornadas,
           especiales: datos.especiales,
           feriados: datos.feriados,
+          recuperos: datos.recuperos,
           valores: {
             valorDia: empleado.valor_dia,
             valorHora: empleado.valor_hora,
@@ -270,9 +271,13 @@ function ValoresBase({
 }) {
   const [abierto, setAbierto] = useState(false);
   const act = useActualizarSueldo();
-  const [dia, setDia] = useState<number | string>(empleado.valor_dia);
-  const [hora, setHora] = useState<number | string>(empleado.valor_hora);
+  const [sueldo, setSueldo] = useState<number | string>(
+    empleado.sueldo_mensual ?? empleado.valor_dia * empleado.dias_base,
+  );
+  const [dias, setDias] = useState<number | string>(empleado.dias_base);
   const [horas, setHoras] = useState<number | string>(empleado.horas_dia);
+  const valorDia = num(dias) > 0 ? num(sueldo) / num(dias) : 0;
+  const valorHora = num(horas) > 0 ? valorDia / num(horas) : 0;
   return (
     <Paper withBorder p="md">
       <Button variant="subtle" onClick={() => setAbierto((a) => !a)}>
@@ -281,18 +286,19 @@ function ValoresBase({
       <Collapse in={abierto}>
         <Group align="flex-end" mt="sm">
           <NumberInput
-            label="Valor día ($)"
-            value={dia}
-            onChange={setDia}
+            label="Sueldo mensual ($)"
+            value={sueldo}
+            onChange={setSueldo}
             min={0}
             decimalScale={2}
           />
           <NumberInput
-            label="Valor hora ($)"
-            value={hora}
-            onChange={setHora}
-            min={0}
-            decimalScale={2}
+            label="Días base"
+            value={dias}
+            onChange={setDias}
+            min={1}
+            max={31}
+            allowDecimal={false}
           />
           <NumberInput
             label="Horas por día"
@@ -308,8 +314,8 @@ function ValoresBase({
             onClick={() =>
               act.mutate({
                 empleadoId: empleado.empleado_id,
-                valorDia: num(dia),
-                valorHora: num(hora),
+                sueldoMensual: num(sueldo),
+                diasBase: num(dias),
                 horasDia: num(horas),
               })
             }
@@ -317,6 +323,10 @@ function ValoresBase({
             Guardar valores
           </Button>
         </Group>
+        <Text size="sm" mt="xs">
+          Valor día {pesos(valorDia)} · valor hora {pesos(valorHora)} · hora extra (×1,5){' '}
+          {pesos(valorHora * 1.5)} · hora de feriado (×2) {pesos(valorHora * 2)}
+        </Text>
         {disabled ? (
           <Text size="xs" c="dimmed" mt="xs">
             El mes está cerrado: sus valores quedaron congelados. Los cambios valen para

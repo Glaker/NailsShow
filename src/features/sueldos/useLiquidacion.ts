@@ -27,6 +27,7 @@ export function useLiquidacionMes(empleadoId: string, mes: string, ahora: Date) 
           jornadas: q.data.jornadas,
           especiales: q.data.especiales,
           feriados: q.data.feriados,
+          recuperos: q.data.recuperos,
           valores: {
             valorDia: congelado ? liq.valor_dia! : emp.valor_dia,
             valorHora: congelado ? liq.valor_hora! : emp.valor_hora,

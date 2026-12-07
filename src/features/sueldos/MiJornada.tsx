@@ -210,6 +210,14 @@ function Panel({ empleadoId, horasDia }: { empleadoId: string; horasDia: number 
                   {pesos(liq.importeFeriados)}
                 </Text>
               )}
+              {liq.minutosFaltan > 0 && (
+                <Text c="orange.8">
+                  Horas por recuperar: {duracion(liq.minutosFaltan)}{' '}
+                  <Text span size="sm" c="dimmed">
+                    (tocá Recuperar horas en el día corto)
+                  </Text>
+                </Text>
+              )}
               {liq.minutosHome > 0 && (
                 <Text>Home office: {duracion(liq.minutosHome)}</Text>
               )}

@@ -6,7 +6,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { avisarError } from './consultas';
 import { comercial, core } from './supabase';
-import type { DiaEspecial, Feriado, Jornada, Modalidad, TipoEspecial, TipoFeriado } from './sueldos';
+import type {
+  DiaEspecial,
+  Feriado,
+  Jornada,
+  Modalidad,
+  Recupero,
+  TipoEspecial,
+  TipoFeriado,
+} from './sueldos';
 
 export interface SueldoEmpleado {
   empleado_id: string;
@@ -14,6 +22,9 @@ export interface SueldoEmpleado {
   valor_dia: number;
   valor_hora: number;
   horas_dia: number;
+  /** Sueldo base del mes; valor día = sueldo / dias_base (20261207150000). */
+  sueldo_mensual: number | null;
+  dias_base: number;
 }
 export interface LiquidacionMes {
   id: string;
@@ -46,7 +57,7 @@ export function useEmpleadosSueldo() {
     queryFn: async (): Promise<SueldoEmpleado[]> => {
       const { data, error } = await comercial()
         .from('sueldos_empleado')
-        .select('empleado_id, valor_dia, valor_hora, horas_dia');
+        .select('empleado_id, valor_dia, valor_hora, horas_dia, sueldo_mensual, dias_base');
       if (error) throw error;
       const ids = (data ?? []).map((s) => s.empleado_id);
       const nombres = ids.length
@@ -59,6 +70,8 @@ export function useEmpleadosSueldo() {
         valor_dia: Number(s.valor_dia),
         valor_hora: Number(s.valor_hora),
         horas_dia: Number(s.horas_dia),
+        sueldo_mensual: s.sueldo_mensual === null ? null : Number(s.sueldo_mensual),
+        dias_base: s.dias_base,
       }));
     },
   });
@@ -72,7 +85,7 @@ export function useMesSueldo(empleadoId: string | null | undefined, mes: string)
     enabled: !!empleadoId,
     queryFn: async () => {
       // Margen de un día por la zona horaria: sueldos.ts asigna cada jornada a su día AR.
-      const [j, e, f, l] = await Promise.all([
+      const [j, e, f, l, r] = await Promise.all([
         comercial()
           .from('jornadas_trabajo')
           .select('id, inicio, fin, modalidad')
@@ -100,13 +113,21 @@ export function useMesSueldo(empleadoId: string | null | undefined, mes: string)
           .eq('empleado_id', empleadoId!)
           .eq('mes', desde)
           .maybeSingle(),
+        comercial()
+          .from('recuperos_horas')
+          .select('id, fecha_corta, fecha_extra, minutos')
+          .eq('empleado_id', empleadoId!)
+          .is('anulado_en', null)
+          .gte('fecha_corta', desde)
+          .lt('fecha_corta', hasta),
       ]);
-      for (const r of [j, e, f, l]) if (r.error) throw r.error;
+      for (const x of [j, e, f, l, r]) if (x.error) throw x.error;
       const liq = l.data;
       return {
         jornadas: (j.data ?? []) as Jornada[],
         especiales: (e.data ?? []) as DiaEspecial[],
         feriados: (f.data ?? []) as Feriado[],
+        recuperos: (r.data ?? []),
         liquidacion: liq
           ? ({
               ...liq,
@@ -256,13 +277,38 @@ export const useGuardarLiquidacion = () =>
     },
   );
 
-/** Valor base del empleado (Administración). */
+/**
+ * Valor base del empleado (Administración). Con sueldo mensual, la base
+ * calcula valor día = sueldo / días base y valor hora = valor día / horas.
+ */
 export const useActualizarSueldo = () =>
-  useEscritura((a: { empleadoId: string; valorDia: number; valorHora: number; horasDia: number }) =>
-    comercial()
-      .from('sueldos_empleado')
-      .update({ valor_dia: a.valorDia, valor_hora: a.valorHora, horas_dia: a.horasDia })
-      .eq('empleado_id', a.empleadoId),
+  useEscritura(
+    (a: {
+      empleadoId: string;
+      sueldoMensual: number;
+      diasBase: number;
+      horasDia: number;
+    }) =>
+      comercial()
+        .from('sueldos_empleado')
+        .update({ sueldo_mensual: a.sueldoMensual, dias_base: a.diasBase, horas_dia: a.horasDia })
+        .eq('empleado_id', a.empleadoId),
+  );
+
+/** «Recuperar horas»: extra de `fechaExtra` que completa la jornada corta de `fechaCorta`. */
+export const useRecuperarHoras = () =>
+  useEscritura((a: { empleadoId: string; fechaCorta: string; fechaExtra: string; minutos: number }) =>
+    comercial().from('recuperos_horas').insert({
+      empleado_id: a.empleadoId,
+      fecha_corta: a.fechaCorta,
+      fecha_extra: a.fechaExtra,
+      minutos: a.minutos,
+    }),
+  );
+
+export const useAnularRecupero = () =>
+  useEscritura((id: string) =>
+    comercial().from('recuperos_horas').update({ anulado_en: new Date().toISOString() }).eq('id', id),
   );
 
 export const useGuardarFeriado = () =>

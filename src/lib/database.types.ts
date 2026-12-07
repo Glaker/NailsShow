@@ -6033,6 +6033,51 @@ export type Database = {
           },
         ]
       }
+      recuperos_horas: {
+        Row: {
+          anulado_en: string | null
+          anulado_por: string | null
+          cargado_en: string
+          cargado_por: string | null
+          empleado_id: string
+          fecha_corta: string
+          fecha_extra: string
+          id: string
+          minutos: number
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_en?: string | null
+          anulado_por?: string | null
+          cargado_en?: string
+          cargado_por?: string | null
+          empleado_id?: string
+          fecha_corta: string
+          fecha_extra: string
+          id?: string
+          minutos: number
+        }
+        Update: {
+          anulado_en?: string | null
+          anulado_por?: string | null
+          cargado_en?: string
+          cargado_por?: string | null
+          empleado_id?: string
+          fecha_corta?: string
+          fecha_extra?: string
+          id?: string
+          minutos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recuperos_horas_empleado_id_fkey"
+            columns: ["empleado_id"]
+            isOneToOne: false
+            referencedRelation: "sueldos_empleado"
+            referencedColumns: ["empleado_id"]
+          },
+        ]
+      }
       remito_renglones: {
         Row: {
           bultos: number | null
@@ -6730,8 +6775,10 @@ export type Database = {
         Row: {
           actualizado_en: string
           actualizado_por: string | null
+          dias_base: number
           empleado_id: string
           horas_dia: number
+          sueldo_mensual: number | null
           valor_dia: number
           valor_hora: number
         }
@@ -6739,16 +6786,20 @@ export type Database = {
         Insert: {
           actualizado_en?: string
           actualizado_por?: string | null
+          dias_base?: number
           empleado_id: string
           horas_dia?: number
+          sueldo_mensual?: number | null
           valor_dia: number
           valor_hora: number
         }
         Update: {
           actualizado_en?: string
           actualizado_por?: string | null
+          dias_base?: number
           empleado_id?: string
           horas_dia?: number
+          sueldo_mensual?: number | null
           valor_dia?: number
           valor_hora?: number
         }
