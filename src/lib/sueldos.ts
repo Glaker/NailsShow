@@ -1,7 +1,11 @@
 /**
  * Liquidación de horas (20261207120000). Reglas pedidas el 2026-12-07:
- * - Jornada contratada de `horasDia` (4) horas, lunes a sábado; lo que pasa
- *   de eso en el día es hora extra a valor hora × 1,5. Domingo: todo extra.
+ * - Jornada contratada de `horasDia` (4) horas, lunes a viernes; lo que pasa
+ *   de eso en el día es hora extra a valor hora × 1,5. Sábado y domingo: todo
+ *   extra (corrección del 2026-12-07).
+ * - Día con menos de la jornada: paga lo trabajado y queda «faltan»; con
+ *   «Recuperar horas» se completa con extras de otro día del mes, que dejan
+ *   de pagarse como extra (20261207150000).
  * - Feriado trabajado: cada hora a valor hora × 2. Feriado de lunes a viernes
  *   sin trabajar: se paga el día. Día no laborable (puente): día común.
  * - Vacaciones y día pedido: el día completo pago sin play ni pausa.
@@ -28,6 +32,12 @@ export interface Feriado {
   nombre: string;
   tipo: TipoFeriado;
 }
+export interface Recupero {
+  id: string;
+  fecha_corta: string;
+  fecha_extra: string;
+  minutos: number;
+}
 export interface Valores {
   valorDia: number;
   valorHora: number;
@@ -48,6 +58,12 @@ export interface DiaLiquidado {
   normales: number;
   extra: number;
   feriadoTrabajado: number;
+  /** Minutos de extra de otros días que completaron este. */
+  recuperado: number;
+  /** Minutos de extra de este día usados para completar otro. */
+  cedido: number;
+  /** Lo que todavía falta para la jornada contratada (solo lunes a viernes trabajados). */
+  faltan: number;
   importe: number;
 }
 
@@ -61,6 +77,8 @@ export interface Liquidacion {
   minutosNormales: number;
   minutosExtra: number;
   minutosFeriado: number;
+  /** Minutos que faltan recuperar en el mes. */
+  minutosFaltan: number;
   importeDias: number;
   importeExtras: number;
   importeFeriados: number;
@@ -110,6 +128,7 @@ export function liquidar(a: {
   jornadas: Jornada[];
   especiales: DiaEspecial[];
   feriados: Feriado[];
+  recuperos?: Recupero[];
   valores: Valores;
   /** Las jornadas en curso cuentan hasta acá; los días después no se listan. */
   ahora: Date;
@@ -135,7 +154,7 @@ export function liquidar(a: {
   const feriado = new Map(a.feriados.map((x) => [x.fecha, x]));
   const especial = new Map(a.especiales.map((x) => [x.fecha, x.tipo]));
 
-  const dias: DiaLiquidado[] = [];
+  const todos = new Map<string, DiaLiquidado>();
   for (const fecha of diasDelMes(a.mes, hoy)) {
     const p = porDia.get(fecha);
     const minutos = redondear5(p?.min ?? 0);
@@ -146,25 +165,21 @@ export function liquidar(a: {
     let normales = 0;
     let extra = 0;
     let feriadoTrabajado = 0;
+    let faltan = 0;
     if (esp) {
       normales = J;
       extra = minutos;
     } else if (fer?.tipo === 'FERIADO') {
       feriadoTrabajado = minutos;
       if (minutos === 0 && dow >= 1 && dow <= 5) normales = J; // feriado pago
-    } else if (dow === 0) {
+    } else if (dow === 0 || dow === 6) {
       extra = minutos;
     } else {
       normales = Math.min(minutos, J);
       extra = minutos - normales;
+      faltan = J - normales;
     }
-    if (minutos === 0 && normales === 0) continue;
-    const importe = r2(
-      (valorDia * normales) / J +
-        (extra / 60) * valorHora * 1.5 +
-        (feriadoTrabajado / 60) * valorHora * 2,
-    );
-    dias.push({
+    todos.set(fecha, {
       fecha,
       diaSemana: dow,
       minutos,
@@ -174,8 +189,35 @@ export function liquidar(a: {
       normales,
       extra,
       feriadoTrabajado,
-      importe,
+      recuperado: 0,
+      cedido: 0,
+      faltan,
+      importe: 0,
     });
+  }
+  // Recuperar horas: pasa extra de un día a la jornada corta de otro, sin
+  // pasarse de lo que falta ni de la extra que queda.
+  for (const r of [...(a.recuperos ?? [])].sort((x, y) => x.fecha_corta.localeCompare(y.fecha_corta))) {
+    const corta = todos.get(r.fecha_corta);
+    const ext = todos.get(r.fecha_extra);
+    if (!corta || !ext) continue;
+    const m = Math.min(r.minutos, corta.faltan, ext.extra);
+    if (m <= 0) continue;
+    corta.normales += m;
+    corta.faltan -= m;
+    corta.recuperado += m;
+    ext.extra -= m;
+    ext.cedido += m;
+  }
+  const dias: DiaLiquidado[] = [];
+  for (const d of todos.values()) {
+    if (d.minutos === 0 && d.normales === 0) continue;
+    d.importe = r2(
+      (valorDia * d.normales) / J +
+        (d.extra / 60) * valorHora * 1.5 +
+        (d.feriadoTrabajado / 60) * valorHora * 2,
+    );
+    dias.push(d);
   }
 
   const suma = (k: keyof DiaLiquidado) => dias.reduce((s, d) => s + (d[k] as number), 0);
@@ -196,6 +238,7 @@ export function liquidar(a: {
     minutosNormales,
     minutosExtra,
     minutosFeriado,
+    minutosFaltan: suma('faltan'),
     importeDias,
     importeExtras,
     importeFeriados,

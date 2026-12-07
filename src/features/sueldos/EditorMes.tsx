@@ -3,8 +3,10 @@ import {
   Badge,
   Button,
   Group,
+  NumberInput,
   Paper,
   SegmentedControl,
+  Select,
   Skeleton,
   Stack,
   Text,
@@ -13,10 +15,19 @@ import {
 import {
   useAnularDia,
   useAnularJornada,
+  useAnularRecupero,
   useGuardarJornada,
   useMarcarDia,
+  useRecuperarHoras,
 } from '@/lib/consultasSueldos';
-import { diaAR, duracion, pesos, type Jornada, type Modalidad } from '@/lib/sueldos';
+import {
+  diaAR,
+  duracion,
+  pesos,
+  type DiaLiquidado,
+  type Jornada,
+  type Modalidad,
+} from '@/lib/sueldos';
 import { useAhora, useLiquidacionMes } from './useLiquidacion';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -28,15 +39,18 @@ const hora = (iso: string) =>
     hour12: false,
   });
 const aIso = (fecha: string, hhmm: string) => `${fecha}T${hhmm}:00-03:00`;
+const corta = (f: string) => `${f.slice(8)}/${f.slice(5, 7)}`;
 const etiquetaModalidad = (m: Modalidad) =>
   m === 'HOME_OFFICE' ? 'Home office' : 'Presencial';
 
 function BotonAnular({
   onConfirmar,
   cargando,
+  texto = 'Anular',
 }: {
   onConfirmar: () => void;
   cargando: boolean;
+  texto?: string;
 }) {
   const [seguro, setSeguro] = useState(false);
   return (
@@ -48,7 +62,7 @@ function BotonAnular({
       onBlur={() => setSeguro(false)}
       onClick={() => (seguro ? onConfirmar() : setSeguro(true))}
     >
-      {seguro ? '¿Anular? Tocá de nuevo' : 'Anular'}
+      {seguro ? `¿${texto}? Tocá de nuevo` : texto}
     </Button>
   );
 }
@@ -132,6 +146,72 @@ function FormTramo({
   );
 }
 
+/** Formulario de «Recuperar horas»: toma minutos de la extra de otro día del mes. */
+function FormRecupero({
+  empleadoId,
+  corto,
+  fuentes,
+  onListo,
+}: {
+  empleadoId: string;
+  corto: DiaLiquidado;
+  fuentes: DiaLiquidado[];
+  onListo: () => void;
+}) {
+  const recuperar = useRecuperarHoras();
+  const [origen, setOrigen] = useState<string | null>(fuentes[0]?.fecha ?? null);
+  const disponible = fuentes.find((d) => d.fecha === origen)?.extra ?? 0;
+  const tope = Math.min(corto.faltan, disponible);
+  const [min, setMin] = useState<number | string>('');
+  const minutos = typeof min === 'number' ? min : tope;
+  const valido = !!origen && minutos > 0 && minutos <= tope;
+  return (
+    <Group align="flex-end" gap="sm" wrap="wrap" mt="sm">
+      <Select
+        size="md"
+        label="Tomar la extra del día"
+        value={origen}
+        allowDeselect={false}
+        onChange={(v) => {
+          setOrigen(v);
+          setMin('');
+        }}
+        data={fuentes.map((d) => ({
+          value: d.fecha,
+          label: `${corta(d.fecha)} (quedan ${duracion(d.extra)} de extra)`,
+        }))}
+      />
+      <NumberInput
+        size="md"
+        label="Minutos"
+        value={minutos}
+        onChange={setMin}
+        min={5}
+        max={tope}
+        step={5}
+        allowDecimal={false}
+        w={120}
+      />
+      <Button
+        size="md"
+        disabled={!valido}
+        loading={recuperar.isPending}
+        onClick={() =>
+          recuperar.mutate(
+            { empleadoId, fechaCorta: corto.fecha, fechaExtra: origen!, minutos },
+            { onSuccess: onListo },
+          )
+        }
+      >
+        Recuperar
+      </Button>
+      <Button size="md" variant="default" onClick={onListo}>
+        Cancelar
+      </Button>
+    </Group>
+  );
+}
+
 /**
  * Días del mes de un empleado con sus tramos y totales. Si `editable` y el mes no
  * está cerrado, permite cargar, corregir y anular tramos y marcar vacaciones o día
@@ -155,6 +235,7 @@ export function EditorMes({
   const anular = useAnularJornada();
   const marcar = useMarcarDia();
   const anularDia = useAnularDia();
+  const anularRecupero = useAnularRecupero();
   // 'nuevo:<fecha>' o 'editar:<id>'
   const [abierto, setAbierto] = useState<string | null>(null);
 
@@ -169,6 +250,10 @@ export function EditorMes({
   )
     .filter((f) => f <= hoy)
     .reverse();
+
+  const fuentes = liquidacion.dias.filter((d) => d.extra > 0 && !d.especial);
+  const recuperosDe = (f: string) =>
+    datos.recuperos.filter((r) => r.fecha_corta === f || r.fecha_extra === f);
 
   return (
     <Stack gap="sm">
@@ -263,10 +348,18 @@ export function EditorMes({
                   <Text fw={700} size="lg">
                     {duracion(liq.minutos)}
                   </Text>
+                  {(dow === 0 || dow === 6) && (
+                    <Text size="xs" c="dimmed">
+                      todo extra
+                    </Text>
+                  )}
                   {liq.extra > 0 && (
                     <Text size="sm" c="orange.8">
                       {duracion(liq.extra)} extra
                     </Text>
+                  )}
+                  {liq.faltan > 0 && (
+                    <Badge color="orange">Faltan {duracion(liq.faltan)}</Badge>
                   )}
                   <Text size="sm" c="dimmed">
                     {pesos(liq.importe)}
@@ -274,6 +367,42 @@ export function EditorMes({
                 </Stack>
               )}
             </Group>
+            {recuperosDe(fecha).map((r) => (
+              <Group key={r.id} gap="xs" mt="xs">
+                <Text size="sm" c="teal.8">
+                  {r.fecha_corta === fecha
+                    ? `Recuperado ${duracion(r.minutos)} del ${corta(r.fecha_extra)}`
+                    : `Cedido ${duracion(r.minutos)} al ${corta(r.fecha_corta)}`}
+                </Text>
+                {puede && (
+                  <BotonAnular
+                    texto="Anular recupero"
+                    cargando={anularRecupero.isPending}
+                    onConfirmar={() => anularRecupero.mutate(r.id)}
+                  />
+                )}
+              </Group>
+            ))}
+            {puede && liq && liq.faltan > 0 && fuentes.length > 0 && (
+              <Button
+                size="md"
+                variant="light"
+                color="orange"
+                mt="sm"
+                onClick={() => setAbierto(`recuperar:${fecha}`)}
+              >
+                Recuperar horas
+              </Button>
+            )}
+            {abierto === `recuperar:${fecha}` && liq && (
+              <FormRecupero
+                key={abierto}
+                empleadoId={empleadoId}
+                corto={liq}
+                fuentes={fuentes}
+                onListo={() => setAbierto(null)}
+              />
+            )}
             {puede && (
               <Group mt="sm" gap="xs">
                 {especial ? (

@@ -84,3 +84,45 @@ describe('liquidar sueldo', () => {
     expect(l.minutosTrabajados).toBe(60);
   });
 });
+
+describe('sábado y recuperar horas (2026-12-07)', () => {
+  it('el sábado es todo extra', () => {
+    const l = liquidar({
+      mes: '2026-12',
+      jornadas: [j('2026-12-05T09:00:00-03:00', '2026-12-05T12:00:00-03:00')],
+      especiales: [],
+      feriados: [],
+      valores: v,
+      ahora,
+    });
+    expect(l.minutosExtra).toBe(180);
+    expect(l.minutosNormales).toBe(0);
+    expect(l.minutosFaltan).toBe(0);
+  });
+
+  it('un día corto queda con faltan y se completa con extra de otro día', () => {
+    const base = {
+      mes: '2026-12',
+      jornadas: [
+        j('2026-12-03T09:00:00-03:00', '2026-12-03T12:00:00-03:00'), // jueves: 3 h, faltan 60
+        j('2026-12-09T09:00:00-03:00', '2026-12-09T15:00:00-03:00'), // miércoles: 6 h, 120 extra
+      ],
+      especiales: [],
+      feriados: [],
+      valores: v,
+      ahora,
+    };
+    const sin = liquidar(base);
+    expect(sin.minutosFaltan).toBe(60);
+    expect(sin.minutosExtra).toBe(120);
+    const con = liquidar({
+      ...base,
+      recuperos: [{ id: 'r', fecha_corta: '2026-12-03', fecha_extra: '2026-12-09', minutos: 90 }],
+    });
+    // Se recupera solo lo que falta (60), no 90.
+    expect(con.minutosFaltan).toBe(0);
+    expect(con.minutosExtra).toBe(60);
+    expect(con.minutosNormales).toBe(480);
+    expect(con.importeDias).toBeCloseTo(2 * v.valorDia, 2);
+  });
+});

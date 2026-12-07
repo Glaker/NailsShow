@@ -30,6 +30,18 @@ export function ahoraDelMes(mes: string) {
 const esLiquidacion = (x: unknown): x is Liquidacion =>
   !!x && typeof x === 'object' && Array.isArray((x as Liquidacion).dias);
 
+/** Un detalle congelado viejo no trae recuperado/cedido/faltan: se toman como 0. */
+const normalizar = (l: Liquidacion): Liquidacion => ({
+  ...l,
+  minutosFaltan: l.minutosFaltan ?? 0,
+  dias: l.dias.map((d) => ({
+    ...d,
+    recuperado: d.recuperado ?? 0,
+    cedido: d.cedido ?? 0,
+    faltan: d.faltan ?? 0,
+  })),
+});
+
 /** Liquidación del mes: la congelada si está cerrada; si no, calculada con el valor base y el aumento. */
 export function useLiquidacionMes(empleadoId: string | null | undefined, mes: string) {
   const emp = useEmpleadosSueldo();
@@ -39,7 +51,7 @@ export function useLiquidacionMes(empleadoId: string | null | undefined, mes: st
   const cerrada = !!reg?.cerrada_en;
   let liq: Liquidacion | null = null;
   if (datos.data && empleado) {
-    if (cerrada && esLiquidacion(reg?.detalle)) liq = reg.detalle;
+    if (cerrada && esLiquidacion(reg?.detalle)) liq = normalizar(reg.detalle);
     else {
       const congelado = cerrada && reg?.valor_dia != null && reg.valor_hora != null;
       liq = liquidar({
@@ -47,6 +59,7 @@ export function useLiquidacionMes(empleadoId: string | null | undefined, mes: st
         jornadas: datos.data.jornadas,
         especiales: datos.data.especiales,
         feriados: datos.data.feriados,
+        recuperos: datos.data.recuperos,
         valores: {
           valorDia: congelado ? reg.valor_dia! : empleado.valor_dia,
           valorHora: congelado ? reg.valor_hora! : empleado.valor_hora,

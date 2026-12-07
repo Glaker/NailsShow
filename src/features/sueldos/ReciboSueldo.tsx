@@ -107,6 +107,14 @@ export function ReciboSueldo() {
                       : d.feriado?.tipo === 'FERIADO'
                         ? `Feriado: ${d.feriado.nombre}`
                         : ''}
+                  {[
+                    d.recuperado > 0 ? `Recuperado ${duracion(d.recuperado)}` : '',
+                    d.cedido > 0 ? `Cedido ${duracion(d.cedido)}` : '',
+                    d.faltan > 0 ? `Faltan ${duracion(d.faltan)}` : '',
+                  ]
+                    .filter(Boolean)
+                    .map((t) => ` ${t}`)
+                    .join(' ·')}
                 </Table.Td>
                 <Table.Td ta="right">{pesos(d.importe)}</Table.Td>
               </Table.Tr>
