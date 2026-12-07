@@ -11,7 +11,6 @@ import type {
   Feriado,
   Jornada,
   Modalidad,
-  Recupero,
   TipoEspecial,
   TipoFeriado,
 } from './sueldos';
