@@ -40,6 +40,8 @@ import { PaginaCostos } from '@/features/costos/PaginaCostos';
 import { PanelProducto } from '@/features/costos/PanelProducto';
 import { PaginaResultado } from '@/features/costos/PaginaResultado';
 import { PaginaEficiencia } from '@/features/costos/PaginaEficiencia';
+import { PaginaRecibosSueldo } from '@/features/sueldos/PaginaRecibosSueldo';
+import { ReciboSueldo } from '@/features/sueldos/ReciboSueldo';
 import { PaginaCotizaciones } from '@/features/costos/PaginaCotizaciones';
 import { PaginaCotizacion } from '@/features/costos/PaginaCotizacion';
 import { PaginaCotizacionPdf } from '@/features/costos/PaginaCotizacionPdf';
@@ -101,6 +103,8 @@ export function AppRoutes() {
       <Route path="/cotizaciones" element={<PaginaCotizaciones />} />
       <Route path="/cotizaciones/:id" element={<PaginaCotizacion />} />
       <Route path="/cotizaciones/:id/pdf" element={<PaginaCotizacionPdf />} />
+      <Route path="/recibos-sueldo" element={<PaginaRecibosSueldo />} />
+      <Route path="/recibos-sueldo/:empleadoId/:mes" element={<ReciboSueldo />} />
       <Route path="/gerencia" element={<PaginaGerencia />} />
       <Route path="/facturas" element={<PaginaFacturas />} />
       <Route path="/administracion" element={<PaginaAdministracion />} />

@@ -93,7 +93,15 @@ const RAMAS: { etiqueta: string; rutas: string[] }[] = [
   {
     etiqueta: 'Ventas',
 
-    rutas: ['/ventas', '/armado', '/despacho', '/pedidos', '/clientes', '/precios', '/cotizaciones'],
+    rutas: [
+      '/ventas',
+      '/armado',
+      '/despacho',
+      '/pedidos',
+      '/clientes',
+      '/precios',
+      '/cotizaciones',
+    ],
   },
   {
     etiqueta: 'Producción',
@@ -123,6 +131,7 @@ const RAMAS: { etiqueta: string; rutas: string[] }[] = [
       '/costos',
       '/resultado',
       '/eficiencia',
+      '/recibos-sueldo',
     ],
   },
   {

@@ -19,6 +19,7 @@ import { useLotes, useProductos } from '@/lib/consultas';
 import { useOrdenes } from '@/lib/consultasOrdenes';
 import { fecha, numero } from '@/lib/formato';
 import { useAnalisisPendientes } from '@/lib/consultasAnalisis';
+import { MiJornada } from '@/features/sueldos/MiJornada';
 import { OrdenesSinEspecificacion } from './OrdenesSinEspecificacion';
 
 /**
@@ -52,6 +53,8 @@ export function TableroDT() {
               : 'Esto es lo que espera tu aprobación.'}
         </Text>
       </div>
+
+      <MiJornada />
 
       <BentoIndicadores
         columnas={2}
