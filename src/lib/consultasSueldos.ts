@@ -193,13 +193,11 @@ function useEscritura<A>(fn: (a: A) => PromiseLike<{ error: Error | null }>) {
 /** Play: abre una jornada desde ahora. */
 export const usePlay = () =>
   useEscritura((a: { empleadoId: string; modalidad: Modalidad }) =>
-    comercial()
-      .from('jornadas_trabajo')
-      .insert({
-        empleado_id: a.empleadoId,
-        inicio: new Date().toISOString(),
-        modalidad: a.modalidad,
-      }),
+    comercial().from('jornadas_trabajo').insert({
+      empleado_id: a.empleadoId,
+      inicio: new Date().toISOString(),
+      modalidad: a.modalidad,
+    }),
   );
 
 /** Pausa: cierra la jornada en curso ahora. */
@@ -226,14 +224,12 @@ export const useGuardarJornada = () =>
             .from('jornadas_trabajo')
             .update({ inicio: a.inicio, fin: a.fin, modalidad: a.modalidad })
             .eq('id', a.id)
-        : comercial()
-            .from('jornadas_trabajo')
-            .insert({
-              empleado_id: a.empleadoId,
-              inicio: a.inicio,
-              fin: a.fin,
-              modalidad: a.modalidad,
-            }),
+        : comercial().from('jornadas_trabajo').insert({
+            empleado_id: a.empleadoId,
+            inicio: a.inicio,
+            fin: a.fin,
+            modalidad: a.modalidad,
+          }),
   );
 
 export const useAnularJornada = () =>
