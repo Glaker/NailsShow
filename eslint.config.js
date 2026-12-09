@@ -20,6 +20,8 @@ export default tseslint.config(
       'supabase/functions/_shared/vendor',
       // Componentes de React Bits copiados tal cual (2026-11-06); tipos en tipos.d.ts.
       'src/vendor',
+      // Pruebas de Playwright: fuera del proyecto TypeScript de la app; las tipa Playwright al correr.
+      'e2e',
     ],
   },
   {
