@@ -197,6 +197,24 @@ export function calcularLote(
   const avisos: string[] = [];
   const volumenObjetivoL = 'volumenL' in objetivo ? objetivo.volumenL : null;
 
+  // Un objetivo, un rendimiento o una densidad de cero (o NaN) no dan error
+  // por sí solos: dan una hoja de pesada en cero o con Infinity. Mismos
+  // límites que el check de gmp.formulas_fabricacion (0 < rendimiento <= 1).
+  const pedido = 'volumenL' in objetivo ? objetivo.volumenL : objetivo.masaKg;
+  if (!(pedido > 0)) {
+    throw new Error('El objetivo del lote tiene que ser mayor que cero.');
+  }
+  if (!(formula.rendimiento > 0 && formula.rendimiento <= 1)) {
+    throw new Error('El rendimiento tiene que ser mayor que 0 y no pasar de 1 (100 %).');
+  }
+  if (
+    'volumenL' in objetivo &&
+    formula.densidadProducto !== null &&
+    !(formula.densidadProducto > 0)
+  ) {
+    throw new Error('La densidad del producto tiene que ser mayor que cero.');
+  }
+
   const declarado = formula.componentes
     .filter((c) => !c.esCsp)
     .reduce((a, c) => a + (c.porcentajePP ?? 0), 0);

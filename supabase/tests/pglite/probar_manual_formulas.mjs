@@ -24,13 +24,13 @@ await prueba(
   },
 );
 await prueba(
-  'Glam y Jennifer Beauty dados de alta; 20 productos tercerizados',
+  'Glam y Jennifer Beauty dados de alta; 23 productos tercerizados',
   async () => {
     const r = await q(
       `select t.nombre, count(p.id)::int n from gmp.terceros t left join gmp.productos p on p.tercero_id = t.id group by t.nombre order by 1`,
     );
     const m = Object.fromEntries(r.map((x) => [x.nombre, x.n]));
-    if (m.Glam !== 3 || m['Jennifer Beauty'] !== 12 || m.Navi !== 5)
+    if (m.Glam !== 6 || m['Jennifer Beauty'] !== 12 || m.Navi !== 5)
       throw new Error(JSON.stringify(m));
   },
 );

@@ -1,4 +1,4 @@
-import { Paper, Skeleton, Stack, Table, Text } from '@mantine/core';
+import { Alert, Paper, Skeleton, Stack, Table, Text } from '@mantine/core';
 import { fecha, numero } from '@/lib/formato';
 import { useTrazabilidadOrden, type FilaTrazabilidad } from '@/lib/consultasOrdenes';
 
@@ -16,11 +16,17 @@ export function TrazabilidadOrden({
 }) {
   const traza = useTrazabilidadOrden(ordenId);
   if (traza.isLoading) return impreso ? null : <Skeleton h={120} />;
+  if (traza.isError)
+    return (
+      <Alert color="red" title="No se pudo cargar la trazabilidad">
+        Probá recargar la página. Si sigue fallando, avisá a Sistemas.
+      </Alert>
+    );
   const filas = traza.data ?? [];
   const insumos = filas.filter((f) => f.sentido === 'INSUMO');
   const despachos = filas.filter((f) => f.sentido === 'DESPACHO');
   const vacio =
-    'Sin registros todavía (se completa con «Terminado» y los despachos del pedido).';
+    'Sin registros todavía: se completan cuando se termina la orden y cuando se despacha el pedido.';
 
   const tablaInsumos = (f: FilaTrazabilidad[]) => (
     <Table verticalSpacing={4}>
@@ -74,7 +80,7 @@ export function TrazabilidadOrden({
                 <Table.Td>{fecha(x.momento)}</Table.Td>
                 <Table.Td>{x.contraparte}</Table.Td>
                 <Table.Td>pedido {x.pedido}</Table.Td>
-                <Table.Td>desde {x.recepcion}</Table.Td>
+                <Table.Td>desde {x.recepcion ?? '—'}</Table.Td>
                 <Table.Td ta="right">{numero(Number(x.cantidad), 0)} u</Table.Td>
               </Table.Tr>
             ))}

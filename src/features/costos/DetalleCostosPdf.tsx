@@ -55,7 +55,7 @@ export function DetalleCostosPdf({ foto }: { foto: FotoCotizacion }) {
         </Table.Thead>
         <Table.Tbody>
           {lineas.map((l) => (
-            <Table.Tr key={l.orden}>
+            <Table.Tr key={l.orden} style={{ breakInside: 'avoid' }}>
               <Table.Td>{l.nombre}</Table.Td>
               <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
                 {corto(l.cantidad, 0, 3)} {etiquetaUnidad(l.unidad)}

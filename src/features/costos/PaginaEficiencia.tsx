@@ -29,6 +29,8 @@ import {
   TablaPreciosProveedor,
   TablaRotacion,
 } from './TablasEficiencia';
+
+import { ErrorCarga } from './ErrorCarga';
 import { useVistaMoneda } from './vistaMoneda';
 import { Exportar } from '@/components/Exportar';
 
@@ -76,7 +78,7 @@ export function PaginaEficiencia() {
               value={meses}
               onChange={setMeses}
               data={[
-                { label: 'Último mes', value: '1' },
+                { label: 'Este mes', value: '1' },
                 { label: '3 meses', value: '3' },
                 { label: '6 meses', value: '6' },
                 { label: '12 meses', value: '12' },
@@ -115,6 +117,8 @@ export function PaginaEficiencia() {
 
       {pareto.isLoading ? (
         <Skeleton h={300} />
+      ) : pareto.isError ? (
+        <ErrorCarga onReintentar={() => void pareto.refetch()} />
       ) : (
         <>
           <Group gap="xs">
@@ -280,7 +284,7 @@ export function PaginaEficiencia() {
         <Tabs.Panel value="alertas">
           <TablaAlertasPrecio />
           <Text size="xs" c="dimmed" mt="sm">
-            Las variaciones de precio de compra contra tu referencia están en Costos ›
+            Las variaciones del precio de compra contra la referencia están en Costos ›
             Avisos.
           </Text>
         </Tabs.Panel>

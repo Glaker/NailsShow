@@ -22,3 +22,9 @@ La lógica pura de cada una vive en `_shared/` y se prueba con Vitest
 `giorgio/catalogo.json` es generado: lo reescribe `src/app/giorgio/catalogo.test.ts`
 cuando cambia el menú o la ayuda. Si la prueba falla con «estaba
 desactualizado», revisar el diff y commitearlo.
+
+CORS: `emitir-factura`, `series-oficiales` y `giorgio` solo aceptan los orígenes
+de la app (`_shared/http.ts`: nailsshow.vercel.app, nails-show-two.vercel.app y
+localhost:5173). Para sumar otro, el secreto opcional `APP_ORIGENES` (separados
+por coma). `hada` usa su propia lista, `HADA_ORIGENES`. Los tres cortan el cuerpo
+que se pasa de tamaño (413).

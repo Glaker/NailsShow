@@ -42,10 +42,15 @@ export function estadoStock(f: Faltante) {
     return { color: 'estadoAprobado', texto: 'El sistema dice que hay: confirmalo' };
   if (f.disponible_total >= f.faltante)
     return { color: 'azul', texto: 'El sistema dice que hay en otro depósito' };
-  return { color: 'gray', texto: `Sin stock en el sistema (hay ${numero(f.disponible_total, 0)})` };
+  return {
+    color: 'gray',
+    texto: `Sin stock en el sistema (hay ${numero(f.disponible_total, 0)})`,
+  };
 }
 
-export function useFaltantesPedido(o: { enabled?: boolean; refetchInterval?: number } = {}) {
+export function useFaltantesPedido(
+  o: { enabled?: boolean; refetchInterval?: number } = {},
+) {
   return useQuery({
     queryKey: ['faltantes-pedido'],
     ...o,

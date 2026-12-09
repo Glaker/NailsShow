@@ -14,9 +14,7 @@ import type { Database } from '@/lib/database.types';
 
 export type Rol = Database['core']['Enums']['rol_enum'];
 
-// Puente: FINANZAS entra con 20261009120000. Al correr `npm run db:types` con
-// esa migración aplicada, el cast sobra y se reemplaza por el literal.
-export const FINANZAS = 'FINANZAS' as Rol;
+export const FINANZAS: Rol = 'FINANZAS';
 export type Sector = Database['core']['Enums']['sector_enum'];
 
 /**
@@ -91,6 +89,23 @@ function leerClaims(session: Session | null): ClaimsSesion | null {
   } catch {
     return null;
   }
+}
+
+/** Errores de Supabase Auth, en castellano y sin jerga. */
+export function mensajeDeAuth(error: unknown): string {
+  const texto = error instanceof Error ? error.message : String(error);
+  if (/invalid login credentials/i.test(texto)) return 'Correo o contraseña incorrectos.';
+  if (/user already registered/i.test(texto))
+    return 'Ya existe una cuenta con ese correo. Probá ingresando.';
+  if (/password/i.test(texto) && /short|length|least/i.test(texto))
+    return 'La contraseña es demasiado corta.';
+  if (/email not confirmed/i.test(texto))
+    return 'Falta confirmar el correo. Revisá tu bandeja de entrada.';
+  if (/rate limit|too many/i.test(texto))
+    return 'Demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.';
+  if (/failed to fetch|network|load failed/i.test(texto))
+    return 'No hay conexión con el servidor. Revisá la red y probá de nuevo.';
+  return texto;
 }
 
 export function ProveedorSesion({ children }: { children: ReactNode }) {

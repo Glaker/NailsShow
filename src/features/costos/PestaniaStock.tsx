@@ -32,6 +32,8 @@ import {
   type StockInsumoValorizado,
   type StockPtValorizado,
 } from '@/lib/consultasCostos';
+import { ErrorCarga } from './ErrorCarga';
+import { mesEnCurso } from './comun';
 import { useVistaMoneda } from './vistaMoneda';
 
 const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -129,8 +131,17 @@ export function PestaniaStock() {
   const [texto, setTexto] = useDebouncedState('', 250);
 
   if (insumos.isLoading || pt.isLoading) return <Skeleton h={300} />;
+  if (insumos.isError || pt.isError)
+    return (
+      <ErrorCarga
+        onReintentar={() => {
+          void insumos.refetch();
+          void pt.refetch();
+        }}
+      />
+    );
 
-  const mesActual = new Date().toISOString().slice(0, 7);
+  const mesActual = mesEnCurso();
   const ver = (valor: number | null) => {
     if (valor === null) {
       return (
@@ -203,15 +214,14 @@ export function PestaniaStock() {
           />
         </SimpleGrid>
         <Text size="sm" c="dimmed">
-          Insumos: saldo de cada lote × lo que costó ese lote (identificación específica).
-          Producto terminado: saldo × costo unitario vigente del producto. Es un valor de
-          gestión, no la valuación contable.
+          Insumos: saldo de cada lote × lo que costó ese lote. Producto terminado: saldo ×
+          costo unitario vigente del producto. Valor de gestión, no contable.
         </Text>
       </Stack>
 
       {sinCostoIns > 0 ? (
         <Alert color="yellow" icon={<IconAlertTriangle size={18} />}>
-          {`${sinCostoIns} ${sinCostoIns === 1 ? 'lote con saldo no tiene' : 'lotes con saldo no tienen'} costo. Cargales el costo en Costos › Lotes.`}
+          {`${sinCostoIns} ${sinCostoIns === 1 ? 'lote con saldo no tiene' : 'lotes con saldo no tienen'} costo. Cargá el costo de esos lotes en Costos › Lotes.`}
         </Alert>
       ) : null}
 
@@ -297,8 +307,8 @@ export function PestaniaStock() {
         <Paper withBorder style={ESTILO_BORDE}>
           <Vacio
             icono={IconBuildingWarehouse}
-            titulo="Todavía no hay stock con costo"
-            descripcion="Se valoriza solo cuando los lotes tienen costo cargado (Costos › Lotes)."
+            titulo="Todavía no hay producto terminado en stock"
+            descripcion="Aparece cuando se liberan unidades de un producto."
           />
         </Paper>
       ) : visiblesPt.length === 0 ? (

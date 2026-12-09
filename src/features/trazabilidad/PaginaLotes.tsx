@@ -215,8 +215,13 @@ export function PaginaLotes() {
                         </Table.Td>
                         <Table.Td>
                           <Text size="sm">
-                            {numero(l.cantidad_bultos)} b ·{' '}
-                            {numero(l.cantidad_unidades, 0)} {l.unidad}
+                            {numero(l.cantidad_bultos)}{' '}
+                            {Number(l.cantidad_bultos) === 1 ? 'bulto' : 'bultos'} ·{' '}
+                            {numero(
+                              l.cantidad_unidades,
+                              Number.isInteger(Number(l.cantidad_unidades)) ? 0 : 3,
+                            )}{' '}
+                            {l.unidad}
                           </Text>
                         </Table.Td>
                       </Table.Tr>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useElementSize } from '@mantine/hooks';
+import { modals } from '@mantine/modals';
 import SlideCommit from '@/vendor/reactbits/SlideCommit';
 import {
   Badge,
@@ -173,7 +174,7 @@ function ModalListo({
         </div>
         {falta !== null ? (
           <Text size="xs" c="dimmed">
-            Si tocás «Completamos» sin poner cuántas, se cuentan las {numero(falta)} que
+            Si completás la tarea sin poner cuántas, se cuentan las {numero(falta)} que
             faltaban.
           </Text>
         ) : null}
@@ -439,14 +440,27 @@ function TarjetaTarea({
                   leftSection={<IconX size={22} />}
                   loading={cerrar.isPending}
                   onClick={() =>
-                    cerrar.mutate({
-                      tramoId: tramo.id,
-                      cierre: 'CANCELADO',
-                      cantidad: null,
+                    modals.openConfirmModal({
+                      title: 'Cancelar la tarea',
+                      children: (
+                        <Text size="sm">
+                          Se corta el trabajo de «{t.descripcion}». Para frenar y seguir
+                          después, usá la pausa.
+                        </Text>
+                      ),
+                      labels: { confirm: 'Sí, cancelar', cancel: 'No, seguir' },
+                      confirmProps: { color: 'red', size: 'lg' },
+                      cancelProps: { size: 'lg' },
+                      onConfirm: () =>
+                        cerrar.mutate({
+                          tramoId: tramo.id,
+                          cierre: 'CANCELADO',
+                          cantidad: null,
+                        }),
                     })
                   }
                 >
-                  Cancelar
+                  Cancelar tarea
                 </Button>
                 <Button
                   size="xl"
@@ -576,6 +590,18 @@ export function MisTareas() {
   const loteDe = new Map((ordenes.data ?? []).map((o) => [o.id, o.numero_lote]));
 
   if (tareas.isLoading) return <Skeleton h={240} />;
+  if (tareas.isError && !tareas.data)
+    return (
+      <Stack gap="md" align="flex-start">
+        <Title order={1}>Mis tareas</Title>
+        <Text c="red" role="alert">
+          No pudimos cargar tus tareas.
+        </Text>
+        <Button size="lg" variant="light" onClick={() => void tareas.refetch()}>
+          Probar de nuevo
+        </Button>
+      </Stack>
+    );
   const mias = lista.filter(
     (t) =>
       t.asignadas.includes(yo) ||

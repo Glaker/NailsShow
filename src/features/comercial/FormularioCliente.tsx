@@ -47,7 +47,13 @@ const esquema = z
     tipo_documento: z.enum(['CUIT', 'CUIL', 'DNI', 'SIN_IDENTIFICAR']),
     numero_documento: z.string().trim(),
     domicilio: z.string().trim(),
-    email: z.string().trim(),
+    email: z
+      .string()
+      .trim()
+      .refine(
+        (e) => e === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e),
+        'El correo no parece válido.',
+      ),
     activo: z.boolean(),
   })
   .superRefine((v, ctx) => {
@@ -261,7 +267,11 @@ export function FormularioCliente({
             : ''}
         </Alert>
         <Group justify="flex-end">
-          <Button type="submit" loading={guardar.isPending} disabled={frena}>
+          <Button
+            type="submit"
+            loading={guardar.isPending}
+            disabled={frena || clientes.isLoading}
+          >
             {cliente ? 'Guardar' : 'Dar de alta'}
           </Button>
         </Group>

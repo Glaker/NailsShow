@@ -26,6 +26,10 @@ export function PaginaCotizacionPdf() {
   const interno = useSearchParams()[0].get('interno') === '1';
   if (cot.isLoading) return <Skeleton h={600} />;
   const pdf = cot.data?.foto?.pdf;
+  if (cot.isError)
+    return (
+      <Text c="red">No se pudo cargar la cotización. Probá recargar la página.</Text>
+    );
   if (!cot.data || !pdf)
     return <Text>La cotización todavía no se emitió: no tiene PDF.</Text>;
   return (
@@ -39,9 +43,15 @@ export function PaginaCotizacionPdf() {
         </Button>
       </Group>
       {cot.data.estado === 'ANULADA' ? (
-        <Text c="red" fw={700} mb="sm">
-          Cotización ANULADA: {cot.data.motivo_anulacion}
-        </Text>
+        <>
+          <Text c="red" fw={700} mb={4}>
+            Cotización ANULADA
+          </Text>
+          {/* El motivo es interno: se ve en pantalla pero no sale en el PDF. */}
+          <Text c="red" size="sm" mb="sm" className="no-imprimir">
+            Motivo: {cot.data.motivo_anulacion}
+          </Text>
+        </>
       ) : null}
       <CotizacionPdf
         datos={pdf}

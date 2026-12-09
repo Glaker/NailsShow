@@ -94,6 +94,8 @@ export function PanelBloqueos({ loteId }: { loteId: string }) {
               leftSection={<IconBan size={15} />}
               onClick={() => {
                 setDetalle('');
+                // Que no arranque en un motivo ya vigente: la base lo rechazaría.
+                setMotivo(MOTIVOS.find((m) => !yaUsados.has(m)) ?? 'INVESTIGACION');
                 setAbierto(true);
               }}
             >
@@ -145,7 +147,7 @@ export function PanelBloqueos({ loteId }: { loteId: string }) {
                   </Text>
                 ) : puedeLevantar ? (
                   <Button
-                    size="compact-xs"
+                    size="compact-md"
                     variant="subtle"
                     mt={6}
                     onClick={() => {
@@ -170,8 +172,8 @@ export function PanelBloqueos({ loteId }: { loteId: string }) {
         <Stack gap="md">
           <Alert color="estadoRechazado" variant="light" radius="md">
             El bloqueo surte efecto de inmediato: desde que se registra, el lote deja de
-            poder despacharse. Es la regla que hace efectivo un retiro de mercado (RN-52,
-            Disp. ANMAT 1402/08).
+            poder despacharse. Es lo que hace efectivo un retiro de mercado (Disp. ANMAT
+            1402/08).
           </Alert>
           <Select
             label="Motivo"
@@ -202,7 +204,7 @@ export function PanelBloqueos({ loteId }: { loteId: string }) {
             <Button
               color="estadoRechazado"
               loading={bloquear.isPending}
-              disabled={detalle.trim().length < 10}
+              disabled={detalle.trim().length < 10 || yaUsados.has(motivo)}
               onClick={() =>
                 bloquear.mutate(
                   { loteId, motivo, detalle: detalle.trim() },

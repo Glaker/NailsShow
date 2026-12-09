@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Alert,
@@ -31,6 +31,7 @@ import { ModalComprobante } from './PaginaCuentasProveedores';
 import { useVolumenes } from '@/lib/consultasFlujo';
 import { GraficoFlujo } from './GraficoFlujo';
 import { GraficoTorta } from './GraficoTorta';
+import { ErrorDeCarga } from './compartidos';
 import {
   pesos,
   useCashFlowProyectado,
@@ -65,6 +66,17 @@ export function PaginaAdministracion() {
     sinComprobante,
   ].some((q) => q.isLoading);
   if (cargando) return <Skeleton h={320} />;
+  // Sin esto, una consulta caída se vería como «$ 0» y «sin pendientes».
+  const fallo = [
+    proveedores,
+    clientes,
+    fondos,
+    solicitudes,
+    iva,
+    proyectado,
+    sinComprobante,
+  ].find((q) => q.isError);
+  if (fallo) return <ErrorDeCarga error={fallo.error} />;
 
   const vencido = (proveedores.data ?? []).reduce((a, p) => a + Number(p.vencido), 0);
   const proximos = (proyectado.data ?? []).filter((f) => {
@@ -80,7 +92,10 @@ export function PaginaAdministracion() {
   const sinConciliar = (fondos.data ?? []).filter(
     (c) => c.activo && (diasHasta(c.ultima_conciliacion) ?? -999) < -30,
   );
-  const mesActual = (iva.data ?? [])[0];
+  // El primer renglón es el último mes con datos, no necesariamente el actual.
+  const mesActual = (iva.data ?? []).find(
+    (m) => (m.periodo ?? '').slice(0, 7) === dayjs().format('YYYY-MM'),
+  );
   const aCobrar = (clientes.data ?? []).reduce(
     (a, c) => a + Number(c.facturas_pendientes),
     0,
@@ -119,7 +134,7 @@ export function PaginaAdministracion() {
             valor={String(sinFactura.length)}
             icono={IconFileInvoice}
             {...(sinFactura.length > 0 ? { color: 'estadoRechazado' } : {})}
-            detalle="Recepciones que llegaron sin comprobante cargado"
+            detalle="Recepciones sin factura cargada"
           />
           <TarjetaIndicador
             etiqueta="Diferencias con proveedores"
@@ -174,8 +189,8 @@ export function PaginaAdministracion() {
 
         <Alert color="gray" variant="light" icon={<IconInfoCircle size={18} />}>
           <Text size="sm">
-            Stock valorizado: el sistema todavía no tiene el costo de cada insumo (D-36).
-            Monotributos, sueldos y COMEX esperan la definición del alcance (D-34).
+            El stock valorizado todavía no está: falta cargar el costo de cada insumo.
+            Monotributos, sueldos y comercio exterior tampoco están en el sistema.
           </Text>
         </Alert>
 
@@ -275,18 +290,23 @@ function Volumenes() {
     .subtract(Number(periodo) - 1, 'day')
     .format('YYYY-MM-DD');
   const vol = useVolumenes(desde, hasta);
-  const filas = vol.data ?? [];
-  const ventasProd = filas.filter(
-    (v) => v.lado === 'VENTA' && v.ambiente === 'PRODUCCION',
-  );
-  const ventas = ventasProd.length
-    ? ventasProd
-    : filas.filter((v) => v.lado === 'VENTA' && v.ambiente === 'HOMOLOGACION');
-  const compras = filas.filter((v) => v.lado === 'COMPRA');
-  const porcion = (v: { contraparte: string; total: number }) => ({
-    nombre: v.contraparte,
-    valor: v.total,
-  });
+  // Memorizado: la dona se vuelve a barrer cada vez que cambia el arreglo de datos.
+  const { ventasProd, ventas, compras } = useMemo(() => {
+    const filas = vol.data ?? [];
+    const porcion = (v: { contraparte: string; total: number }) => ({
+      nombre: v.contraparte,
+      valor: v.total,
+    });
+    const prod = filas.filter((v) => v.lado === 'VENTA' && v.ambiente === 'PRODUCCION');
+    return {
+      ventasProd: prod,
+      ventas: (prod.length
+        ? prod
+        : filas.filter((v) => v.lado === 'VENTA' && v.ambiente === 'HOMOLOGACION')
+      ).map(porcion),
+      compras: filas.filter((v) => v.lado === 'COMPRA').map(porcion),
+    };
+  }, [vol.data]);
 
   return (
     <Stack gap="sm">
@@ -304,16 +324,18 @@ function Volumenes() {
       </Group>
       {vol.isLoading ? (
         <Skeleton h={220} radius="lg" />
+      ) : vol.isError ? (
+        <ErrorDeCarga error={vol.error} />
       ) : (
         <SimpleGrid cols={{ base: 1, md: 2 }}>
           <GraficoTorta
             titulo="Ventas por cliente"
-            datos={ventas.map(porcion)}
+            datos={ventas}
             aviso={
               !ventasProd.length && ventas.length ? 'Homologación · no fiscal' : undefined
             }
           />
-          <GraficoTorta titulo="Compras por proveedor" datos={compras.map(porcion)} />
+          <GraficoTorta titulo="Compras por proveedor" datos={compras} />
         </SimpleGrid>
       )}
     </Stack>

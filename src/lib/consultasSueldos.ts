@@ -56,7 +56,9 @@ export function useEmpleadosSueldo() {
     queryFn: async (): Promise<SueldoEmpleado[]> => {
       const { data, error } = await comercial()
         .from('sueldos_empleado')
-        .select('empleado_id, valor_dia, valor_hora, horas_dia, sueldo_mensual, dias_base');
+        .select(
+          'empleado_id, valor_dia, valor_hora, horas_dia, sueldo_mensual, dias_base',
+        );
       if (error) throw error;
       const ids = (data ?? []).map((s) => s.empleado_id);
       const nombres = ids.length
@@ -126,16 +128,16 @@ export function useMesSueldo(empleadoId: string | null | undefined, mes: string)
         jornadas: (j.data ?? []) as Jornada[],
         especiales: (e.data ?? []) as DiaEspecial[],
         feriados: (f.data ?? []) as Feriado[],
-        recuperos: (r.data ?? []),
+        recuperos: r.data ?? [],
         liquidacion: liq
-          ? ({
+          ? {
               ...liq,
               aumento_pct: Number(liq.aumento_pct),
               bono: Number(liq.bono),
               valor_dia: liq.valor_dia === null ? null : Number(liq.valor_dia),
               valor_hora: liq.valor_hora === null ? null : Number(liq.valor_hora),
               total: liq.total === null ? null : Number(liq.total),
-            })
+            }
           : null,
       };
     },
@@ -191,44 +193,66 @@ function useEscritura<A>(fn: (a: A) => PromiseLike<{ error: Error | null }>) {
 /** Play: abre una jornada desde ahora. */
 export const usePlay = () =>
   useEscritura((a: { empleadoId: string; modalidad: Modalidad }) =>
-    comercial()
-      .from('jornadas_trabajo')
-      .insert({ empleado_id: a.empleadoId, inicio: new Date().toISOString(), modalidad: a.modalidad }),
+    comercial().from('jornadas_trabajo').insert({
+      empleado_id: a.empleadoId,
+      inicio: new Date().toISOString(),
+      modalidad: a.modalidad,
+    }),
   );
 
 /** Pausa: cierra la jornada en curso ahora. */
 export const usePausa = () =>
   useEscritura((id: string) =>
-    comercial().from('jornadas_trabajo').update({ fin: new Date().toISOString() }).eq('id', id),
+    comercial()
+      .from('jornadas_trabajo')
+      .update({ fin: new Date().toISOString() })
+      .eq('id', id),
   );
 
 /** Cargar a mano (sin id) o corregir (con id) un tramo. */
 export const useGuardarJornada = () =>
   useEscritura(
-    (a: { id?: string; empleadoId: string; inicio: string; fin: string | null; modalidad: Modalidad }) =>
+    (a: {
+      id?: string;
+      empleadoId: string;
+      inicio: string;
+      fin: string | null;
+      modalidad: Modalidad;
+    }) =>
       a.id
         ? comercial()
             .from('jornadas_trabajo')
             .update({ inicio: a.inicio, fin: a.fin, modalidad: a.modalidad })
             .eq('id', a.id)
-        : comercial()
-            .from('jornadas_trabajo')
-            .insert({ empleado_id: a.empleadoId, inicio: a.inicio, fin: a.fin, modalidad: a.modalidad }),
+        : comercial().from('jornadas_trabajo').insert({
+            empleado_id: a.empleadoId,
+            inicio: a.inicio,
+            fin: a.fin,
+            modalidad: a.modalidad,
+          }),
   );
 
 export const useAnularJornada = () =>
   useEscritura((id: string) =>
-    comercial().from('jornadas_trabajo').update({ anulada_en: new Date().toISOString() }).eq('id', id),
+    comercial()
+      .from('jornadas_trabajo')
+      .update({ anulada_en: new Date().toISOString() })
+      .eq('id', id),
   );
 
 export const useMarcarDia = () =>
   useEscritura((a: { empleadoId: string; fecha: string; tipo: TipoEspecial }) =>
-    comercial().from('dias_especiales').insert({ empleado_id: a.empleadoId, fecha: a.fecha, tipo: a.tipo }),
+    comercial()
+      .from('dias_especiales')
+      .insert({ empleado_id: a.empleadoId, fecha: a.fecha, tipo: a.tipo }),
   );
 
 export const useAnularDia = () =>
   useEscritura((id: string) =>
-    comercial().from('dias_especiales').update({ anulado_en: new Date().toISOString() }).eq('id', id),
+    comercial()
+      .from('dias_especiales')
+      .update({ anulado_en: new Date().toISOString() })
+      .eq('id', id),
   );
 
 /**
@@ -290,32 +314,54 @@ export const useActualizarSueldo = () =>
     }) =>
       comercial()
         .from('sueldos_empleado')
-        .update({ sueldo_mensual: a.sueldoMensual, dias_base: a.diasBase, horas_dia: a.horasDia })
+        .update({
+          sueldo_mensual: a.sueldoMensual,
+          dias_base: a.diasBase,
+          horas_dia: a.horasDia,
+        })
         .eq('empleado_id', a.empleadoId),
   );
 
 /** «Recuperar horas»: extra de `fechaExtra` que completa la jornada corta de `fechaCorta`. */
 export const useRecuperarHoras = () =>
-  useEscritura((a: { empleadoId: string; fechaCorta: string; fechaExtra: string; minutos: number }) =>
-    comercial().from('recuperos_horas').insert({
-      empleado_id: a.empleadoId,
-      fecha_corta: a.fechaCorta,
-      fecha_extra: a.fechaExtra,
-      minutos: a.minutos,
-    }),
+  useEscritura(
+    (a: {
+      empleadoId: string;
+      fechaCorta: string;
+      fechaExtra: string;
+      minutos: number;
+    }) =>
+      comercial().from('recuperos_horas').insert({
+        empleado_id: a.empleadoId,
+        fecha_corta: a.fechaCorta,
+        fecha_extra: a.fechaExtra,
+        minutos: a.minutos,
+      }),
   );
 
 export const useAnularRecupero = () =>
   useEscritura((id: string) =>
-    comercial().from('recuperos_horas').update({ anulado_en: new Date().toISOString() }).eq('id', id),
+    comercial()
+      .from('recuperos_horas')
+      .update({ anulado_en: new Date().toISOString() })
+      .eq('id', id),
   );
 
 export const useGuardarFeriado = () =>
-  useEscritura((a: { fecha: string; nombre: string; tipo: TipoFeriado; anulado: boolean; nuevo: boolean }) =>
-    a.nuevo
-      ? comercial().from('feriados').insert({ fecha: a.fecha, nombre: a.nombre, tipo: a.tipo })
-      : comercial()
-          .from('feriados')
-          .update({ nombre: a.nombre, tipo: a.tipo, anulado: a.anulado })
-          .eq('fecha', a.fecha),
+  useEscritura(
+    (a: {
+      fecha: string;
+      nombre: string;
+      tipo: TipoFeriado;
+      anulado: boolean;
+      nuevo: boolean;
+    }) =>
+      a.nuevo
+        ? comercial()
+            .from('feriados')
+            .insert({ fecha: a.fecha, nombre: a.nombre, tipo: a.tipo })
+        : comercial()
+            .from('feriados')
+            .update({ nombre: a.nombre, tipo: a.tipo, anulado: a.anulado })
+            .eq('fecha', a.fecha),
   );

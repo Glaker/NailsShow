@@ -109,9 +109,11 @@ export function IngresarStockTercero({
     if (!ins) p.push(`Renglón ${i + 1}: elegí el insumo.`);
     if (!(n > 0)) p.push(`Renglón ${i + 1}: la cantidad tiene que ser mayor que cero.`);
     if (ins?.requiere_protocolo && !r.protocolo)
-      p.push(`«${ins.nombre}» exige el protocolo de análisis del fabricante (RN-01).`);
-    if (ins?.requiere_pesada_recepcion && !(Number(r.pesoKg) >= 0 && r.pesoKg !== ''))
-      p.push(`«${ins.nombre}» se pesa al recibirlo: falta el peso (RN-03).`);
+      p.push(`«${ins.nombre}» exige el protocolo de análisis del fabricante.`);
+    if (ins?.requiere_pesada_recepcion && !(Number(r.pesoKg) > 0 && r.pesoKg !== ''))
+      p.push(
+        `«${ins.nombre}» se pesa al recibirlo: falta el peso (tiene que ser mayor que cero).`,
+      );
     return p;
   });
 
@@ -200,7 +202,7 @@ export function IngresarStockTercero({
                 />
                 <TextInput
                   label="Lote"
-                  placeholder="Si no tiene, queda con el nº de recepción"
+                  placeholder="Lote del fabricante; si no tiene, queda el nº de recepción"
                   style={{ flex: 1, minWidth: 200 }}
                   value={r.lote}
                   onChange={(e) => cambiar(i, { lote: e.currentTarget.value })}
@@ -268,7 +270,7 @@ export function IngresarStockTercero({
 
       <Switch
         size="md"
-        label="Los contenedores se limpiaron antes de entrar a cuarentena (I.20.1)"
+        label="Los contenedores se limpiaron antes de entrar a cuarentena"
         checked={limpios}
         onChange={(e) => setLimpios(e.currentTarget.checked)}
       />

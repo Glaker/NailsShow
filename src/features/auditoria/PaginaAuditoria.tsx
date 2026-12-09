@@ -96,9 +96,13 @@ function FilaAuditoria({
           </Group>
         </Table.Td>
         <Table.Td>
-          <UnstyledButton onClick={() => setAbierto((v) => !v)} aria-label="Ver valores">
+          <UnstyledButton
+            onClick={() => setAbierto((v) => !v)}
+            aria-expanded={abierto}
+            py={8}
+          >
             <Group gap={4}>
-              <Text size="xs" c="azul" fw={600}>
+              <Text size="sm" c="azul" fw={600}>
                 {abierto ? 'Ocultar' : 'Ver valores'}
               </Text>
               <IconChevronDown
@@ -162,7 +166,7 @@ export function PaginaAuditoria() {
     <>
       <EncabezadoPagina
         titulo="Auditoría"
-        descripcion="Registro append-only de toda escritura (RN-50). No se modifica ni se borra, por nadie."
+        descripcion="Las últimas 200 escrituras del sistema: quién, cuándo y qué valor tenía antes. Nadie puede modificarlas ni borrarlas."
       />
 
       {anomalias > 0 ? (
@@ -174,7 +178,8 @@ export function PaginaAuditoria() {
           icon={<IconShieldExclamation size={20} />}
           title="Escrituras con rol privilegiado"
         >
-          Hay {anomalias} escritura{anomalias === 1 ? '' : 's'} hecha
+          Entre las últimas 200 hay {anomalias} escritura{anomalias === 1 ? '' : 's'}{' '}
+          hecha
           {anomalias === 1 ? '' : 's'} por un rol de base con privilegio, sin usuario de
           negocio detrás. Cada una hay que justificarla: el sistema no las produce durante
           su operación normal.
@@ -187,6 +192,11 @@ export function PaginaAuditoria() {
       >
         {auditoria.isLoading ? (
           <Skeleton h={280} />
+        ) : auditoria.isError ? (
+          <Alert color="red" m="md">
+            No se pudo cargar la auditoría. Recargá la página; si sigue igual, avisale al
+            administrador.
+          </Alert>
         ) : filas.length === 0 ? (
           <Vacio
             icono={IconHistory}

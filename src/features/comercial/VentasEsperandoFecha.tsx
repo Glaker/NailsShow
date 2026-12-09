@@ -246,6 +246,7 @@ function FormularioFecha({
           minDate={hoy}
           value={entera}
           onChange={(x) => setEntera(desdeCalendario(x))}
+          error={pasada ? 'La fecha ya pasó: elegí una de hoy en adelante.' : null}
           description={
             pedido.fecha_entrega
               ? `El cliente lo pidió para el ${fecha(pedido.fecha_entrega)}.`

@@ -239,7 +239,7 @@ textarea {
 
 /*
  * Impresión del rótulo. El rótulo se imprime, se corta y se pega en el cuerpo
- * del recipiente (I.20.2, RN-06). Todo lo que no sea el rótulo desaparece.
+ * del recipiente (I.20.2). Todo lo que no sea el rótulo desaparece.
  */
 @media print {
   body {
@@ -296,7 +296,21 @@ textarea {
     page-break-inside: avoid;
   }
 
+  /* Hoja por defecto: sin tamaño fijo, para que el recibo de sueldo, el conteo
+     y los «PDF» de las secciones salgan en el papel que elija quien imprime.
+     Antes esta regla fijaba A6 apaisada para todo lo que no tuviera página con
+     nombre. */
   @page {
+    margin: 10mm;
+  }
+
+  /* El rótulo suelto y la etiqueta de muestra, en A6 apaisada. */
+  #impresion-rotulo > [data-rotulo='rotulo'],
+  #impresion-rotulo > [data-rotulo='muestra'] {
+    page: rotulo;
+  }
+
+  @page rotulo {
     size: A6 landscape;
     margin: 8mm;
   }
@@ -349,6 +363,13 @@ textarea {
   .hoja-cotizacion {
     page: cotizacion;
     max-width: none !important;
+    /* El margen de la hoja ya lo da @page: sin el padding de pantalla. */
+    padding: 0 !important;
+  }
+
+  /* La marca de agua (PRÁCTICA / USO INTERNO) se repite en cada página. */
+  .hoja-cotizacion > [aria-hidden='true'] {
+    position: fixed !important;
   }
 
   @page cotizacion {

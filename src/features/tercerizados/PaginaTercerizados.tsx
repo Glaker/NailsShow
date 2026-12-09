@@ -82,6 +82,10 @@ export function PaginaTercerizados() {
     >
       {terceros.isLoading ? (
         <Skeleton h={200} />
+      ) : terceros.isError ? (
+        <Text c="red" role="alert">
+          No pudimos cargar los clientes tercerizados. Probá de nuevo en un rato.
+        </Text>
       ) : lista.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio

@@ -35,15 +35,40 @@ function crc32(b: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+/** Tope de lo que se acepta descomprimir por archivo del zip (contra zip bombs). */
+const MAX_DESCOMPRIMIDO = 50 * 1024 * 1024;
+/** Tope del .xlsx entero y de archivos adentro del zip. */
+export const MAX_BYTES_XLSX = 5 * 1024 * 1024;
+const MAX_ARCHIVOS_ZIP = 200;
+
 async function inflar(datos: Uint8Array): Promise<Uint8Array> {
-  const flujo = new Response(datos as BodyInit).body!.pipeThrough(
-    new DecompressionStream('deflate-raw'),
-  );
-  return new Uint8Array(await new Response(flujo).arrayBuffer());
+  const lector = new Response(datos as BodyInit)
+    .body!.pipeThrough(new DecompressionStream('deflate-raw'))
+    .getReader();
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_DESCOMPRIMIDO) {
+      await lector.cancel();
+      throw new Error('El .xlsx descomprimido es demasiado grande.');
+    }
+    partes.push(value);
+  }
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (const x of partes) {
+    out.set(x, o);
+    o += x.length;
+  }
+  return out;
 }
 
 /** Archivos del zip: nombre → contenido descomprimido. */
 export async function leerZip(buf: ArrayBuffer): Promise<Map<string, Uint8Array>> {
+  if (buf.byteLength > MAX_BYTES_XLSX) throw new Error('El archivo pesa más de 5 MB.');
   const v = new DataView(buf);
   const b = new Uint8Array(buf);
   // Fin del directorio central: firma 0x06054b50, buscando desde el final.
@@ -56,6 +81,8 @@ export async function leerZip(buf: ArrayBuffer): Promise<Map<string, Uint8Array>
   }
   if (fin < 0) throw new Error('El archivo no es un .xlsx válido (no es un zip).');
   const cantidad = v.getUint16(fin + 10, true);
+  if (cantidad > MAX_ARCHIVOS_ZIP)
+    throw new Error('El .xlsx tiene demasiados archivos adentro.');
   let p = v.getUint32(fin + 16, true);
   const dec = new TextDecoder();
   const salida = new Map<string, Uint8Array>();
@@ -140,10 +167,16 @@ const desescapar = (s: string) =>
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#(x[0-9a-f]+|\d+);/gi, (m, n: string) => {
+      const cp = /^x/i.test(n) ? parseInt(n.slice(1), 16) : Number(n);
+      return cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+    })
     .replace(/&amp;/g, '&');
 const escapar = (s: string) =>
   s
+    // Caracteres de control: XML 1.0 no los admite y Excel declara el archivo dañado.
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -210,14 +243,19 @@ export async function leerXlsx(buf: ArrayBuffer): Promise<Celda[][]> {
     let valor: Celda = null;
     if (tipo === 's' && v !== undefined) valor = compartidos[Number(v)] ?? null;
     else if (tipo === 'inlineStr') valor = textoDe(cuerpo);
-    else if (tipo === 'str' && v !== undefined) valor = desescapar(v);
+    else if ((tipo === 'str' || tipo === 'e' || tipo === 'd') && v !== undefined)
+      valor = desescapar(v); // «e»: error de fórmula (#N/A) llega como texto, no como NaN
     else if (tipo === 'b' && v !== undefined) valor = v === '1';
-    else if (v !== undefined && v !== '') valor = Number(v);
+    else if (v !== undefined && v !== '') {
+      const n = Number(v);
+      valor = Number.isFinite(n) ? n : null;
+    }
     const [col, fila] = posicion(ref);
     (filas[fila] ??= [])[col] = valor;
   }
   // Huecos explícitos, filas vacías del medio y todas del mismo ancho.
-  const ancho = Math.max(0, ...filas.map((f) => (f ?? []).length));
+  // reduce y no Math.max(...): con decenas de miles de filas el spread desborda la pila.
+  const ancho = filas.reduce((m, f) => Math.max(m, (f ?? []).length), 0);
   return Array.from({ length: filas.length }, (_, i) =>
     Array.from({ length: ancho }, (_, j) => filas[i]?.[j] ?? null),
   );
@@ -260,7 +298,7 @@ export function escribirXlsx(filas: Celda[][], nombreHoja = 'Hoja1'): Uint8Array
     {
       nombre: 'xl/workbook.xml',
       datos: x(
-        `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${escapar(nombreHoja.slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+        `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${escapar(nombreHoja.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31) || 'Hoja1')}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
       ),
     },
     {

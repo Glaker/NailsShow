@@ -69,6 +69,10 @@ export function ListaOrdenes() {
   const anular = useAnularOrden();
   const [equipos, setEquipos] = useState(false);
   const [rotulos, setRotulos] = useState(false);
+  const [descartando, setDescartando] = useState<{ id: string; numero: string } | null>(
+    null,
+  );
+  const [motivoDescarte, setMotivoDescarte] = useState('');
   const nombre = (id: string) =>
     (productos.data ?? []).find((p) => p.id === id)?.nombre ?? '';
   const filas = ordenes.data ?? [];
@@ -95,6 +99,10 @@ export function ListaOrdenes() {
       ) : null}
       {ordenes.isLoading ? (
         <Skeleton h={240} />
+      ) : ordenes.isError ? (
+        <Alert color="red" title="No se pudieron cargar las órdenes">
+          Probá recargar la página. Si sigue fallando, avisá a Sistemas.
+        </Alert>
       ) : filas.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio
@@ -154,14 +162,8 @@ export function ListaOrdenes() {
                             leftSection={<IconTrash size={14} />}
                             loading={anular.isPending && anular.variables?.id === o.id}
                             onClick={() => {
-                              const motivo = window.prompt(
-                                `¿Por qué se descarta la orden ${o.numero}?`,
-                              );
-                              if (motivo !== null)
-                                anular.mutate({
-                                  id: o.id,
-                                  motivo: motivo.trim() || 'Descartada',
-                                });
+                              setMotivoDescarte('');
+                              setDescartando({ id: o.id, numero: o.numero });
                             }}
                           >
                             Descartar
@@ -176,6 +178,41 @@ export function ListaOrdenes() {
           </Table.ScrollContainer>
         </Paper>
       )}
+      <Modal
+        opened={descartando !== null}
+        onClose={() => setDescartando(null)}
+        title={`Descartar la orden ${descartando?.numero ?? ''}`}
+        centered
+      >
+        <Stack gap="md">
+          <TextInput
+            label="Motivo"
+            description="Queda registrado en la orden anulada."
+            data-autofocus
+            value={motivoDescarte}
+            onChange={(e) => setMotivoDescarte(e.currentTarget.value)}
+          />
+          <Group justify="flex-end">
+            <Button variant="subtle" color="gray" onClick={() => setDescartando(null)}>
+              Volver
+            </Button>
+            <Button
+              color="red"
+              loading={anular.isPending}
+              disabled={motivoDescarte.trim().length < 3}
+              onClick={() =>
+                descartando &&
+                anular.mutate(
+                  { id: descartando.id, motivo: motivoDescarte.trim() },
+                  { onSuccess: () => setDescartando(null) },
+                )
+              }
+            >
+              Descartar
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
       <ModalEquipos abierto={equipos} onCerrar={() => setEquipos(false)} />
       {/* Se monta al abrir: cada vez arranca con las órdenes del día. */}
       {rotulos ? (
@@ -272,6 +309,8 @@ export function ModalAbrirOrden({
   /* Hermanos (pedido del 2026-11-18): del mismo granel, unidades de cada uno
      desde que se abre la orden (D-hermanos-1). */
   const [deHermanos, setDeHermanos] = useState<Record<string, number | string>>({});
+  /* Evita el doble toque entre una llamada y la siguiente. */
+  const [enviando, setEnviando] = useState(false);
   const producto = productoId;
   // Las del producto, vigentes primero (useFormulasFabricacion).
   const delProducto = (formulas.data ?? []).filter((f) => f.producto_id === producto);
@@ -651,9 +690,13 @@ export function ModalAbrirOrden({
         <Group justify="flex-end">
           <Button
             loading={
-              abrir.isPending || crearProduccion.isPending || crearEnvasado.isPending
+              enviando ||
+              abrir.isPending ||
+              crearProduccion.isPending ||
+              crearEnvasado.isPending
             }
             disabled={
+              enviando ||
               !(formula || (faltaFormula && sinFormula && granelId)) ||
               !producto ||
               !jornada ||
@@ -663,6 +706,7 @@ export function ModalAbrirOrden({
             onClick={() =>
               void (async () => {
                 if (!producto || !jornada) return;
+                setEnviando(true);
                 const dia = fechaISO(jornada)!;
                 const formulaUsada =
                   formula?.id ??
@@ -700,9 +744,11 @@ export function ModalAbrirOrden({
                 setUnidades('');
                 setDeHermanos({});
                 onCerrar();
-              })().catch(() => {
-                /* El error ya lo muestra el onError de cada mutación. */
-              })
+              })()
+                .catch(() => {
+                  /* El error ya lo muestra el onError de cada mutación. */
+                })
+                .finally(() => setEnviando(false))
             }
           >
             Abrir orden

@@ -15,6 +15,8 @@ import type { Database } from './database.types';
 import { comercial, supabase } from './supabase';
 import { avisarError, avisarExito } from './consultas';
 import { MODO_PRACTICA } from './practica';
+import { invalidarAdministracion } from './consultasAdministracion';
+import { traerTodo } from './traerTodo';
 
 export type Cliente = Database['comercial']['Tables']['clientes']['Row'];
 export type CondicionIva = Database['comercial']['Enums']['condicion_iva_enum'];
@@ -244,14 +246,15 @@ export type FacturaConDatos = Factura & {
 export function useFacturas() {
   return useQuery({
     queryKey: ['facturas'],
-    queryFn: async () => {
-      const { data, error } = await comercial()
-        .from('facturas')
-        .select('*, pedido:pedidos(numero), cliente_ref:clientes(razon_social)')
-        .order('creado_en', { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as FacturaConDatos[];
-    },
+    queryFn: async () =>
+      (await traerTodo((d, h) =>
+        comercial()
+          .from('facturas')
+          .select('*, pedido:pedidos(numero), cliente_ref:clientes(razon_social)')
+          .order('creado_en', { ascending: false })
+          .order('id')
+          .range(d, h),
+      )) as FacturaConDatos[],
   });
 }
 
@@ -319,6 +322,14 @@ async function emitir(body: Record<string, string>): Promise<ResultadoEmision> {
   return data;
 }
 
+/** Una factura o una nota de crédito mueven pedidos, cuentas corrientes e IVA. */
+function refrescarTrasEmitir(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: ['facturas'] });
+  void qc.invalidateQueries({ queryKey: ['pedidos'] });
+  void qc.invalidateQueries({ queryKey: ['pedido'] });
+  invalidarAdministracion(qc);
+}
+
 /** Emite la factura del pedido, a nombre del emisor elegido si hay varios. */
 export function useEmitirFactura() {
   const qc = useQueryClient();
@@ -331,10 +342,11 @@ export function useEmitirFactura() {
       emisorId?: string | null;
     }) => emitir({ pedido_id: pedidoId, ...(emisorId && { emisor_id: emisorId }) }),
     onSuccess: (r) => {
-      void qc.invalidateQueries({ queryKey: ['facturas'] });
       if (r.estado === 'AUTORIZADA')
         avisarExito(`Factura ${r.tipo} autorizada. CAE ${r.cae}.`);
     },
+    // También si la llamada falla: ARCA pudo haber respondido y la factura quedar registrada.
+    onSettled: () => refrescarTrasEmitir(qc),
     onError: avisarError,
   });
 }
@@ -346,10 +358,10 @@ export function useEmitirNotaCredito() {
     mutationFn: ({ facturaId, motivo }: { facturaId: string; motivo: string }) =>
       emitir({ nota_credito_de: facturaId, motivo }),
     onSuccess: (r) => {
-      void qc.invalidateQueries({ queryKey: ['facturas'] });
       if (r.estado === 'AUTORIZADA')
         avisarExito(`Nota de crédito ${r.tipo} autorizada. CAE ${r.cae}.`);
     },
+    onSettled: () => refrescarTrasEmitir(qc),
     onError: avisarError,
   });
 }

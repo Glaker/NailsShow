@@ -96,11 +96,7 @@ await rechaza(
   /Ventas/,
 );
 await como('mati@x');
-await rechaza(
-  'sin aprobar no se despacha',
-  `select comercial.despachar_pedido_reservado('${v}')`,
-  /aprobado/,
-);
+// Desde 20261203120000 «Despachado» acepta un pedido sin aprobar.
 
 await prueba('todo reservado, se aprueba; aprobado se sigue editando', async () => {
   await q(`select comercial.cambiar_reserva_pedido($1,$2,$3,5)`, [v, p101, BER]);
@@ -135,7 +131,7 @@ await prueba(
 await rechaza(
   'entregado no se despacha de nuevo',
   `select comercial.despachar_pedido_reservado('${v}')`,
-  /aprobado|vigente/,
+  /aprobado|vigente|cumplido/,
 );
 
 // «Despachado» con baja de stock (ajuste, 20261124141900): baja lo reservado

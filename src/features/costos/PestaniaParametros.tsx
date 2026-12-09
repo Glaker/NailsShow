@@ -31,18 +31,19 @@ import {
   type PuntoSerieMacro,
   type SerieMacro,
 } from '@/lib/consultasCostos';
+import { ErrorCarga } from './ErrorCarga';
 import { numOrNull, pesos } from './comun';
 
 const SERIES: { value: SerieMacro; label: string; fuente: string }[] = [
   { value: 'IPC', label: 'IPC nivel general', fuente: 'INDEC' },
   {
     value: 'TC_A3500_PROMEDIO',
-    label: 'TC A3500 promedio mensual',
+    label: 'Tipo de cambio A3500, promedio mensual',
     fuente: 'BCRA Com. A 3500',
   },
   {
     value: 'TC_A3500_CIERRE',
-    label: 'TC A3500 cierre de mes',
+    label: 'Tipo de cambio A3500, cierre de mes',
     fuente: 'BCRA Com. A 3500',
   },
 ];
@@ -61,6 +62,15 @@ export function PestaniaParametros() {
   const traer = useTraerSeriesOficiales();
 
   if (params.isLoading || series.isLoading) return <Skeleton h={300} />;
+  if (params.isError || series.isError)
+    return (
+      <ErrorCarga
+        onReintentar={() => {
+          void params.refetch();
+          void series.refetch();
+        }}
+      />
+    );
   const p = params.data;
   const costoHora = p?.costo_hora ?? null;
 
@@ -143,12 +153,9 @@ export function PestaniaParametros() {
           ) : null}
         </Group>
         <Text size="sm" c="dimmed">
-          IPC nivel general del INDEC y tipo de cambio mayorista A3500 del BCRA. Se traen
-          solos de las fuentes oficiales cada vez que Finanzas abre Costos: el dólar del
-          mes en curso queda provisorio (último día publicado) hasta que el mes cierra. El
-          IPC sale con unas dos semanas de demora: mientras no esté, los gráficos lo
-          estiman y lo marcan como provisorio. Un valor definitivo cargado a mano no se
-          pisa.
+          Se traen solas del INDEC (IPC) y del BCRA (dólar A3500) cuando Finanzas abre
+          Costos. Lo del mes en curso queda provisorio hasta que sale el dato oficial. Un
+          valor definitivo cargado a mano no se pisa.
         </Text>
         <TablaSeries puntos={series.data ?? []} />
       </Stack>
@@ -191,13 +198,16 @@ const esquemaParametros = z
     corte_b: z.number({ error: 'Falta el corte B' }).gt(0).lt(100),
     corte_apertura: z
       .string({ error: 'Falta la fecha de corte' })
-      .regex(/^d{4}-d{2}-d{2}$/, 'Falta la fecha de corte'),
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Falta la fecha de corte'),
     motivo: z.string(),
   })
   .refine((v) => (v.corte_a ?? 0) < (v.corte_b ?? 0), {
     path: ['corte_b'],
     message: 'El corte B tiene que ser mayor que el A',
   });
+
+/** Fracción a porcentaje sin el ruido de coma flotante (0,07 × 100 daría 7,000000000000001). */
+const aPorcentaje = (f: number) => Number((f * 100).toFixed(4));
 
 /** Cada guardado es una versión nueva; los umbrales se ingresan en % y se guardan como fracción. */
 function FormularioParametros({ parametros }: { parametros: ParametrosCosto }) {
@@ -206,11 +216,11 @@ function FormularioParametros({ parametros }: { parametros: ParametrosCosto }) {
     mode: 'controlled',
     initialValues: {
       costo_hora: parametros.costo_hora ?? null,
-      umbral: parametros.umbral_variacion * 100,
-      margen: parametros.margen_minimo * 100,
+      umbral: aPorcentaje(parametros.umbral_variacion),
+      margen: aPorcentaje(parametros.margen_minimo),
       vigencia: parametros.vigencia_cotizacion_dias,
-      corte_a: parametros.corte_a * 100,
-      corte_b: parametros.corte_b * 100,
+      corte_a: aPorcentaje(parametros.corte_a),
+      corte_b: aPorcentaje(parametros.corte_b),
       corte_apertura: parametros.corte_apertura?.slice(0, 10) ?? null,
       motivo: '',
     },
@@ -251,6 +261,7 @@ function FormularioParametros({ parametros }: { parametros: ParametrosCosto }) {
             />
             <NumberInput
               label="Umbral de aviso"
+              description="Variación real del precio que dispara un aviso"
               suffix=" %"
               decimalScale={2}
               decimalSeparator=","
@@ -262,6 +273,7 @@ function FormularioParametros({ parametros }: { parametros: ParametrosCosto }) {
             />
             <NumberInput
               label="Margen mínimo"
+              description="Debajo de este margen sobre el precio hay alerta"
               suffix=" %"
               decimalScale={2}
               decimalSeparator=","
@@ -376,8 +388,8 @@ function TablaSeries({ puntos }: { puntos: PuntoSerieMacro[] }) {
             <Table.Tr>
               <Table.Th>Mes</Table.Th>
               <Table.Th ta="right">IPC</Table.Th>
-              <Table.Th ta="right">TC A3500 promedio</Table.Th>
-              <Table.Th ta="right">TC A3500 cierre</Table.Th>
+              <Table.Th ta="right">Dólar A3500 promedio</Table.Th>
+              <Table.Th ta="right">Dólar A3500 cierre</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

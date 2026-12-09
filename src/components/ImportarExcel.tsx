@@ -152,7 +152,11 @@ export function ImportarExcel<C>({
 
       <Modal
         opened={lectura !== null}
-        onClose={() => setLectura(null)}
+        onClose={() => {
+          if (!guardando) setLectura(null);
+        }}
+        closeOnClickOutside={!guardando}
+        closeOnEscape={!guardando}
         title="Vista previa de la importación"
         size="xl"
         centered
@@ -213,7 +217,7 @@ export function ImportarExcel<C>({
                       </Table.Td>
                       {plantilla.columnas.slice(0, 5).map((c) => (
                         <Table.Td key={c.clave} ff="monospace">
-                          {r.datos[c.clave] === null ? '' : String(r.datos[c.clave])}
+                          {String(r.datos[c.clave] ?? '')}
                         </Table.Td>
                       ))}
                       <Table.Td>
@@ -233,11 +237,16 @@ export function ImportarExcel<C>({
               </Alert>
             ) : null}
             <Group justify="flex-end">
-              <Button variant="subtle" color="gray" onClick={() => setLectura(null)}>
+              <Button
+                variant="subtle"
+                color="gray"
+                disabled={guardando}
+                onClick={() => setLectura(null)}
+              >
                 Cancelar
               </Button>
               <Button
-                disabled={cuenta('error') > 0}
+                disabled={cuenta('error') > 0 || lectura.renglones.length === 0}
                 loading={guardando}
                 onClick={() => {
                   setGuardando(true);
@@ -247,7 +256,8 @@ export function ImportarExcel<C>({
                     .finally(() => setGuardando(false));
                 }}
               >
-                Importar {lectura.renglones.length} renglones
+                Importar {lectura.renglones.length}{' '}
+                {lectura.renglones.length === 1 ? 'renglón' : 'renglones'}
               </Button>
             </Group>
           </Stack>

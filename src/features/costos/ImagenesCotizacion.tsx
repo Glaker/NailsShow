@@ -20,15 +20,25 @@ import {
   type Cotizacion,
 } from '@/lib/consultasCotizador';
 
-const LADO_MAX = 1200;
+const LIMITE_DATOS = 1_500_000;
+/** Lado máximo y calidad de cada intento: si el primero no entra, se achica más. */
+const INTENTOS: [number, number][] = [
+  [1200, 0.82],
+  [1000, 0.7],
+  [800, 0.6],
+];
 
 /**
  * Achica la foto en el navegador a JPEG de hasta 1200 px por lado: así entra
  * en la base (límite 1,5 MB del data URL en comercial.cotizacion_imagenes).
  */
-async function comprimir(archivo: File): Promise<string> {
+async function comprimir(
+  archivo: File,
+  ladoMax: number,
+  calidad: number,
+): Promise<string> {
   const bmp = await createImageBitmap(archivo);
-  const escala = Math.min(1, LADO_MAX / Math.max(bmp.width, bmp.height));
+  const escala = Math.min(1, ladoMax / Math.max(bmp.width, bmp.height));
   const lienzo = document.createElement('canvas');
   lienzo.width = Math.round(bmp.width * escala);
   lienzo.height = Math.round(bmp.height * escala);
@@ -37,7 +47,8 @@ async function comprimir(archivo: File): Promise<string> {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, lienzo.width, lienzo.height);
   ctx.drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
-  return lienzo.toDataURL('image/jpeg', 0.82);
+  bmp.close();
+  return lienzo.toDataURL('image/jpeg', calidad);
 }
 
 /** Imágenes de la cotización: se cargan en borrador y salen en el PDF del cliente. */
@@ -53,12 +64,18 @@ export function ImagenesCotizacion({ c }: { c: Cotizacion }) {
   const cargar = async (archivos: File[]) => {
     setProcesando(true);
     for (const a of archivos) {
-      let datos: string;
+      let datos = '';
       try {
-        datos = await comprimir(a);
-        if (datos.length > 1_500_000) throw new Error(`«${a.name}» es demasiado grande.`);
-      } catch (e) {
-        avisarError(e);
+        for (const [lado, calidad] of INTENTOS) {
+          datos = await comprimir(a, lado, calidad);
+          if (datos.length <= LIMITE_DATOS) break;
+        }
+      } catch {
+        avisarError(new Error(`No se pudo leer «${a.name}»: usá una imagen JPG o PNG.`));
+        continue;
+      }
+      if (datos.length > LIMITE_DATOS) {
+        avisarError(new Error(`«${a.name}» es demasiado pesada, aun achicada.`));
         continue;
       }
       // El error de guardado ya lo avisa el hook.
@@ -90,7 +107,7 @@ export function ImagenesCotizacion({ c }: { c: Cotizacion }) {
       </Group>
       {lista.length === 0 ? (
         <Text size="sm" c="dimmed">
-          Las imágenes que cargues salen en el PDF para el cliente, debajo de los
+          Fotos del producto o del envase: salen en el PDF del cliente, debajo de los
           productos.
         </Text>
       ) : (

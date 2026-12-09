@@ -1,4 +1,5 @@
 import {
+  Alert,
   Anchor,
   Badge,
   Box,
@@ -149,6 +150,8 @@ function TableroGeneral() {
   const enCuarentena = useLotes({ estado: 'CUARENTENA' });
 
   const t = tablero.data;
+  /* Sin datos (cargando o con error) no se muestra un 0 que parezca real. */
+  const dato = (v: number | null | undefined) => (t ? numero(v ?? 0) : '—');
   const totalLotes = (porEstado.data ?? []).reduce(
     (acc, e) => acc + Number(e.cantidad ?? 0),
     0,
@@ -190,6 +193,11 @@ function TableroGeneral() {
               <Skeleton key={i} h={140} radius="lg" />
             ))}
           </SimpleGrid>
+        ) : tablero.isError ? (
+          <Alert color="red">
+            No se pudieron cargar los indicadores. Recargá la página; si sigue igual,
+            avisale al administrador.
+          </Alert>
         ) : (
           <BentoIndicadores
             columnas={4}
@@ -199,7 +207,7 @@ function TableroGeneral() {
                 valor: numero(t?.lotes_en_cuarentena ?? 0),
                 icono: IconHourglassHigh,
                 color: 'estadoCuarentena',
-                detalle: 'Esperan muestreo según I.50.4',
+                detalle: 'Esperan que se tome la muestra',
                 a: '/lotes?estado=CUARENTENA',
               },
               {
@@ -207,7 +215,7 @@ function TableroGeneral() {
                 valor: numero(t?.lotes_aprobados ?? 0),
                 icono: IconChecks,
                 color: 'estadoAprobado',
-                detalle: 'Disponibles para pesada (RN-13)',
+                detalle: 'Listos para pesar',
                 a: '/lotes?estado=APROBADO',
               },
               {
@@ -241,6 +249,10 @@ function TableroGeneral() {
             >
               {porDia.isLoading ? (
                 <Skeleton h={220} radius="md" />
+              ) : porDia.isError ? (
+                <Alert color="red">
+                  No se pudo cargar el gráfico. Recargá la página.
+                </Alert>
               ) : (
                 <GraficoArea datos={serie} unidad="lotes" />
               )}
@@ -257,7 +269,11 @@ function TableroGeneral() {
               }
             >
               <Stack gap="md">
-                {totalLotes === 0 ? (
+                {porEstado.isError ? (
+                  <Alert color="red">
+                    No se pudo cargar el detalle. Recargá la página.
+                  </Alert>
+                ) : totalLotes === 0 && !porEstado.isLoading ? (
                   <Text c="dimmed" size="sm" ta="center" py="xl">
                     Sin lotes registrados.
                   </Text>
@@ -301,6 +317,8 @@ function TableroGeneral() {
             >
               {enCuarentena.isLoading ? (
                 <Skeleton h={180} radius="md" />
+              ) : enCuarentena.isError ? (
+                <Alert color="red">No se pudo cargar la lista. Recargá la página.</Alert>
               ) : (enCuarentena.data ?? []).length === 0 ? (
                 <Vacio
                   icono={IconPackages}
@@ -378,32 +396,32 @@ function TableroGeneral() {
                   {
                     icono: IconFlask,
                     etiqueta: 'Insumos en catálogo',
-                    valor: numero(t?.insumos_activos ?? 0),
+                    valor: dato(t?.insumos_activos),
                   },
                   {
                     icono: IconTruckDelivery,
                     etiqueta: 'Proveedores activos',
-                    valor: numero(t?.proveedores_activos ?? 0),
+                    valor: dato(t?.proveedores_activos),
                   },
                   {
                     icono: IconHourglassHigh,
                     etiqueta: 'Proveedores sin dictamen',
-                    valor: numero(t?.proveedores_pendientes ?? 0),
+                    valor: dato(t?.proveedores_pendientes),
                   },
                   {
                     icono: IconAlertTriangle,
                     etiqueta: 'Lotes que vencen en 90 días',
-                    valor: numero(t?.lotes_por_vencer ?? 0),
+                    valor: dato(t?.lotes_por_vencer),
                   },
                   {
                     icono: IconPackages,
                     etiqueta: `Lotes ${TEXTO_ESTADO.EN_ANALISIS.toLowerCase()}`,
-                    valor: numero(t?.lotes_en_analisis ?? 0),
+                    valor: dato(t?.lotes_en_analisis),
                   },
                   {
                     icono: IconUsers,
                     etiqueta: 'Usuarios habilitados',
-                    valor: numero(t?.usuarios_activos ?? 0),
+                    valor: dato(t?.usuarios_activos),
                   },
                 ].map((fila, i, arr) => (
                   <Group

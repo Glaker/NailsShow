@@ -37,7 +37,14 @@ import {
   type Gasto,
 } from '@/lib/consultasCostos';
 import { CamposCosto, COSTO_VACIO, type ValorCosto } from './CamposCosto';
-import { formaCosto, numOrNull, pesos, reglasCosto } from './comun';
+import { ErrorCarga } from './ErrorCarga';
+import {
+  formaCosto,
+  importeParaRectificar,
+  numOrNull,
+  pesos,
+  reglasCosto,
+} from './comun';
 
 /*
  * Fase 3 (20261009140000). Gasto: resultado de gestión, no fiscal. El gasto no
@@ -78,6 +85,15 @@ export function PestaniaGastos() {
   const [cargando, setCargando] = useState(false);
 
   if (gastos.isLoading || categorias.isLoading) return <Skeleton h={300} />;
+  if (gastos.isError || categorias.isError)
+    return (
+      <ErrorCarga
+        onReintentar={() => {
+          void gastos.refetch();
+          void categorias.refetch();
+        }}
+      />
+    );
 
   const filas = gastos.data ?? [];
   const busqueda = texto.trim().toLowerCase();
@@ -159,7 +175,8 @@ export function PestaniaGastos() {
             {numero(pctSinComp, 1)} % sin comprobante
           </Text>
           <Text size="sm" c="dimmed">
-            Total {pesos(total)} en {visibles.length} gastos del filtro.
+            Total {pesos(total)} en {visibles.length}{' '}
+            {visibles.length === 1 ? 'gasto' : 'gastos'} del filtro.
           </Text>
         </Stack>
       </Paper>
@@ -347,6 +364,9 @@ function reglasGasto(
 const esquemaCargar = z
   .object({ ...formaGasto, motivo: z.string() })
   .superRefine((v, ctx) => {
+    // Un gasto nuevo no puede ser de cero: para anular uno existente está «Corregir».
+    if (!(v.importe > 0))
+      ctx.addIssue({ code: 'custom', path: ['importe'], message: 'Falta el importe' });
     reglasCosto(v, ctx, false);
     reglasGasto(v, ctx);
   });
@@ -386,7 +406,14 @@ function FormularioGasto({
     ? {
         ...COSTO_VACIO,
         tipo_comprobante: rectifica.tipo_comprobante,
-        importe: rectifica.importe,
+        // La vista no trae si el importe incluía IVA: en Factura A se precarga el neto, sin IVA.
+        importe: importeParaRectificar({
+          tipo_comprobante: rectifica.tipo_comprobante,
+          importe: rectifica.importe,
+          tipo_cambio: rectifica.tipo_cambio,
+          precio_neto_ars: rectifica.importe_neto_ars,
+        }),
+        incluye_iva: false,
         moneda: rectifica.moneda,
         tipo_cambio: rectifica.tipo_cambio,
         categoria_id: rectifica.categoria_id,

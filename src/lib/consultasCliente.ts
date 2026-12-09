@@ -208,7 +208,7 @@ export function usePedidosCliente(enabled = true) {
     queryFn: async () =>
       (await rpc<PedidoCliente[]>('cliente_pedidos')).map((p) => ({
         ...p,
-        renglones: p.renglones.map((r) => ({ ...r, cantidad: n(r.cantidad) })),
+        renglones: (p.renglones ?? []).map((r) => ({ ...r, cantidad: n(r.cantidad) })),
         cajas: (p.cajas ?? []).map((c) => ({ ...c, cajas: n(c.cajas) })),
       })),
     // Ventas lo va tomando: se refresca al volver a la pestaña.

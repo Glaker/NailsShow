@@ -1,4 +1,12 @@
-import { Badge, Paper, SegmentedControl, Skeleton, Table, Text } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Paper,
+  SegmentedControl,
+  Skeleton,
+  Table,
+  Text,
+} from '@mantine/core';
 import { IconChecks } from '@tabler/icons-react';
 import { useState } from 'react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
@@ -46,6 +54,11 @@ export function PuntoPedido() {
       />
       {filas.isLoading ? (
         <Skeleton h={240} />
+      ) : filas.isError ? (
+        <Alert color="estadoRechazado" variant="light" radius="md">
+          No se pudo leer el stock. Recargá la página; si sigue igual, avisá a Dirección
+          Técnica.
+        </Alert>
       ) : bajo.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio

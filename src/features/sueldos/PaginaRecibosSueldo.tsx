@@ -18,6 +18,7 @@ import {
   Title,
 } from '@mantine/core';
 import { IconFileTypePdf } from '@tabler/icons-react';
+import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import {
   useActualizarSueldo,
   useEmpleadosSueldo,
@@ -50,7 +51,10 @@ export function PaginaRecibosSueldo() {
 
   return (
     <Stack gap="md">
-      <Title order={2}>Recibos de sueldo</Title>
+      <EncabezadoPagina
+        titulo="Recibos de sueldo"
+        descripcion="Horas, extras, bono y recibo de cada mes."
+      />
       <Group align="flex-end">
         <NativeSelect
           label="Empleado"

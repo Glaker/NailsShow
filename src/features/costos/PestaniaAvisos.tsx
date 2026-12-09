@@ -4,6 +4,7 @@ import { Vacio } from '@/components/Vacio';
 import { FINANZAS, useSesion, useTieneRol } from '@/features/auth/sesion';
 import { fecha, numero } from '@/lib/formato';
 import { useAvisosCosto, useMarcarAvisoVisto } from '@/lib/consultasCostos';
+import { ErrorCarga } from './ErrorCarga';
 import { pesosUnitario, useReferenciaPorInsumo } from './comun';
 
 const porcentaje = (v: number) => `${numero(v * 100, 1)} %`;
@@ -16,6 +17,7 @@ export function PestaniaAvisos() {
   const visto = useMarcarAvisoVisto();
 
   if (avisos.isLoading) return <Skeleton h={300} />;
+  if (avisos.isError) return <ErrorCarga onReintentar={() => void avisos.refetch()} />;
   const filas = avisos.data ?? [];
 
   return (
@@ -87,8 +89,8 @@ export function PestaniaAvisos() {
                         <Button
                           size="sm"
                           variant="light"
-                          disabled={!claims?.usuario_id}
-                          loading={visto.isPending}
+                          disabled={!claims?.usuario_id || visto.isPending}
+                          loading={visto.isPending && visto.variables?.id === a.id}
                           onClick={() =>
                             visto.mutate({
                               id: a.id,

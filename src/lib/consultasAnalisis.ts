@@ -7,8 +7,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
-import { avisarError, avisarExito } from './consultas';
+import { avisarError, avisarExito, invalidarStock } from './consultas';
 import { gmp } from './supabase';
+import { traerTodo } from './traerTodo';
 
 export type RegistroAnalisis = Database['gmp']['Views']['v_registros_analisis']['Row'];
 export type AnalisisPendiente = Database['gmp']['Views']['v_analisis_pendientes']['Row'];
@@ -45,13 +46,17 @@ export function useAnalisisPorLoteInterno() {
   return useQuery({
     queryKey: ['analisis', 'por-lote'],
     queryFn: async () => {
-      const { data, error } = await gmp()
-        .from('v_registros_analisis')
-        .select('*')
-        .eq('vigente', true)
-        .not('lote_insumo_id', 'is', null);
-      if (error) throw error;
-      return new Map((data ?? []).map((r) => [r.lote_interno ?? '', r]));
+      // Un registro vigente por lote: pasa las 1000 filas de PostgREST con el tiempo.
+      const data = await traerTodo((d, h) =>
+        gmp()
+          .from('v_registros_analisis')
+          .select('*')
+          .eq('vigente', true)
+          .not('lote_insumo_id', 'is', null)
+          .order('id')
+          .range(d, h),
+      );
+      return new Map(data.map((r) => [r.lote_interno ?? '', r]));
     },
   });
 }
@@ -71,6 +76,8 @@ export function useAnalisisPendientes() {
 }
 
 function invalidar(qc: ReturnType<typeof useQueryClient>) {
+  // Aprobar o rechazar un lote cambia lo disponible: el stock se relee también.
+  invalidarStock(qc);
   for (const k of [
     'analisis',
     'lotes',
@@ -164,6 +171,7 @@ export function useControlRapidoMP() {
  * base lo exige y la auditoría guarda quién y cuándo.
  */
 export function useCompletarContenedoresLimpiados() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (loteIds: string[]) => {
       if (loteIds.length === 0) return;
@@ -172,6 +180,11 @@ export function useCompletarContenedoresLimpiados() {
         .update({ contenedores_limpiados: true })
         .in('id', loteIds);
       if (error) throw error;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['recepciones'] });
+      void qc.invalidateQueries({ queryKey: ['lotes'] });
+      void qc.invalidateQueries({ queryKey: ['lote'] });
     },
     onError: avisarError,
   });
@@ -200,12 +213,14 @@ export function useAprobarEnvases() {
         if (error) throw error;
       }
     },
-    onSuccess: (_, ids) =>
+    onSuccess: (_, ids) => {
+      if (ids.length === 0) return;
       avisarExito(
         ids.length === 1
           ? 'Envase dado por controlado.'
           : `${ids.length} envases dados por controlados.`,
-      ),
+      );
+    },
     onSettled: () => {
       invalidar(qc);
       void qc.invalidateQueries({ queryKey: ['recepciones'] });

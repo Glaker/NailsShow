@@ -19,6 +19,7 @@ import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { modals } from '@mantine/modals';
 import { z } from 'zod';
 import { IconArrowLeft, IconPlus, IconPrinter } from '@tabler/icons-react';
+import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { useTieneRol } from '@/features/auth/sesion';
 import { useNomina } from '@/lib/consultasComercial';
 import {
@@ -31,7 +32,7 @@ import {
   useEstudios,
   type Parametro,
 } from '@/lib/consultasEstabilidad';
-import { fecha, fechaHora } from '@/lib/formato';
+import { fecha, fechaHora, fechaISO } from '@/lib/formato';
 
 /** Fecha prevista de cada medición: inicio + N días. */
 function prevista(inicio: string, dias: number) {
@@ -58,14 +59,15 @@ export function PaginaEstabilidad() {
       producto: '',
       lote: '',
       condicion: '40 °C ± 2 °C',
-      fecha_inicio: new Date().toISOString().slice(0, 10),
+      // Día de hoy en hora local: toISOString da el de UTC y de noche es mañana.
+      fecha_inicio: fechaISO(new Date()) ?? '',
     },
     validate: zod4Resolver(esquemaNuevo),
   });
 
   return (
     <Stack>
-      <Title order={2}>Estabilidad acelerada</Title>
+      <EncabezadoPagina titulo="Estabilidad acelerada" />
       {esDT ? (
         <Paper withBorder p="md">
           <form
@@ -110,6 +112,8 @@ export function PaginaEstabilidad() {
       ) : null}
       {estudios.isLoading ? (
         <Skeleton h={200} />
+      ) : estudios.isError ? (
+        <Text c="red">No se pudieron cargar los estudios. Recargá la página.</Text>
       ) : !estudios.data?.length ? (
         <Text c="dimmed">Todavía no hay estudios.</Text>
       ) : (
@@ -207,6 +211,19 @@ export function PaginaEstudioEstabilidad() {
   const guardarCampo = (p: Parametro, col: keyof Parametro) => (v: string | null) =>
     editarParam.mutate({ id: p.id, [col]: v });
 
+  const quitar = (p: Parametro) =>
+    modals.openConfirmModal({
+      title: 'Quitar parámetro',
+      children: (
+        <Text>
+          Se quita «{p.parametro}» de la hoja, con lo que tenga cargado en cada medición.
+        </Text>
+      ),
+      labels: { confirm: 'Quitar', cancel: 'Volver' },
+      confirmProps: { color: 'red' },
+      onConfirm: () => editarParam.mutate({ id: p.id, quitado: true }),
+    });
+
   const cerrar = () =>
     modals.openConfirmModal({
       title: 'Cerrar el estudio',
@@ -224,7 +241,9 @@ export function PaginaEstudioEstabilidad() {
     });
 
   return (
-    <Stack>
+    <Stack className="hoja-estabilidad">
+      {/* La hoja lleva muchas columnas: A4 apaisada (la de los rótulos es A6). */}
+      <style>{`@media print { @page estabilidad { size: A4 landscape; margin: 10mm; } .hoja-estabilidad { page: estabilidad; } .encabezado-estudio button { display: none; } }`}</style>
       <Group justify="space-between" className="no-imprimir">
         <Anchor component={Link} to="/estabilidad">
           <Group gap={4}>
@@ -236,12 +255,14 @@ export function PaginaEstudioEstabilidad() {
           leftSection={<IconPrinter size={18} />}
           onClick={() => window.print()}
         >
-          Descargar PDF
+          Imprimir o guardar PDF
         </Button>
       </Group>
 
       <div>
-        <Title order={2}>Estudio de estabilidad acelerada</Title>
+        <div className="encabezado-estudio">
+          <EncabezadoPagina titulo="Estudio de estabilidad acelerada" />
+        </div>
         <Text size="lg" fw={600}>
           {e.producto}
           {e.lote ? ` · Lote ${e.lote}` : ''}
@@ -302,7 +323,7 @@ export function PaginaEstudioEstabilidad() {
                     variant="subtle"
                     color="red"
                     size="md"
-                    onClick={() => editarParam.mutate({ id: p.id, quitado: true })}
+                    onClick={() => quitar(p)}
                   >
                     Quitar
                   </Button>

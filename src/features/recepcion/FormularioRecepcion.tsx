@@ -455,7 +455,11 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
     if (UNIDADES_COSTO.includes(u)) form.setFieldValue(`lotes.${i}.costo.unidad`, u);
   };
 
-  const enviar = form.onSubmit(async (valores) => {
+  /* Evita el doble envío: entre un paso y otro (envases, costos, vínculos) el
+     botón ya no mostraba carga y un segundo toque duplicaba la recepción. */
+  const [enviando, setEnviando] = useState(false);
+
+  const procesar = async (valores: ValoresRecepcion) => {
     /* Validaciones que dependen de la ficha del insumo y por eso no entran en
        el esquema estático. Todas tienen su trigger equivalente en la base. */
     let hayError = false;
@@ -465,21 +469,21 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
       if (lote.peso_bultos === 'no' && lote.unidades_contadas === null) {
         form.setFieldError(
           `lotes.${i}.unidades_contadas`,
-          'RN-02: si los bultos no pesan parecido, hay que abrirlos y contar las unidades.',
+          'Si los bultos no pesan parecido, hay que abrirlos y contar las unidades.',
         );
         hayError = true;
       }
       if (insumo.requiere_protocolo && !lote.protocolo_recibido) {
         form.setFieldError(
           `lotes.${i}.protocolo_recibido`,
-          'RN-01: sin protocolo de análisis del fabricante no se recepciona.',
+          'Sin protocolo de análisis del fabricante no se recepciona.',
         );
         hayError = true;
       }
       if (insumo.requiere_pesada_recepcion && lote.peso_pigmento_kg === null) {
         form.setFieldError(
           `lotes.${i}.peso_pigmento_kg`,
-          'RN-03: este insumo se pesa durante la recepción.',
+          'Este insumo se pesa en la recepción: cargá el peso.',
         );
         hayError = true;
       }
@@ -490,7 +494,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
       ) {
         form.setFieldError(
           `lotes.${i}.contenedores_limpiados`,
-          'I.20.1: los contenedores se limpian antes de ingresar a cuarentena.',
+          'Los contenedores se limpian antes de ingresar a cuarentena.',
         );
         hayError = true;
       }
@@ -573,7 +577,9 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
           importe_neto: conIva ? c.neto : null,
           importe_iva: conIva ? c.iva : null,
           importe_otros: conIva ? c.otros : null,
-          importe_total: conIva ? (c.neto ?? 0) + (c.iva ?? 0) + (c.otros ?? 0) : c.total,
+          importe_total: conIva
+            ? Math.round(((c.neto ?? 0) + (c.iva ?? 0) + (c.otros ?? 0)) * 100) / 100
+            : c.total,
         })
         .catch(() => {});
     }
@@ -616,6 +622,18 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
     }
 
     onListo();
+  };
+
+  const enviar = form.onSubmit(async (valores) => {
+    if (enviando) return;
+    setEnviando(true);
+    try {
+      await procesar(valores);
+    } catch {
+      // Cada mutación ya mostró su error con avisarError.
+    } finally {
+      setEnviando(false);
+    }
   });
 
   return (
@@ -663,7 +681,6 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
               <Group gap="xl" wrap="wrap">
                 <Switch
                   label="Coincide con lo pedido"
-                  description="I.20.1 paso 2"
                   {...form.getInputProps('coincide_con_pedido', { type: 'checkbox' })}
                 />
                 <Switch
@@ -773,7 +790,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                         </Tooltip>
                       ) : null}
                       {insumo?.es_inflamable ? (
-                        <Tooltip label="RN-48: va al depósito exterior de inflamables">
+                        <Tooltip label="Inflamable: va al depósito exterior">
                           <IconFlame
                             size={17}
                             color="var(--mantine-color-estadoRechazado-6)"
@@ -781,12 +798,12 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                         </Tooltip>
                       ) : null}
                       {insumo?.requiere_protocolo ? (
-                        <Tooltip label="RN-01: exige protocolo de análisis">
+                        <Tooltip label="Exige protocolo de análisis">
                           <IconFileCheck size={17} color="var(--mantine-color-azul-6)" />
                         </Tooltip>
                       ) : null}
                       {insumo?.requiere_pesada_recepcion ? (
-                        <Tooltip label="RN-03: se pesa en la recepción">
+                        <Tooltip label="Se pesa en la recepción">
                           <IconScale size={17} color="var(--mantine-color-azul-6)" />
                         </Tooltip>
                       ) : null}
@@ -1035,16 +1052,13 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                         ]}
                         {...form.getInputProps(`lotes.${i}.peso_bultos`)}
                       />
-                      <Text size="xs" c="dimmed" mt={4}>
-                        I.20.1 paso 3
-                      </Text>
                     </Grid.Col>
 
                     {lote.peso_bultos === 'no' ? (
                       <Grid.Col span={{ base: 12, sm: 6 }}>
                         <NumberInput
                           label="Unidades contadas"
-                          description="RN-02: bulto disparejo se abre y se cuenta"
+                          description="Bulto disparejo: se abre y se cuenta"
                           min={0}
                           decimalScale={3}
                           {...form.getInputProps(`lotes.${i}.unidades_contadas`)}
@@ -1078,9 +1092,6 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                             {(lote.planchas_etiquetas ?? 0) *
                               (lote.etiquetas_por_plancha ?? 0)}
                           </Text>
-                          <Text size="xs" c="dimmed">
-                            RN-44: lo calcula la base, acá solo se previsualiza
-                          </Text>
                         </Grid.Col>
                       </>
                     ) : null}
@@ -1089,7 +1100,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                       <Grid.Col span={{ base: 12, sm: 6 }}>
                         <NumberInput
                           label="Peso del pigmento (kg)"
-                          description="RN-03: se pesa antes de continuar"
+                          description="Pesada en la recepción, en kg"
                           min={0}
                           decimalScale={4}
                           {...form.getInputProps(`lotes.${i}.peso_pigmento_kg`)}
@@ -1102,7 +1113,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                         {insumo?.requiere_protocolo ? (
                           <Checkbox
                             label="Protocolo de análisis del fabricante recibido"
-                            description="RN-01, I.20.1 paso 5. Sin esto no se recepciona."
+                            description="Sin esto no se recepciona."
                             disabled={bloqueado}
                             {...form.getInputProps(`lotes.${i}.protocolo_recibido`, {
                               type: 'checkbox',
@@ -1111,7 +1122,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                         ) : null}
                         <Checkbox
                           label="Contenedores limpiados"
-                          description="I.20.1: se limpian antes de ingresar a depósito"
+                          description="Se limpian antes de ingresar a depósito"
                           disabled={bloqueado}
                           {...form.getInputProps(`lotes.${i}.contenedores_limpiados`, {
                             type: 'checkbox',
@@ -1184,28 +1195,15 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
           ) : (
             <Switch
               label="Emitir rótulo de cuarentena al guardar"
-              description="I.20.2: el material entra a cuarentena rotulado en amarillo. Se puede hacer después desde el lote."
+              description="El material entra a cuarentena con rótulo amarillo. Si no lo emitís ahora, se hace después desde el lote."
               {...form.getInputProps('rotularEnCuarentena', { type: 'checkbox' })}
             />
           )}
           <Group justify="flex-end">
-            <Button
-              variant="subtle"
-              color="gray"
-              onClick={onListo}
-              disabled={crear.isPending || editarMut.isPending}
-            >
+            <Button variant="subtle" color="gray" onClick={onListo} disabled={enviando}>
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              loading={
-                crear.isPending ||
-                editarMut.isPending ||
-                vincular.isPending ||
-                registrarComprobante.isPending
-              }
-            >
+            <Button type="submit" loading={enviando}>
               {editar ? 'Guardar cambios' : 'Registrar recepción'}
             </Button>
           </Group>
@@ -1278,8 +1276,7 @@ function ComprasDeLaRecepcion({
         ¿Es de alguna compra pendiente?
       </Text>
       <Text size="xs" c="dimmed" mb="sm">
-        Estas compras se anotaron para los insumos que estás recibiendo. Marcá las que
-        llegaron con este remito: quedan vinculadas al lote.
+        Marcá las que llegaron con este remito: quedan vinculadas al lote.
       </Text>
       <Stack gap="xs">
         {avisos.map((a) => {
@@ -1441,7 +1438,12 @@ function DatosComprobante({ form }: { form: UseFormReturnType<ValoresRecepcion> 
                   Total
                 </Text>
                 <Text size="lg" fw={700} ff="monospace">
-                  $ {numero((c.neto ?? 0) + (c.iva ?? 0) + (c.otros ?? 0), 2)}
+                  ${' '}
+                  {numero(
+                    Math.round(((c.neto ?? 0) + (c.iva ?? 0) + (c.otros ?? 0)) * 100) /
+                      100,
+                    2,
+                  )}
                 </Text>
               </Grid.Col>
             </>

@@ -11,6 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
 import { avisarError, avisarExito } from './consultas';
 import { comercial, supabase } from './supabase';
+import { traerTodo } from './traerTodo';
 
 type Vistas = Database['comercial']['Views'];
 type Tablas = Database['comercial']['Tables'];
@@ -103,11 +104,19 @@ const CLAVES = [
   'cash-flow',
   'comprobantes-proveedor',
   'compras-trazadas',
+  'ventas-mensuales',
+  'resultado-mensual',
+  'flujo-diario',
+  'flujo-dia',
+  'volumenes',
 ];
 
-function invalidar(qc: ReturnType<typeof useQueryClient>) {
+/** Todo lo que se calcula con pagos, cobros, comprobantes y movimientos de fondos. */
+export function invalidarAdministracion(qc: ReturnType<typeof useQueryClient>) {
   for (const k of CLAVES) void qc.invalidateQueries({ queryKey: [k] });
 }
+
+const invalidar = invalidarAdministracion;
 
 function useMutacion<V>(
   fn: (v: V) => Promise<unknown>,
@@ -148,13 +157,16 @@ export function useMovimientosFondos(cuentaId: string | null) {
     queryKey: ['movimientos-fondos', cuentaId],
     enabled: Boolean(cuentaId),
     queryFn: async () => {
-      const { data, error } = await comercial()
-        .from('movimientos_fondos')
-        .select('*')
-        .eq('cuenta_id', cuentaId!)
-        .order('fecha', { ascending: false });
-      if (error) throw error;
-      return data ?? [];
+      // Una caja con años de movimientos pasa las 1000 filas de PostgREST.
+      return traerTodo((d, h) =>
+        comercial()
+          .from('movimientos_fondos')
+          .select('*')
+          .eq('cuenta_id', cuentaId!)
+          .order('fecha', { ascending: false })
+          .order('orden', { ascending: false })
+          .range(d, h),
+      );
     },
   });
 }
@@ -190,7 +202,12 @@ export const useRegistrarMovimientoFondos = () =>
             cuenta_id: m.cuenta_id,
             tipo: m.tipo,
             // El signo lo pone el tipo: acá nadie escribe negativos.
-            importe: m.tipo === 'EGRESO' ? -Math.abs(m.importe) : m.importe,
+            importe:
+              m.tipo === 'EGRESO'
+                ? -Math.abs(m.importe)
+                : m.tipo === 'INGRESO'
+                  ? Math.abs(m.importe)
+                  : m.importe,
             concepto: m.concepto,
             comprobante: m.comprobante,
             contraparte: m.contraparte,
@@ -325,15 +342,17 @@ export function useCuentaCorrienteProveedor(proveedorId: string | null) {
   return useQuery({
     queryKey: ['cc-proveedor', proveedorId],
     enabled: Boolean(proveedorId),
-    queryFn: async () => {
-      const { data, error } = await comercial()
-        .from('v_cuenta_corriente_proveedores')
-        .select('*')
-        .eq('proveedor_id', proveedorId!)
-        .order('fecha', { ascending: true });
-      if (error) throw error;
-      return data ?? [];
-    },
+    // Completa y en orden: el saldo corrido se acumula renglón a renglón.
+    queryFn: () =>
+      traerTodo((d, h) =>
+        comercial()
+          .from('v_cuenta_corriente_proveedores')
+          .select('*')
+          .eq('proveedor_id', proveedorId!)
+          .order('fecha', { ascending: true })
+          .order('momento', { ascending: true })
+          .range(d, h),
+      ),
   });
 }
 
@@ -429,15 +448,16 @@ export function useCuentaCorrienteCliente(clienteId: string | null) {
   return useQuery({
     queryKey: ['cc-cliente', clienteId],
     enabled: Boolean(clienteId),
-    queryFn: async () => {
-      const { data, error } = await comercial()
-        .from('v_cuenta_corriente_clientes')
-        .select('*')
-        .eq('cliente_id', clienteId!)
-        .order('fecha', { ascending: true });
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () =>
+      traerTodo((d, h) =>
+        comercial()
+          .from('v_cuenta_corriente_clientes')
+          .select('*')
+          .eq('cliente_id', clienteId!)
+          .order('fecha', { ascending: true })
+          .order('momento', { ascending: true })
+          .range(d, h),
+      ),
   });
 }
 
@@ -611,14 +631,17 @@ export const useResultadoMensual = () =>
     ),
   );
 export const useComprasTrazadas = () =>
-  useQuery(
-    lista(['compras-trazadas'], () =>
-      comercial()
-        .from('v_compras_trazadas')
-        .select('*')
-        .order('pedida_en', { ascending: false }),
-    ),
-  );
+  useQuery({
+    queryKey: ['compras-trazadas'],
+    queryFn: () =>
+      traerTodo((d, h) =>
+        comercial()
+          .from('v_compras_trazadas')
+          .select('*')
+          .order('pedida_en', { ascending: false })
+          .range(d, h),
+      ),
+  });
 
 /** Cuenta corriente con el saldo acumulado renglón por renglón. */
 export function saldoCorrido<T extends { debe: number | null; haber: number | null }>(
@@ -626,7 +649,11 @@ export function saldoCorrido<T extends { debe: number | null; haber: number | nu
 ) {
   return movs.reduce<(T & { saldo: number })[]>((acc, m) => {
     const previo = acc.at(-1)?.saldo ?? 0;
-    acc.push({ ...m, saldo: previo + Number(m.debe) - Number(m.haber) });
+    // A centavos: sumar flotantes renglón a renglón arrastra errores de 1e-13.
+    acc.push({
+      ...m,
+      saldo: Math.round((previo + Number(m.debe) - Number(m.haber)) * 100) / 100,
+    });
     return acc;
   }, []);
 }

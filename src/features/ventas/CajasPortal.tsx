@@ -75,7 +75,8 @@ export function AsignarSurtido({
         </Text>
         {disp.isError ? (
           <Alert color="red" variant="light">
-            {disp.error.message}
+            No se pudo calcular lo que se puede armar. Cerrá y volvé a abrir; si sigue
+            igual, avisale a Administración.
           </Alert>
         ) : null}
         {AROMAS.map(([k, nombre]) => (
@@ -106,7 +107,7 @@ export function AsignarSurtido({
               : `Sobran ${numero(-dif)}`}
         </Text>
         <Group justify="flex-end">
-          <Button variant="default" onClick={cerrar}>
+          <Button variant="default" size="md" onClick={cerrar}>
             Cancelar
           </Button>
           <Button
@@ -206,7 +207,7 @@ export function CajasPortal({
                       </Badge>
                     )}
                     {borrador && puedeAsignar ? (
-                      <Button size="sm" variant="light" onClick={() => setAsignando(c)}>
+                      <Button size="md" variant="light" onClick={() => setAsignando(c)}>
                         {c.asignado ? 'Reasignar surtido' : 'Asignar surtido'}
                       </Button>
                     ) : null}

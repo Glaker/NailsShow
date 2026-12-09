@@ -7,6 +7,7 @@ import {
   NumberInput,
   SegmentedControl,
   SimpleGrid,
+  Skeleton,
   Stack,
   Table,
   Text,
@@ -26,8 +27,9 @@ import {
   type RenglonRemito,
   type Remito,
 } from '@/lib/consultasRemitos';
-import { desdeCalendario, fecha, fechaISO, numero } from '@/lib/formato';
-import { imprimirRemito } from './imprimirRemito';
+import { desdeCalendario, fecha, fechaISO } from '@/lib/formato';
+import { mensajeError } from '@/lib/consultas';
+import { cantidadRemito, imprimirRemito } from './imprimirRemito';
 
 /* Una hoja A4: blanco y negro, líneas finas, todo legible a la distancia de un
    mostrador. La copia es idéntica salvo la marca de agua. */
@@ -60,7 +62,9 @@ const CSS = `
 .remito td { border-bottom: .5px solid #bbb; padding: 2mm; vertical-align: top; }
 .remito .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .remito tfoot td { border-bottom: 1px solid #111; font-weight: 700; }
-.remito .obs { margin-top: 4mm; }
+.remito .obs { margin-top: 4mm; white-space: pre-wrap; }
+.remito thead { display: table-header-group; }
+.remito tr, .remito .pie { break-inside: avoid; }
 .remito .pie { margin-top: auto; padding-top: 10mm; display: grid; grid-template-columns: 1fr 1fr; gap: 10mm;
   align-items: end; }
 .remito .firma { border-top: 1px solid #111; padding-top: 1.5mm; text-align: center; font-size: 8.5pt;
@@ -159,7 +163,7 @@ export function DocumentoRemito({
               <td>{x.codigo ?? ''}</td>
               <td>{x.descripcion}</td>
               <td className="num">{x.bultos ?? ''}</td>
-              <td className="num">{numero(Number(x.cantidad))}</td>
+              <td className="num">{cantidadRemito(Number(x.cantidad))}</td>
               <td>{x.observaciones ?? ''}</td>
             </tr>
           ))}
@@ -168,7 +172,7 @@ export function DocumentoRemito({
           <tr>
             <td colSpan={2}>Total</td>
             <td className="num">{bultos || ''}</td>
-            <td className="num">{numero(cantidad)}</td>
+            <td className="num">{cantidadRemito(cantidad)}</td>
             <td />
           </tr>
         </tfoot>
@@ -565,6 +569,12 @@ export function ModalRemitosEmitidos({
           </Button>
           <VistaRemito remito={r} renglones={r.renglones} />
         </Stack>
+      ) : remitos.isLoading ? (
+        <Skeleton h={120} />
+      ) : remitos.isError ? (
+        <Text size="sm" c="red">
+          No se pudieron leer los remitos: {mensajeError(remitos.error)}
+        </Text>
       ) : (remitos.data ?? []).length === 0 ? (
         <Text size="sm" c="dimmed">
           Todavía no se emitieron remitos desde este depósito.

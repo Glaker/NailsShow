@@ -40,6 +40,8 @@ import {
   ModalAnular,
   FiltroPeriodo,
   ModalHistorial,
+  ErrorDeCarga,
+  r2,
 } from './compartidos';
 
 /**
@@ -84,6 +86,8 @@ export function PaginaCuentasClientes() {
         ) : null}
         {saldos.isLoading ? (
           <Skeleton h={200} />
+        ) : saldos.isError ? (
+          <ErrorDeCarga error={saldos.error} />
         ) : filas.length === 0 ? (
           <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
             <Vacio
@@ -203,6 +207,8 @@ function FichaCliente({ clienteId, nombre }: { clienteId: string; nombre: string
       />
       {cc.isLoading ? (
         <Skeleton h={160} />
+      ) : cc.isError ? (
+        <ErrorDeCarga error={cc.error} />
       ) : filas.length === 0 ? (
         <Text size="sm" c="dimmed">
           Sin movimientos.
@@ -343,10 +349,13 @@ function ModalCobro({
   const [referencia, setReferencia] = useState('');
   const [imputar, setImputar] = useState<Record<string, number | string>>({});
   const filas = (facturas.data ?? []).filter((f) => f.ambiente === 'PRODUCCION');
-  const total = aNumero(importe);
-  const imputado = Object.values(imputar).reduce<number>((a, v) => a + aNumero(v), 0);
+  const total = r2(aNumero(importe));
+  // Solo lo imputado a facturas que se ven: una factura que ya no está pendiente no suma.
+  const imputado = r2(
+    filas.reduce((a, f) => a + aNumero(imputar[f.factura_id ?? ''] ?? 0), 0),
+  );
   const excedido = filas.some(
-    (f) => aNumero(imputar[f.factura_id ?? ''] ?? 0) > Number(f.pendiente),
+    (f) => r2(aNumero(imputar[f.factura_id ?? ''] ?? 0)) > r2(Number(f.pendiente)),
   );
 
   return (
@@ -396,7 +405,9 @@ function ModalCobro({
                         {String(f.numero ?? 0).padStart(8, '0')}
                       </Text>
                       <Text size="xs" c="dimmed">
-                        {fecha(f.fecha)} · hace {f.dias} días · debe {pesos(f.pendiente)}
+                        {fecha(f.fecha)} ·{' '}
+                        {f.dias === 1 ? 'hace 1 día' : `hace ${f.dias} días`} · debe{' '}
+                        {pesos(f.pendiente)}
                       </Text>
                     </Table.Td>
                     <Table.Td w={160}>
@@ -417,13 +428,17 @@ function ModalCobro({
           </Stack>
         ) : (
           <Text size="sm" c="dimmed">
-            No hay facturas pendientes: el cobro queda sin imputar (cobrado sin facturar).
+            No hay facturas pendientes: el cobro queda sin imputar a una factura.
           </Text>
         )}
         {imputado > total ? (
           <Alert color="red" variant="light">
             Imputás {pesos(imputado)} y el cobro es de {pesos(total)}.
           </Alert>
+        ) : total > imputado && total > 0 && filas.length > 0 ? (
+          <Text size="xs" c="dimmed">
+            {pesos(total - imputado)} quedan sin imputar a una factura.
+          </Text>
         ) : null}
         <Group justify="flex-end">
           <Button
@@ -437,15 +452,19 @@ function ModalCobro({
                   cuentaId: cuenta,
                   importe: total,
                   medio,
-                  imputaciones: Object.entries(imputar)
-                    .map(([facturaId, v]) => ({ facturaId, importe: aNumero(v) }))
-                    .filter((i) => i.importe > 0),
+                  imputaciones: filas
+                    .map((f) => ({
+                      facturaId: f.factura_id ?? '',
+                      importe: aNumero(imputar[f.factura_id ?? ''] ?? 0),
+                    }))
+                    .filter((i) => i.facturaId && i.importe > 0),
                   referencia: referencia.trim() || null,
                 },
                 {
                   onSuccess: () => {
                     setImputar({});
                     setImporte('');
+                    setReferencia('');
                     onCerrar();
                   },
                 },

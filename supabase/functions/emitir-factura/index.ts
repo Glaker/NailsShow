@@ -45,17 +45,14 @@ import {
   type AuthArca,
   type FacturaParaArca,
 } from '../_shared/arca.ts';
+import { corsPara, ES_UUID, leerCuerpoAcotado } from '../_shared/http.ts';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+const MAX_BYTES = 4 * 1024;
 
 function json(cuerpo: unknown, status = 200) {
   return new Response(JSON.stringify(cuerpo), {
     status,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
   });
 }
 
@@ -76,8 +73,18 @@ async function afipSdk(ruta: string, cuerpo: unknown, token: string) {
   return { status: r.status, datos };
 }
 
+/** CORS acotado a los orígenes de la app (_shared/http.ts), sobre cualquier respuesta. */
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const r = await manejar(req);
+  for (const [k, v] of Object.entries(
+    corsPara(req.headers.get('Origin'), Deno.env.get('APP_ORIGENES')),
+  ))
+    r.headers.set(k, v);
+  return r;
+});
+
+async function manejar(req: Request): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok');
   if (req.method !== 'POST') return json({ error: 'Usá POST.' }, 405);
 
   const authorization = req.headers.get('Authorization');
@@ -89,13 +96,26 @@ Deno.serve(async (req) => {
     nota_credito_de?: string;
     motivo?: string;
   } = {};
+  const texto = await leerCuerpoAcotado(req, MAX_BYTES);
+  if (texto === null) return json({ error: 'El pedido es demasiado grande.' }, 413);
   try {
-    entrada = (await req.json()) ?? {};
+    entrada = JSON.parse(texto) ?? {};
   } catch {
     /* cuerpo inválido */
   }
   if (!entrada.pedido_id && !entrada.nota_credito_de)
     return json({ error: 'Falta pedido_id o nota_credito_de.' }, 400);
+  // Tipo y formato: la base valida igual, pero acá se corta antes de llamar a nadie.
+  const malFormado = (v: unknown) =>
+    v !== undefined && !(typeof v === 'string' && ES_UUID.test(v));
+  if (
+    malFormado(entrada.pedido_id) ||
+    malFormado(entrada.emisor_id) ||
+    malFormado(entrada.nota_credito_de) ||
+    (entrada.motivo !== undefined &&
+      (typeof entrada.motivo !== 'string' || entrada.motivo.length > 500))
+  )
+    return json({ error: 'Los datos del pedido no son válidos.' }, 400);
 
   // Cliente con el token del usuario: RLS y auditoría a su nombre.
   const db = createClient(
@@ -250,4 +270,4 @@ Deno.serve(async (req) => {
 
   // 6. La base interpreta la respuesta: AUTORIZADA o RECHAZADA con motivo.
   return registrar(sinAuth(cuerpo), s.datos, null);
-});
+}

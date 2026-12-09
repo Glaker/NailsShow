@@ -18,7 +18,7 @@ import { IconAlertTriangle, IconLock, IconMail, IconUser } from '@tabler/icons-r
 import { Marca } from '@/components/Marca';
 import { MODO_PRACTICA } from '@/lib/practica';
 import { CartelPractica } from '@/app/layout';
-import { useSesion } from './sesion';
+import { mensajeDeAuth, useSesion } from './sesion';
 
 /*
  * Los esquemas derivan de las restricciones reales: la longitud mínima de
@@ -36,20 +36,6 @@ const esquemaRegistro = esquemaIngreso.extend({
 });
 
 type Modo = 'ingreso' | 'registro';
-
-function mensajeDeError(error: unknown): string {
-  const texto = error instanceof Error ? error.message : String(error);
-  if (/invalid login credentials/i.test(texto)) {
-    return 'Correo o contraseña incorrectos.';
-  }
-  if (/user already registered/i.test(texto)) {
-    return 'Ya existe una cuenta con ese correo. Probá ingresando.';
-  }
-  if (/password/i.test(texto) && /short|length/i.test(texto)) {
-    return 'La contraseña es demasiado corta.';
-  }
-  return texto;
-}
 
 /**
  * Pantalla de ingreso.
@@ -89,7 +75,7 @@ export function PantallaIngreso() {
         setModo('ingreso');
       }
     } catch (e) {
-      setError(mensajeDeError(e));
+      setError(mensajeDeAuth(e));
     } finally {
       setEnviando(false);
     }
@@ -197,6 +183,7 @@ export function PantallaIngreso() {
                 setModo(modo === 'ingreso' ? 'registro' : 'ingreso');
                 setError(null);
                 setAviso(null);
+                form.clearErrors();
               }}
             >
               {modo === 'ingreso' ? 'Crear una' : 'Ingresar'}

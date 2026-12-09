@@ -31,6 +31,7 @@ interface Carpeta {
   todo: string;
   hojas: Hoja[];
   cargando: boolean;
+  error?: boolean;
 }
 
 /**
@@ -39,7 +40,7 @@ interface Carpeta {
  * React Bits): se abre con un toque y muestra los últimos; tocar uno lleva a
  * su ficha, donde está el «Descargar PDF» o «Imprimir» de siempre. Cada rol
  * ve solo las carpetas de las pantallas que ya puede abrir; la base sigue
- * decidiendo qué datos trae (RLS).
+ * decidiendo qué datos trae.
  */
 export function PaginaDescargas() {
   // Una carpeta aparece solo si el rol ya ve la pantalla de donde se descarga
@@ -62,6 +63,7 @@ export function PaginaDescargas() {
       color: '#7950f2',
       todo: '/liberacion',
       cargando: ordenes.isLoading,
+      error: ordenes.isError,
       hojas: (ordenes.data ?? [])
         .filter((o) => o.estado === 'LIBERADA')
         .slice(0, 6)
@@ -77,6 +79,7 @@ export function PaginaDescargas() {
       color: '#e64980',
       todo: '/estabilidad',
       cargando: estudios.isLoading,
+      error: estudios.isError,
       hojas: (estudios.data ?? []).slice(0, 6).map((e) => ({
         titulo: e.producto,
         detalle: `${e.lote ? `Lote ${e.lote} · ` : ''}desde ${fecha(e.fecha_inicio)}`,
@@ -89,6 +92,7 @@ export function PaginaDescargas() {
       color: '#15aabf',
       todo: '/lotes',
       cargando: lotes.isLoading,
+      error: lotes.isError,
       hojas: (lotes.data ?? []).slice(0, 6).map((l) => ({
         titulo: l.numero_registro_interno ?? 'Lote',
         detalle: l.insumo_nombre ?? '',
@@ -101,6 +105,7 @@ export function PaginaDescargas() {
       color: '#fd7e14',
       todo: '/cotizaciones',
       cargando: cotizaciones.isLoading,
+      error: cotizaciones.isError,
       hojas: (cotizaciones.data ?? []).slice(0, 6).map((c) => ({
         titulo: c.numero ? `N.º ${c.numero}${c.anio ? `/${c.anio}` : ''}` : 'Borrador',
         detalle: c.titulo,
@@ -137,10 +142,12 @@ export function PaginaDescargas() {
             <Stack key={c.nombre} align="center" gap="xs">
               {c.cargando ? (
                 <Skeleton h={230} w={230} radius="lg" />
-              ) : c.hojas.length === 0 ? (
+              ) : c.error || c.hojas.length === 0 ? (
                 <Stack h={230} justify="center" align="center">
-                  <Text c="dimmed" size="sm">
-                    Todavía no hay documentos.
+                  <Text c={c.error ? 'red' : 'dimmed'} size="sm">
+                    {c.error
+                      ? 'No se pudo cargar. Recargá la página.'
+                      : 'Todavía no hay documentos.'}
                   </Text>
                 </Stack>
               ) : (

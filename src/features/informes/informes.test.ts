@@ -75,6 +75,25 @@ describe('informes de producción', () => {
     expect(m[2]?.at(-1)).toBe(0);
   });
 
+  it('el total del anual no arrastra error de punto flotante', () => {
+    const m = matrizAnual(
+      2026,
+      [{ id: 'a', codigo_interno: 'A', nombre: 'Uno' }],
+      [
+        { producto_id: 'a', viernes: '2026-01-02', cantidad: 0.1 },
+        { producto_id: 'a', viernes: '2026-01-09', cantidad: 0.2 },
+      ],
+    );
+    expect(m[1]?.at(-1)).toBe(0.3);
+  });
+
+  it('las horas del mensual salen en hora de Buenos Aires', () => {
+    const [, f] = filasMensual([fila({})]);
+    // 11:00Z y 12:00Z son las 8 y las 9 en Argentina (UTC-3).
+    expect(f?.[8]).toBe('08:00');
+    expect(f?.[9]).toBe('09:00');
+  });
+
   it('productividad: unidades por hora de lo que le tocó a cada una', () => {
     const p = productividad([fila({}), fila({ cantidad: 50, minutos: 30 })]);
     expect(p[0]?.unidades).toBe(300);

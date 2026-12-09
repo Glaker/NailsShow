@@ -214,282 +214,285 @@ export function FormularioPedido({ pedidos, onCerrar, terceroInicial = null }: P
     );
   }
 
+  /* Los modales van fuera del <form>: un submit del formulario de cliente o de
+     tercero sube por el árbol de React (también a través del portal) y
+     dispararía «Guardar borrador» del pedido. */
   return (
-    <form onSubmit={form.onSubmit((v) => enviar(v, false))}>
-      <Stack gap="md">
-        <SegmentedControl
-          fullWidth
-          size="md"
-          value={form.values.para}
-          onChange={(v) => {
-            form.setFieldValue('para', v as Valores['para']);
-            if (v === 'NAILSHOW') form.setFieldValue('terceroId', null);
-          }}
-          data={[
-            { value: 'NAILSHOW', label: 'Para Nail Show' },
-            { value: 'TERCERO', label: 'Tercerizado' },
-          ]}
-        />
+    <>
+      <form onSubmit={form.onSubmit((v) => enviar(v, false))}>
+        <Stack gap="md">
+          <SegmentedControl
+            fullWidth
+            size="md"
+            value={form.values.para}
+            onChange={(v) => {
+              form.setFieldValue('para', v as Valores['para']);
+              if (v === 'NAILSHOW') form.setFieldValue('terceroId', null);
+            }}
+            data={[
+              { value: 'NAILSHOW', label: 'Para Nail Show' },
+              { value: 'TERCERO', label: 'Tercerizado' },
+            ]}
+          />
 
-        {form.values.para === 'TERCERO' ? (
+          {form.values.para === 'TERCERO' ? (
+            <Group align="flex-end" gap="sm" wrap="nowrap">
+              <Select
+                label="Cliente tercerizado"
+                withAsterisk
+                placeholder="Elegí el cliente"
+                searchable
+                nothingFoundMessage="No está: dalo de alta"
+                style={{ flex: 1 }}
+                data={(terceros.data ?? [])
+                  .filter((t) => t.activo)
+                  .map((t) => ({ value: t.id, label: t.nombre }))}
+                value={form.values.terceroId}
+                error={form.errors.terceroId}
+                onChange={elegirTercero}
+              />
+              <Button
+                variant="default"
+                leftSection={<IconPlus size={16} />}
+                onClick={() => setAltaTercero(true)}
+              >
+                Nuevo
+              </Button>
+            </Group>
+          ) : null}
+
+          <Group grow align="flex-start" wrap="wrap">
+            <TextInput
+              label="Número"
+              withAsterisk
+              style={{ minWidth: 140 }}
+              {...form.getInputProps('numero')}
+            />
+            <Autocomplete
+              label="Cliente"
+              withAsterisk
+              placeholder="Nombre del cliente"
+              data={clientes}
+              style={{ minWidth: 220 }}
+              {...form.getInputProps('cliente')}
+            />
+          </Group>
+
           <Group align="flex-end" gap="sm" wrap="nowrap">
             <Select
-              label="Cliente tercerizado"
-              withAsterisk
-              placeholder="Elegí el cliente"
+              label="Cliente del padrón"
+              description="Para poder facturarle. Elegirlo completa el nombre de arriba."
+              placeholder="Buscá por nombre"
               searchable
+              clearable
               nothingFoundMessage="No está: dalo de alta"
               style={{ flex: 1 }}
-              data={(terceros.data ?? [])
-                .filter((t) => t.activo)
-                .map((t) => ({ value: t.id, label: t.nombre }))}
-              value={form.values.terceroId}
-              error={form.errors.terceroId}
-              onChange={elegirTercero}
+              data={(padron.data ?? [])
+                .filter((c) => c.activo)
+                .map((c) => ({
+                  value: c.id,
+                  label: `${c.razon_social} · ${TEXTO_CONDICION[c.condicion_iva]} · Factura ${claseFactura(c.condicion_iva)}`,
+                }))}
+              value={form.values.clienteId}
+              onChange={(id) => {
+                form.setFieldValue('clienteId', id);
+                const c = (padron.data ?? []).find((x) => x.id === id);
+                if (c) form.setFieldValue('cliente', c.razon_social);
+              }}
             />
             <Button
               variant="default"
               leftSection={<IconPlus size={16} />}
-              onClick={() => setAltaTercero(true)}
+              onClick={() => setAltaCliente(true)}
             >
-              Nuevo
+              Nuevo cliente
             </Button>
           </Group>
-        ) : null}
 
-        <Modal
-          opened={altaTercero}
-          onClose={() => setAltaTercero(false)}
-          title="Nuevo cliente tercerizado"
-          centered
-          radius="md"
-        >
-          {altaTercero ? (
-            <FormularioTercero
-              tercero={null}
-              onListo={(t) => {
-                setAltaTercero(false);
-                form.setFieldValue('terceroId', t.id);
-                form.setFieldValue('cliente', t.nombre);
-              }}
-            />
-          ) : null}
-        </Modal>
-
-        <Group grow align="flex-start" wrap="wrap">
-          <TextInput
-            label="Número"
-            withAsterisk
-            style={{ minWidth: 140 }}
-            {...form.getInputProps('numero')}
-          />
-          <Autocomplete
-            label="Cliente"
-            withAsterisk
-            placeholder="Nombre del cliente"
-            data={clientes}
-            style={{ minWidth: 220 }}
-            {...form.getInputProps('cliente')}
-          />
-        </Group>
-
-        <Group align="flex-end" gap="sm" wrap="nowrap">
-          <Select
-            label="Cliente del padrón"
-            description="Para poder facturarle. Elegirlo completa el nombre de arriba."
-            placeholder="Buscá por nombre"
-            searchable
+          <DateInput
+            label="Entrega comprometida"
+            description="Sirve para ordenar la bandeja de Producción y como fecha límite de las compras."
+            valueFormat="DD/MM/YYYY"
+            placeholder="Sin fecha"
             clearable
-            nothingFoundMessage="No está: dalo de alta"
-            style={{ flex: 1 }}
-            data={(padron.data ?? [])
-              .filter((c) => c.activo)
-              .map((c) => ({
-                value: c.id,
-                label: `${c.razon_social} · ${TEXTO_CONDICION[c.condicion_iva]} · Factura ${claseFactura(c.condicion_iva)}`,
-              }))}
-            value={form.values.clienteId}
-            onChange={(id) => {
-              form.setFieldValue('clienteId', id);
-              const c = (padron.data ?? []).find((x) => x.id === id);
-              if (c) form.setFieldValue('cliente', c.razon_social);
+            minDate={new Date()}
+            {...form.getInputProps('fechaEntrega')}
+          />
+
+          <Stack gap="xs">
+            <Text fw={600} size="sm">
+              Productos
+            </Text>
+            {form.values.renglones.map((_, i) => (
+              <Paper
+                key={i}
+                withBorder
+                p="sm"
+                style={{ borderColor: 'var(--superficie-borde)' }}
+              >
+                <Group align="flex-start" wrap="nowrap" gap="sm">
+                  <Select
+                    aria-label={`Producto ${i + 1}`}
+                    placeholder={
+                      productos.isLoading
+                        ? 'Cargando productos…'
+                        : 'Buscá por código o nombre'
+                    }
+                    searchable
+                    limit={50}
+                    nothingFoundMessage="Sin coincidencias"
+                    data={opcionesProducto}
+                    style={{ flex: 1, minWidth: 0 }}
+                    {...form.getInputProps(`renglones.${i}.productoId`)}
+                  />
+                  <NumberInput
+                    aria-label={`Cantidad ${i + 1}`}
+                    placeholder="Unid."
+                    min={1}
+                    allowDecimal={false}
+                    hideControls
+                    w={90}
+                    {...form.getInputProps(`renglones.${i}.cantidad`)}
+                  />
+                  <NumberInput
+                    aria-label={`Precio unitario neto ${i + 1}`}
+                    placeholder="Precio neto"
+                    prefix="$ "
+                    min={0}
+                    decimalScale={2}
+                    hideControls
+                    w={130}
+                    value={form.values.renglones[i]?.precioUnitario ?? ''}
+                    onChange={(v) =>
+                      form.setFieldValue(
+                        `renglones.${i}.precioUnitario`,
+                        typeof v === 'number' ? v : null,
+                      )
+                    }
+                  />
+                  <Select
+                    aria-label={`IVA ${i + 1}`}
+                    w={92}
+                    allowDeselect={false}
+                    data={ALICUOTAS}
+                    value={String(form.values.renglones[i]?.alicuotaIva ?? 21)}
+                    onChange={(v) =>
+                      form.setFieldValue(`renglones.${i}.alicuotaIva`, Number(v ?? 21))
+                    }
+                  />
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    size="xl"
+                    aria-label="Quitar producto"
+                    disabled={form.values.renglones.length === 1}
+                    onClick={() => form.removeListItem('renglones', i)}
+                  >
+                    <IconTrash size={18} />
+                  </ActionIcon>
+                </Group>
+              </Paper>
+            ))}
+            {typeof errorLista === 'string' ? (
+              <Text size="sm" c="red">
+                {errorLista}
+              </Text>
+            ) : null}
+            <Button
+              variant="light"
+              leftSection={<IconPlus size={16} />}
+              onClick={() =>
+                form.insertListItem('renglones', {
+                  productoId: '',
+                  cantidad: 0,
+                  precioUnitario: null,
+                  alicuotaIva: 21,
+                })
+              }
+              style={{ alignSelf: 'flex-start' }}
+            >
+              Agregar otro producto
+            </Button>
+          </Stack>
+
+          <Textarea
+            label="Observaciones"
+            autosize
+            minRows={2}
+            placeholder="Condiciones, forma de entrega, lo que Producción tenga que saber."
+            {...form.getInputProps('observaciones')}
+          />
+
+          <Alert
+            color="azul"
+            variant="light"
+            radius="md"
+            icon={<IconInfoCircle size={18} />}
+          >
+            «Guardar borrador» lo deja solo para vos, para completarlo después. «Enviar a
+            producción» lo pone en la bandeja de Gerencia de Producción para que revise si
+            hay que comprar algo.
+          </Alert>
+
+          <Group justify="flex-end" gap="sm">
+            <Button variant="subtle" color="gray" onClick={onCerrar}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              variant="default"
+              loading={registrar.isPending && registrar.variables?.confirmar === false}
+              disabled={registrar.isPending}
+            >
+              Guardar borrador
+            </Button>
+            <Button
+              leftSection={<IconSend size={16} />}
+              loading={registrar.isPending && registrar.variables?.confirmar === true}
+              disabled={registrar.isPending}
+              onClick={() => form.onSubmit((v) => enviar(v, true))()}
+            >
+              Enviar a producción
+            </Button>
+          </Group>
+        </Stack>
+      </form>
+      <Modal
+        opened={altaTercero}
+        onClose={() => setAltaTercero(false)}
+        title="Nuevo cliente tercerizado"
+        centered
+        radius="md"
+      >
+        {altaTercero ? (
+          <FormularioTercero
+            tercero={null}
+            onListo={(t) => {
+              setAltaTercero(false);
+              form.setFieldValue('terceroId', t.id);
+              form.setFieldValue('cliente', t.nombre);
             }}
           />
-          <Button
-            variant="default"
-            leftSection={<IconPlus size={16} />}
-            onClick={() => setAltaCliente(true)}
-          >
-            Nuevo cliente
-          </Button>
-        </Group>
-
-        <Modal
-          opened={altaCliente}
-          onClose={() => setAltaCliente(false)}
-          title="Nuevo cliente"
-          centered
-          radius="md"
-        >
-          {altaCliente ? (
-            <FormularioCliente
-              cliente={null}
-              onListo={(c) => {
-                setAltaCliente(false);
-                form.setFieldValue('clienteId', c.id);
-                form.setFieldValue('cliente', c.razon_social);
-              }}
-            />
-          ) : null}
-        </Modal>
-
-        <DateInput
-          label="Entrega comprometida"
-          description="Sirve para ordenar la bandeja de Producción y como fecha límite de las compras."
-          valueFormat="DD/MM/YYYY"
-          placeholder="Sin fecha"
-          clearable
-          minDate={new Date()}
-          {...form.getInputProps('fechaEntrega')}
-        />
-
-        <Stack gap="xs">
-          <Text fw={600} size="sm">
-            Productos
-          </Text>
-          {form.values.renglones.map((_, i) => (
-            <Paper
-              key={i}
-              withBorder
-              p="sm"
-              style={{ borderColor: 'var(--superficie-borde)' }}
-            >
-              <Group align="flex-start" wrap="nowrap" gap="sm">
-                <Select
-                  aria-label={`Producto ${i + 1}`}
-                  placeholder={
-                    productos.isLoading
-                      ? 'Cargando productos…'
-                      : 'Buscá por código o nombre'
-                  }
-                  searchable
-                  limit={50}
-                  nothingFoundMessage="Sin coincidencias"
-                  data={opcionesProducto}
-                  style={{ flex: 1, minWidth: 0 }}
-                  {...form.getInputProps(`renglones.${i}.productoId`)}
-                />
-                <NumberInput
-                  aria-label={`Cantidad ${i + 1}`}
-                  placeholder="Unid."
-                  min={1}
-                  allowDecimal={false}
-                  hideControls
-                  w={90}
-                  {...form.getInputProps(`renglones.${i}.cantidad`)}
-                />
-                <NumberInput
-                  aria-label={`Precio unitario neto ${i + 1}`}
-                  placeholder="Precio neto"
-                  prefix="$ "
-                  min={0}
-                  decimalScale={2}
-                  hideControls
-                  w={130}
-                  value={form.values.renglones[i]?.precioUnitario ?? ''}
-                  onChange={(v) =>
-                    form.setFieldValue(
-                      `renglones.${i}.precioUnitario`,
-                      typeof v === 'number' ? v : null,
-                    )
-                  }
-                />
-                <Select
-                  aria-label={`IVA ${i + 1}`}
-                  w={92}
-                  allowDeselect={false}
-                  data={ALICUOTAS}
-                  value={String(form.values.renglones[i]?.alicuotaIva ?? 21)}
-                  onChange={(v) =>
-                    form.setFieldValue(`renglones.${i}.alicuotaIva`, Number(v ?? 21))
-                  }
-                />
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  size="xl"
-                  aria-label="Quitar producto"
-                  disabled={form.values.renglones.length === 1}
-                  onClick={() => form.removeListItem('renglones', i)}
-                >
-                  <IconTrash size={18} />
-                </ActionIcon>
-              </Group>
-            </Paper>
-          ))}
-          {typeof errorLista === 'string' ? (
-            <Text size="sm" c="red">
-              {errorLista}
-            </Text>
-          ) : null}
-          <Button
-            variant="light"
-            leftSection={<IconPlus size={16} />}
-            onClick={() =>
-              form.insertListItem('renglones', {
-                productoId: '',
-                cantidad: 0,
-                precioUnitario: null,
-                alicuotaIva: 21,
-              })
-            }
-            style={{ alignSelf: 'flex-start' }}
-          >
-            Agregar otro producto
-          </Button>
-        </Stack>
-
-        <Textarea
-          label="Observaciones"
-          autosize
-          minRows={2}
-          placeholder="Condiciones, forma de entrega, lo que Producción tenga que saber."
-          {...form.getInputProps('observaciones')}
-        />
-
-        <Alert
-          color="azul"
-          variant="light"
-          radius="md"
-          icon={<IconInfoCircle size={18} />}
-        >
-          «Guardar borrador» lo deja solo para vos, para completarlo después. «Enviar a
-          producción» lo pone en la bandeja de Gerencia de Producción para que revise si
-          hay que comprar algo.
-        </Alert>
-
-        <Group justify="flex-end" gap="sm">
-          <Button variant="subtle" color="gray" onClick={onCerrar}>
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            variant="default"
-            loading={registrar.isPending && registrar.variables?.confirmar === false}
-            disabled={registrar.isPending}
-          >
-            Guardar borrador
-          </Button>
-          <Button
-            leftSection={<IconSend size={16} />}
-            loading={registrar.isPending && registrar.variables?.confirmar === true}
-            disabled={registrar.isPending}
-            onClick={() => form.onSubmit((v) => enviar(v, true))()}
-          >
-            Enviar a producción
-          </Button>
-        </Group>
-      </Stack>
-    </form>
+        ) : null}
+      </Modal>
+      <Modal
+        opened={altaCliente}
+        onClose={() => setAltaCliente(false)}
+        title="Nuevo cliente"
+        centered
+        radius="md"
+      >
+        {altaCliente ? (
+          <FormularioCliente
+            cliente={null}
+            onListo={(c) => {
+              setAltaCliente(false);
+              form.setFieldValue('clienteId', c.id);
+              form.setFieldValue('cliente', c.razon_social);
+            }}
+          />
+        ) : null}
+      </Modal>
+    </>
   );
 }

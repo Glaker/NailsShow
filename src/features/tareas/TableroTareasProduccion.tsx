@@ -354,10 +354,22 @@ function ModalTarea({
               color="red"
               loading={guardar.isPending}
               onClick={() =>
-                guardar.mutate(
-                  { id: tarea.id, estado: 'CANCELADA' },
-                  { onSuccess: onCerrar },
-                )
+                modals.openConfirmModal({
+                  title: 'Cancelar la tarea',
+                  children: (
+                    <Text size="sm">
+                      «{tarea.descripcion}» sale del tablero y de las tareas de quienes la
+                      tenían asignada.
+                    </Text>
+                  ),
+                  labels: { confirm: 'Cancelar la tarea', cancel: 'No cancelar' },
+                  confirmProps: { color: 'red' },
+                  onConfirm: () =>
+                    guardar.mutate(
+                      { id: tarea.id, estado: 'CANCELADA' },
+                      { onSuccess: onCerrar },
+                    ),
+                })
               }
             >
               Cancelar la tarea
@@ -424,7 +436,7 @@ function ColumnaOperaria({
           {nombre}
         </Text>
         <ActionIcon
-          size="sm"
+          size="md"
           variant="subtle"
           color="gray"
           aria-label={`${nombre} no trabaja hoy`}
@@ -434,7 +446,7 @@ function ColumnaOperaria({
         </ActionIcon>
         {ejemplo && puedeDarDeBaja ? (
           <ActionIcon
-            size="sm"
+            size="md"
             variant="subtle"
             color="estadoRechazado"
             aria-label={`Dar de baja a ${nombre}`}
@@ -464,6 +476,7 @@ function ColumnaOperaria({
           type="time"
           size="xs"
           aria-label="Entrada"
+          key={j.entrada}
           defaultValue={j.entrada.slice(0, 5)}
           onBlur={(e) =>
             e.currentTarget.value && cambiar({ entrada: e.currentTarget.value })
@@ -473,6 +486,7 @@ function ColumnaOperaria({
           type="time"
           size="xs"
           aria-label="Salida"
+          key={j.salida}
           defaultValue={j.salida.slice(0, 5)}
           onBlur={(e) =>
             e.currentTarget.value && cambiar({ salida: e.currentTarget.value })
@@ -650,7 +664,11 @@ export function TableroTareasProduccion() {
               })}
             </SortableContext>
           </DndContext>
-          {orden.length === 0 ? (
+          {tareas.isError ? (
+            <Text c="red" size="sm" role="alert">
+              No pudimos cargar las tareas. Volvé a entrar en un rato.
+            </Text>
+          ) : orden.length === 0 ? (
             <Text c="dimmed" size="sm">
               Sin tareas. Tocá «Tarea» para mandar la primera.
             </Text>

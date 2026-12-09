@@ -29,9 +29,12 @@ export function useTareasPlanta() {
         .from('tareas_planta')
         .select('*')
         .eq('anulada', false)
-        .order('creada_en');
+        // Las más nuevas primero: si algún día pasan de las 1000 filas que corta
+        // PostgREST, se pierden las viejas y no las de hoy.
+        .order('creada_en', { ascending: false })
+        .limit(1000);
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []).reverse();
     },
   });
 }

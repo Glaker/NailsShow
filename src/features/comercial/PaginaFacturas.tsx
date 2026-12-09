@@ -19,6 +19,7 @@ import {
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { TarjetaIndicador } from '@/components/TarjetaIndicador';
 import { Vacio } from '@/components/Vacio';
+import { mensajeError } from '@/lib/consultas';
 import { fecha, numero } from '@/lib/formato';
 import {
   nombreComprobante,
@@ -102,6 +103,10 @@ export function PaginaFacturas() {
 
         {facturas.isLoading ? (
           <Skeleton h={240} />
+        ) : facturas.isError ? (
+          <Alert color="red" variant="light" radius="md">
+            No se pudieron leer las facturas: {mensajeError(facturas.error)}
+          </Alert>
         ) : filas.length === 0 ? (
           <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
             <Vacio

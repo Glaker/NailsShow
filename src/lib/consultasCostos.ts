@@ -16,6 +16,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { FINANZAS, type Rol } from '@/features/auth/sesion';
 import { avisarError, avisarExito } from './consultas';
 import { supabase } from './supabase';
+import { traerTodo } from './traerTodo';
 
 const sinTipos = () => (supabase as unknown as SupabaseClient).schema('comercial');
 const gmpSinTipos = () => (supabase as unknown as SupabaseClient).schema('gmp');
@@ -389,12 +390,15 @@ export function useCostosLote() {
   return useQuery({
     queryKey: ['costos', 'lotes'],
     queryFn: async () =>
+      // Un costo por lote recibido: se acerca a las 1000 filas de PostgREST.
       (
-        await leer<Record<string, unknown>[]>(
+        await traerTodo<Record<string, unknown>>((d, h) =>
           sinTipos()
             .from('v_costos_lote_unitario')
             .select('*')
-            .order('fecha_costo', { ascending: false, nullsFirst: false }),
+            .order('fecha_costo', { ascending: false, nullsFirst: false })
+            .order('id')
+            .range(d, h),
         )
       ).map((f) =>
         numeros<CostoLote>(f, [
@@ -416,20 +420,26 @@ export function useLotesSinCosto() {
   return useQuery({
     queryKey: ['costos', 'lotes-sin-costo'],
     queryFn: async () => {
-      const lotes = await leer<LoteSinCosto[]>(
+      // Con más de 1000 lotes o costos, una lista cortada mostraría como «sin costo»
+      // lotes que sí lo tienen: se trae todo, página por página.
+      const lotes = await traerTodo<Record<string, unknown>>((d, h) =>
         gmpSinTipos()
           .from('v_lotes_insumo')
           .select(
             'id, numero_registro_interno, insumo_id, codigo_interno, insumo_nombre, cantidad_unidades, unidad, recepcion_id, recepcion_numero, recepcion_fecha, proveedor',
           )
           .not('recepcion_id', 'is', null)
-          .order('recepcion_fecha', { ascending: false }),
+          .order('recepcion_fecha', { ascending: false })
+          .order('id')
+          .range(d, h),
       );
-      const conCosto = await leer<{ lote_insumo_id: string }[]>(
-        sinTipos().from('costos_lote').select('lote_insumo_id'),
+      const conCosto = await traerTodo<{ lote_insumo_id: string }>((d, h) =>
+        sinTipos().from('costos_lote').select('lote_insumo_id').order('id').range(d, h),
       );
       const tienen = new Set(conCosto.map((c) => c.lote_insumo_id));
-      return lotes.filter((l) => !tienen.has(l.id));
+      return lotes
+        .map((f) => numeros<LoteSinCosto>(f, ['cantidad_unidades']))
+        .filter((l) => !tienen.has(l.id));
     },
   });
 }
@@ -846,7 +856,11 @@ export type UnidadGranel = (typeof UNIDADES_GRANEL)[number]['value'];
 /** Cantidad en la unidad elegida → lo que guarda la base. */
 export function aContenido(cantidad: number, unidad: UnidadGranel) {
   const u = UNIDADES_GRANEL.find((x) => x.value === unidad)!;
-  return { contenido_neto: cantidad * u.factor, unidad_contenido: u.base };
+  // Redondeado: 1,1 kg × 1000 da 1100,0000000000002 en coma flotante.
+  return {
+    contenido_neto: Math.round(cantidad * u.factor * 1000) / 1000,
+    unidad_contenido: u.base,
+  };
 }
 
 /** Lo que guarda la base → la unidad más legible (1000 mL → 1 L). */

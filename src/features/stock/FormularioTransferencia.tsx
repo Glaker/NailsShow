@@ -66,7 +66,7 @@ export function FormularioTransferencia({ posicion, onListo }: Props) {
             origenId: posicion.deposito_id!,
             destinoId: v.destinoId,
             cantidad: v.cantidad,
-            motivo: v.motivo,
+            motivo: v.motivo.trim(),
           },
           { onSuccess: onListo },
         );

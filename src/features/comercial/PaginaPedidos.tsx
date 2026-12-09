@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  Alert,
   Badge,
   Button,
   Group,
@@ -17,6 +18,7 @@ import { IconClipboardList, IconListCheck, IconPlus } from '@tabler/icons-react'
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { Vacio } from '@/components/Vacio';
 import { useTieneRol } from '@/features/auth/sesion';
+import { mensajeError } from '@/lib/consultas';
 import { fecha } from '@/lib/formato';
 import {
   ROLES_ESCRIBEN_PEDIDOS,
@@ -164,6 +166,15 @@ export function PaginaPedidos() {
 
       {pedidos.isLoading ? (
         <Skeleton h={220} />
+      ) : pedidos.isError ? (
+        <Alert
+          color="red"
+          variant="light"
+          radius="md"
+          title="No se pudieron leer los pedidos"
+        >
+          {mensajeError(pedidos.error)}
+        </Alert>
       ) : todos.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio

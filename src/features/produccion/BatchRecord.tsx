@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, Group, Skeleton } from '@mantine/core';
+import { Alert, Button, Group, Skeleton } from '@mantine/core';
 import { IconArrowLeft, IconPrinter } from '@tabler/icons-react';
 import { useFormulasFabricacion, useProcedimientos, useProductos } from '@/lib/consultas';
 import { fecha, numero } from '@/lib/formato';
@@ -41,7 +41,11 @@ const CSS = `
 .br th { background: #eee; font-weight: 700; }
 .br .centro { text-align: center; }
 .br .nota { color: #555; font-size: 10px; }
+.br th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 @media print {
+  .br tr, .br p { break-inside: avoid; }
+  .br h2 { break-after: avoid; }
+  .br thead { display: table-header-group; }
   body * { visibility: hidden !important; }
   .br, .br * { visibility: visible !important; }
   .br { position: absolute !important; left: 0; top: 0; border: 0; max-width: none; width: 100%; padding: 0; }
@@ -67,7 +71,11 @@ const texto = (v: unknown) =>
 
 const hora = (t: string | null | undefined) =>
   t
-    ? new Date(t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+    ? new Date(t).toLocaleTimeString('es-AR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'America/Argentina/Buenos_Aires',
+      })
     : '';
 
 function Firmas({ e, quien }: { e: EtapaRegistrada | undefined; quien: Quien }) {
@@ -77,9 +85,7 @@ function Firmas({ e, quien }: { e: EtapaRegistrada | undefined; quien: Quien }) 
       <b>Hora:</b> {hora(e?.realizo_en)} &nbsp;&nbsp; <b>Controló:</b>{' '}
       {quien(e?.controlo_por)} <b>Fecha:</b> {e?.controlo_en ? fecha(e.controlo_en) : ''}{' '}
       <b>Hora:</b> {hora(e?.controlo_en)}
-      {e?.controlo_por && e.controlo_por === e.realizo_por
-        ? ' (misma persona, §3.4)'
-        : ''}
+      {e?.controlo_por && e.controlo_por === e.realizo_por ? ' (misma persona)' : ''}
       {/* Rectificación (D-rectificar-etapa-1): lo de arriba son los datos vigentes. */}
       {(e?.rectificaciones ?? []).map((r) => (
         <span key={r.id}>
@@ -319,7 +325,34 @@ export function BatchRecord() {
   const porLote = useAnalisisPorLoteInterno();
   const tandas = useTandasOrden(id);
 
-  if (orden.isLoading || !o || traza.isLoading || porLote.isLoading)
+  // Un error en cualquiera de estos datos no puede salir impreso como «sin registros».
+  if (
+    orden.isError ||
+    traza.isError ||
+    tandas.isError ||
+    granel.isError ||
+    porLote.isError
+  )
+    return (
+      <Alert color="estadoRechazado" variant="light">
+        No se pudo cargar la orden. Recargá la página.
+      </Alert>
+    );
+  // Todo lo que se imprime tiene que estar cargado: con la nómina o las tandas
+  // a medio llegar, el PDF saldría con nombres y renglones en blanco.
+  if (
+    orden.isLoading ||
+    !o ||
+    traza.isLoading ||
+    porLote.isLoading ||
+    nomina.isLoading ||
+    procedimientos.isLoading ||
+    espec.isLoading ||
+    granel.isLoading ||
+    tandas.isLoading ||
+    productos.isLoading ||
+    formulas.isLoading
+  )
     return <Skeleton h={500} />;
   const vistos = new Set<string>();
   const insumos = (traza.data ?? [])
@@ -475,7 +508,7 @@ export function DocumentoBatchRecord({
             : ''}{' '}
           · Elaboración {fecha(o.jornada)}
           {o.cantidad_obtenida !== null
-            ? ` · Obtenido ${numero(Number(o.cantidad_obtenida), 3)} ${o.unidad} (${o.unidades_obtenidas ?? ''} u)`
+            ? ` · Obtenido ${numero(Number(o.cantidad_obtenida), 3)} ${o.unidad} (${o.unidades_obtenidas === null ? 's/d' : numero(Number(o.unidades_obtenidas))} u)`
             : ''}
         </p>
 
@@ -616,7 +649,7 @@ export function DocumentoBatchRecord({
         </p>
         <p className="nota">
           La liberación queda registrada en el sistema con autor y fecha; la firma de la
-          DT en este documento se hace a mano (D-01).
+          DT en este documento se hace a mano.
         </p>
         <p>
           ADJUNTAR RÓTULO / ETIQUETA DE PRODUCTO TERMINADO · ADJUNTAR ETIQUETA DE LOTE Y

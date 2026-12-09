@@ -83,18 +83,25 @@ function Formulario({
   const cruza = enVV ? !enVolumen : enVolumen;
   const densidadConocida =
     formula?.densidad_producto ?? estimada.data?.densidad_real ?? null;
-  const pideDensidad = cruza && formula != null && densidadConocida == null;
+  const pideDensidad =
+    cruza && formula != null && densidadConocida == null && !estimada.isLoading;
   const listo =
     typeof cantidad === 'number' &&
     cantidad > 0 &&
     (!pideDensidad || (typeof densidad === 'number' && densidad > 0));
 
   const enviar = async () => {
-    if (pideDensidad && formula)
-      await actualizarFormula.mutateAsync({
-        id: formula.id,
-        cambios: { densidad_producto: Number(densidad), densidad_temp_c: 20 },
-      });
+    // Si falla alguno de los dos pasos, el hook ya avisó el error: no se sigue
+    // al segundo y no queda una promesa rechazada sin atrapar.
+    try {
+      if (pideDensidad && formula)
+        await actualizarFormula.mutateAsync({
+          id: formula.id,
+          cambios: { densidad_producto: Number(densidad), densidad_temp_c: 20 },
+        });
+    } catch {
+      return;
+    }
     guardar.mutate({ producto_id: productoId, ...aContenido(Number(cantidad), unidad) });
   };
 
@@ -138,8 +145,8 @@ function Formulario({
           />
           {pideDensidad ? (
             <NumberInput
-              label="Densidad del granel (g/ml)"
-              description={`La fórmula no la tiene: hace falta para pasar a ${enVV ? 'litros' : 'kg'}.`}
+              label="Densidad del granel (g/mL)"
+              description={`Hace falta para pasar a ${enVV ? 'litros' : 'kg'}: la fórmula no tiene densidad.`}
               w={220}
               min={0}
               decimalSeparator=","
@@ -160,12 +167,8 @@ function Formulario({
         </Group>
         {cruza && densidadConocida != null ? (
           <Text size="xs" c="dimmed">
-            Densidad del granel: {numero(densidadConocida, 3)} g/ml
-            {formula?.densidad_producto == null ? ' (estimada por la fórmula)' : ''}.
-          </Text>
-        ) : enVolumen && formula == null ? (
-          <Text size="xs" c="dimmed">
-            Cuando tenga fórmula o granel comprado, si falta la densidad te la pide acá.
+            Densidad del granel: {numero(densidadConocida, 4)} g/mL
+            {formula?.densidad_producto == null ? ' (estimada con la fórmula)' : ''}.
           </Text>
         ) : null}
       </Stack>

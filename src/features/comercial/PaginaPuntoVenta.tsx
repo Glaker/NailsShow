@@ -40,8 +40,8 @@ import {
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { TarjetaIndicador } from '@/components/TarjetaIndicador';
 import { Vacio } from '@/components/Vacio';
-import { useDepositos, useProductos } from '@/lib/consultas';
-import { fecha, numero } from '@/lib/formato';
+import { mensajeError, useDepositos, useProductos } from '@/lib/consultas';
+import { fecha, fechaHora, fechaISO, numero } from '@/lib/formato';
 import {
   ETIQUETA_MOVIMIENTO_PT,
   TIPOS_MOVIMIENTO_PT,
@@ -135,7 +135,8 @@ export function PaginaDepositos() {
       const id = (depositos.data ?? []).find((x) => x.numero === d.config.numero)?.id;
       return id ? [{ id, nombre: d.nombre }] : [];
     });
-    const hoy = new Date().toISOString().slice(0, 10);
+    // Fecha local: toISOString() es UTC y después de las 21 h pone el día siguiente.
+    const hoy = fechaISO(new Date()) ?? '';
     descargarXlsx(
       filasExcelStock(productos.data ?? [], stock.data ?? [], deps),
       `stock-${hoy}`,
@@ -429,8 +430,8 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           radius="md"
           title="Falta el depósito"
         >
-          No existe el depósito <b>{config.numero}</b>: probablemente falta aplicar la
-          migración que lo crea con <code>supabase db push</code>.
+          No existe el depósito <b>{config.numero}</b>. Avisá a Dirección Técnica para que
+          lo den de alta.
         </Alert>
       </>
     );
@@ -581,6 +582,10 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
 
         {stock.isLoading ? (
           <Skeleton h={200} />
+        ) : stockTodos.isError ? (
+          <Alert color="red" variant="light" radius="md" title="No se pudo leer el stock">
+            {mensajeError(stockTodos.error)}
+          </Alert>
         ) : conStock.length === 0 ? (
           <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
             <Vacio
@@ -733,7 +738,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           />
           {conteoProducto ? (
             <Text size="sm" c="dimmed">
-              Registrado hoy: <b>{numero(saldoDe(conteoProducto), 0)}</b> unidades.
+              El sistema tiene: <b>{numero(saldoDe(conteoProducto), 0)}</b> unidades.
             </Text>
           ) : null}
           <NumberInput
@@ -887,9 +892,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
             label={exigeMotivo ? 'Motivo' : 'Observaciones'}
             withAsterisk={exigeMotivo}
             description={
-              exigeMotivo
-                ? 'Un ajuste o descarte sin explicación es un descuadre escondido.'
-                : undefined
+              exigeMotivo ? 'Qué pasó, para que quede en el registro.' : undefined
             }
             autosize
             minRows={2}
@@ -1071,7 +1074,7 @@ function HistorialMovimientos({
   if (todas.isError) {
     return (
       <Alert color="red" variant="light" radius="md" title="No se pudo leer el historial">
-        {todas.error.message}
+        {mensajeError(todas.error)}
       </Alert>
     );
   }
@@ -1139,10 +1142,7 @@ function HistorialMovimientos({
                 </Text>
               </Group>
               <Text size="xs" c="dimmed">
-                {new Date(m.ocurrido_en).toLocaleString('es-AR', {
-                  dateStyle: 'short',
-                  timeStyle: 'short',
-                })}
+                {fechaHora(m.ocurrido_en)}
                 {' · '}
                 {nomina.data?.get(m.registrado_por) ?? 'usuario sin nombre'}
               </Text>

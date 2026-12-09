@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   Group,
@@ -219,6 +220,11 @@ export function PaginaInsumosEtiquetados() {
         />
         {datos.isLoading ? (
           <Skeleton h={300} />
+        ) : datos.isError ? (
+          <Alert color="estadoRechazado" variant="light" radius="md">
+            No se pudieron leer los insumos etiquetados. Recargá la página; si sigue
+            igual, avisá a Dirección Técnica.
+          </Alert>
         ) : grupos.length === 0 ? (
           <Text c="dimmed" size="sm">
             No hay insumos etiquetados cargados.
@@ -247,11 +253,13 @@ export function PaginaInsumosEtiquetados() {
                     </Badge>
                     <Badge
                       variant="light"
-                      color={total > enStock ? 'estadoRechazado' : 'gray'}
+                      color={
+                        stock.isSuccess && total > enStock ? 'estadoRechazado' : 'gray'
+                      }
                       size="lg"
                       radius="sm"
                     >
-                      {numero(enStock)} en stock
+                      {stock.isSuccess ? numero(enStock) : '—'} en stock
                     </Badge>
                   </Group>
                 </Group>

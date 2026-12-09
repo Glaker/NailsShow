@@ -107,7 +107,7 @@ await prueba('cobro imputado: baja la deuda y entra al banco solo', async () => 
 await rechaza(
   'RN-63 en cobros',
   `select comercial.registrar_cobro_cliente('${cli}','${banco1}',600,'EFECTIVO','[{"factura_id":"${f2}","importe":501}]'::jsonb)`,
-  /RN-63/,
+  /quedan .* por cobrar/,
 );
 await rechaza(
   'factura de otro cliente',

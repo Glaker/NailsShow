@@ -31,6 +31,8 @@ import {
   type RotacionInsumo,
 } from '@/lib/consultasCostos';
 import type { Naturaleza, VistaMoneda } from '@/lib/moneda';
+import { ErrorCarga } from './ErrorCarga';
+import { mesEnCurso } from './comun';
 import { useVistaMoneda } from './vistaMoneda';
 
 const ESTILO_BORDE = { borderColor: 'var(--superficie-borde)' };
@@ -39,9 +41,15 @@ type Convertir = ReturnType<typeof useVistaMoneda>['convertir'];
 
 /** Importe en la moneda elegida. «—» si no hay dato o falta el tipo de cambio o el IPC del mes. */
 function formatoMonto(convertir: Convertir, vista: VistaMoneda) {
-  const mes = new Date().toISOString().slice(0, 7);
+  const mesActual = mesEnCurso();
   const prefijo = vista === 'USD' ? 'U$D ' : '$ ';
-  return (valor: number | null, naturaleza: Naturaleza, decimales = 2): string => {
+  return (
+    valor: number | null,
+    naturaleza: Naturaleza,
+    decimales = 2,
+    /** Mes al que pertenece el importe; por defecto el mes en curso. */
+    mes = mesActual,
+  ): string => {
     if (valor === null) return '—';
     const r = convertir(valor, mes, naturaleza);
     return r.valor === null ? '—' : `${prefijo}${numero(r.valor, decimales)}`;
@@ -92,6 +100,8 @@ export function TablaRotacion() {
   const [filtro, setFiltro] = useState<FiltroRotacion>('todos');
 
   if (rotacion.isLoading) return <Skeleton h={300} />;
+  if (rotacion.isError)
+    return <ErrorCarga onReintentar={() => void rotacion.refetch()} />;
 
   const money = formatoMonto(convertir, vista);
   const filas = rotacion.data ?? [];
@@ -105,9 +115,8 @@ export function TablaRotacion() {
     <Stack gap="lg">
       <Stack gap="xs">
         <Text size="sm" c="dimmed">
-          Capital inmovilizado: lo que vale hoy el stock de cada insumo (saldo de cada
-          lote × lo que costó). Días de stock: cuánto dura al ritmo de consumo de los
-          últimos 90 días.
+          Valor del stock de cada insumo (saldo de cada lote × lo que costó). Días de
+          stock: cuánto dura al ritmo de consumo de los últimos 90 días.
         </Text>
         <TarjetaIndicador
           etiqueta="Capital inmovilizado"
@@ -184,7 +193,7 @@ export function TablaRotacion() {
                       </Group>
                     </Table.Td>
                     <Table.Td ta="right" ff="monospace">
-                      {`${numero(f.consumo_diario, 2)} ${f.unidad_medida ?? ''}`}
+                      {`${numero(f.consumo_diario, f.consumo_diario > 0 && f.consumo_diario < 1 ? 3 : 2)} ${f.unidad_medida ?? ''}`}
                     </Table.Td>
                     <Table.Td ta="right">{celdaDias(f)}</Table.Td>
                     <Table.Td ta="right" ff="monospace">
@@ -255,6 +264,7 @@ export function TablaPreciosProveedor() {
   const [texto, setTexto] = useDebouncedState('', 250);
 
   if (precios.isLoading) return <Skeleton h={300} />;
+  if (precios.isError) return <ErrorCarga onReintentar={() => void precios.refetch()} />;
 
   const money = formatoMonto(convertir, vista);
   const filas = precios.data ?? [];
@@ -277,7 +287,7 @@ export function TablaPreciosProveedor() {
     <Stack gap="lg">
       <Text size="sm" c="dimmed">
         Precio unitario neto de cada compra (sin flete ni accesorios). El promedio y el
-        mínimo están llevados a pesos de hoy con el IPC, para comparar compras de meses
+        mínimo están llevados a precios de hoy con el IPC, para comparar compras de meses
         distintos.
       </Text>
 
@@ -315,8 +325,8 @@ export function TablaPreciosProveedor() {
                   <Table.Th ta="right">Compras</Table.Th>
                   <Table.Th>Última compra</Table.Th>
                   <Table.Th ta="right">Último precio</Table.Th>
-                  <Table.Th ta="right">Promedio en pesos de hoy</Table.Th>
-                  <Table.Th ta="right">Mínimo en pesos de hoy</Table.Th>
+                  <Table.Th ta="right">Promedio a precios de hoy</Table.Th>
+                  <Table.Th ta="right">Mínimo a precios de hoy</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -354,7 +364,12 @@ export function TablaPreciosProveedor() {
                           {f.ultima_compra ? fecha(`${f.ultima_compra}T12:00:00`) : '—'}
                         </Table.Td>
                         <Table.Td ta="right" ff="monospace">
-                          {money(f.ultimo_precio, 'FLUJO', 4)}
+                          {money(
+                            f.ultimo_precio,
+                            'FLUJO',
+                            4,
+                            f.ultima_compra ? f.ultima_compra.slice(0, 7) : mesEnCurso(),
+                          )}
                         </Table.Td>
                         <Table.Td ta="right" ff="monospace">
                           {money(f.precio_promedio_hoy, 'FLUJO', 4)}
@@ -384,6 +399,7 @@ export function TablaAlertasPrecio() {
   const { convertir, vista } = useVistaMoneda();
 
   if (alertas.isLoading) return <Skeleton h={300} />;
+  if (alertas.isError) return <ErrorCarga onReintentar={() => void alertas.refetch()} />;
 
   const money = formatoMonto(convertir, vista);
   const filas = alertas.data ?? [];
@@ -438,10 +454,10 @@ export function TablaAlertasPrecio() {
                     <Table.Td ta="right" ff="monospace">
                       {f.margen_pct < 0 ? (
                         <Text span c="red" fw={700}>
-                          {`${numero(f.margen_pct, 1)} %`}
+                          {`${numero(f.margen_pct * 100, 1)} %`}
                         </Text>
                       ) : (
-                        `${numero(f.margen_pct, 1)} %`
+                        `${numero(f.margen_pct * 100, 1)} %`
                       )}
                     </Table.Td>
                     <Table.Td>

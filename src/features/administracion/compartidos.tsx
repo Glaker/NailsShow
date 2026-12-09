@@ -14,7 +14,7 @@ import {
 import { DateInput } from '@mantine/dates';
 import { fecha, fechaISO, desdeCalendario } from '@/lib/formato';
 import { numeroComprobante } from '@/lib/consultasCompras';
-import { useAuditoriaDe } from '@/lib/consultas';
+import { mensajeError, useAuditoriaDe } from '@/lib/consultas';
 import {
   MEDIOS_PAGO,
   pesos,
@@ -35,6 +35,18 @@ export const MONEDA = {
 
 export const aNumero = (v: number | string) =>
   typeof v === 'number' ? v : Number(v || 0);
+
+/** A centavos: 0,1 + 0,2 no es 0,3 en coma flotante y no puede dar «excedido». */
+export const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Cartel cuando una consulta falla: sin esto la pantalla mostraría «sin datos». */
+export function ErrorDeCarga({ error }: { error: unknown }) {
+  return (
+    <Alert color="red" variant="light" title="No se pudieron cargar los datos">
+      {mensajeError(error)}
+    </Alert>
+  );
+}
 
 /** Cuentas activas para pagar o cobrar; las de terceros llevan la marca. */
 export function SelectCuenta({
@@ -104,15 +116,17 @@ export function ModalPagoProveedor({
           ),
         }
       : {});
-  const total = aNumero(importe);
-  const imputado = Object.values(valores).reduce<number>((a, v) => a + aNumero(v), 0);
+  const total = r2(aNumero(importe));
+  const imputado = r2(Object.values(valores).reduce<number>((a, v) => a + aNumero(v), 0));
   const excedido = filas.some(
-    (f) => aNumero(valores[f.comprobante_id ?? ''] ?? 0) > Number(f.pendiente),
+    (f) => r2(aNumero(valores[f.comprobante_id ?? ''] ?? 0)) > r2(Number(f.pendiente)),
   );
 
   function cerrar() {
     setImputar(null);
     setReferencia('');
+    // Sin esto, el próximo pago a este proveedor arranca con el importe del anterior.
+    setImporte(solicitud?.importe ?? '');
     onCerrar();
   }
 
@@ -144,7 +158,7 @@ export function ModalPagoProveedor({
           />
           <TextInput
             label="Referencia"
-            placeholder="N° de transferencia, cheque…"
+            placeholder="N° de transferencia o de cheque"
             value={referencia}
             onChange={(e) => setReferencia(e.currentTarget.value)}
           />
@@ -284,10 +298,7 @@ export function ModalAnular({
             color="red"
             loading={cargando}
             disabled={motivo.trim().length < 3}
-            onClick={() => {
-              onAnular(motivo.trim());
-              setMotivo('');
-            }}
+            onClick={() => onAnular(motivo.trim())}
           >
             Anular
           </Button>

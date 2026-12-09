@@ -12,7 +12,7 @@ import {
 import { IconInfoCircle } from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { FINANZAS, useTieneRol, type Rol } from '@/features/auth/sesion';
-import { etiquetaEnum } from '@/lib/formato';
+import { NOMBRE_ROL } from '@/app/ayuda/BotonAyuda';
 import { useFijarVisibilidad, useVisibilidad } from '@/lib/consultasVisibilidad';
 import {
   NAVEGACION,
@@ -74,6 +74,11 @@ export function PaginaVisibilidad() {
         </Alert>
         {excepciones.isLoading ? (
           <Skeleton h={400} />
+        ) : excepciones.isError ? (
+          <Alert color="red">
+            No se pudo cargar lo que se cambió. Recargá la página: sin eso la matriz
+            mostraría los valores originales como si fueran los vigentes.
+          </Alert>
         ) : (
           <Paper
             withBorder
@@ -87,7 +92,7 @@ export function PaginaVisibilidad() {
                     {ROLES_CONFIGURABLES.map((r) => (
                       <Table.Th key={r} ta="center">
                         <Text size="xs" fw={700}>
-                          {etiquetaEnum(r)}
+                          {NOMBRE_ROL[r]}
                         </Text>
                         {QUIEN[r] ? (
                           <Text size="xs" c="dimmed">
@@ -128,7 +133,7 @@ export function PaginaVisibilidad() {
                             >
                               <Checkbox
                                 size="md"
-                                aria-label={`${f.etiqueta} para ${etiquetaEnum(r)}`}
+                                aria-label={`${f.etiqueta} para ${NOMBRE_ROL[r]}`}
                                 checked={visto}
                                 disabled={!esAdmin || fijar.isPending}
                                 color={cambiado ? 'azul' : 'gray'}
@@ -164,7 +169,7 @@ export function PaginaVisibilidad() {
         )}
         <Text size="xs" c="dimmed">
           Administrador del sistema: <Badge size="xs">ve todo</Badge> y lee todos los
-          datos, pero no carga ni firma como otros roles (§3.5 del alcance).
+          datos, pero no carga ni firma como otros roles.
         </Text>
       </Stack>
     </>

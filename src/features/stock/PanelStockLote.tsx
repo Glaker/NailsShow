@@ -69,6 +69,13 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
   };
 
   if (existencias.isLoading) return <Skeleton h={220} radius="lg" />;
+  if (existencias.isError)
+    return (
+      <Alert color="estadoRechazado" variant="light" radius="md">
+        No se pudo leer la existencia del lote. Recargá la página; si sigue igual, avisá a
+        Dirección Técnica.
+      </Alert>
+    );
 
   return (
     <>
@@ -154,6 +161,7 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
                               variant="light"
                               color="azul"
                               size="lg"
+                              aria-label="Transferir a otro depósito"
                               onClick={() => setTransferencia(p)}
                             >
                               <IconArrowsExchange size={17} />
@@ -164,6 +172,7 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
                               variant="light"
                               color="azul"
                               size="lg"
+                              aria-label="Ajuste, descarte o muestra"
                               onClick={() => setMovimiento(p)}
                             >
                               <IconPencilMinus size={17} />
@@ -228,7 +237,7 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
                             </Badge>
                           ) : null}
                           {esInverso ? (
-                            <Tooltip label="Movimiento inverso que corrige a otro (RN-54)">
+                            <Tooltip label="Movimiento inverso que corrige a otro">
                               <Badge
                                 size="xs"
                                 color="estadoEnAnalisis"
@@ -275,7 +284,7 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
                         <Table.Td>
                           {!anulado && !esInverso ? (
                             <Button
-                              size="compact-xs"
+                              size="compact-md"
                               variant="subtle"
                               color="estadoRechazado"
                               onClick={() =>
@@ -324,8 +333,7 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
           <Text size="sm">{anulando?.descripcion}</Text>
           <Alert color="azul" variant="light" radius="md">
             El movimiento no se borra ni se edita: se crea su inverso y los dos quedan en
-            el kardex, uno al lado del otro. Es lo que exige RN-54 y lo que un inspector
-            espera encontrar.
+            el kardex, uno al lado del otro.
           </Alert>
           <Textarea
             label="Motivo de la anulación"

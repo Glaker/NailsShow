@@ -32,6 +32,7 @@ import {
   IconMoon,
   IconMenu2,
   IconRefresh,
+  IconSchool,
   IconShieldLock,
   IconSun,
 } from '@tabler/icons-react';
@@ -60,12 +61,14 @@ function PuntoAviso({ ruta }: { ruta: string }) {
   );
 }
 import { useSesion } from '@/features/auth/sesion';
-import { etiquetaEnum } from '@/lib/formato';
+import { NOMBRE_ROL } from './ayuda/BotonAyuda';
+import { avisarError } from '@/lib/consultas';
 import { SUPERFICIE } from './theme';
 import { MODO_PRACTICA } from '@/lib/practica';
 import { SelectorMoneda } from '@/features/costos/vistaMoneda';
 import { Giorgio } from './giorgio/Giorgio';
 import { AvisoFaltantes } from '@/features/ventas/Faltantes';
+import { TutorialesHost, abrirTutorial, useTutoriales } from '@/features/tutorial';
 
 /** Cartel fijo de la app de práctica: datos inventados, nada se factura. */
 export function CartelPractica() {
@@ -235,6 +238,7 @@ function useAlternarEsquema() {
 function TarjetaUsuario({ compacto = false }: { compacto?: boolean }) {
   const { claims, salir, refrescar } = useSesion();
   const esquema = useAlternarEsquema();
+  const tutoriales = useTutoriales();
   if (!claims) return null;
 
   const iniciales = (claims.nombre ?? '?')
@@ -269,7 +273,7 @@ function TarjetaUsuario({ compacto = false }: { compacto?: boolean }) {
                 {claims.nombre}
               </Text>
               <Text size="xs" c={SUPERFICIE.barraTexto} truncate>
-                {etiquetaEnum(claims.rol)}
+                {claims.rol ? NOMBRE_ROL[claims.rol] : '—'}
               </Text>
             </div>
             <IconChevronRight size={16} color={SUPERFICIE.barraTexto} />
@@ -281,7 +285,7 @@ function TarjetaUsuario({ compacto = false }: { compacto?: boolean }) {
         <Menu.Label>{claims.nombre}</Menu.Label>
         <Menu.Item leftSection={<IconShieldLock size={16} />} disabled>
           <Text size="xs">
-            {claims.roles.map(etiquetaEnum).join(' · ')}
+            {claims.roles.map((r) => NOMBRE_ROL[r] ?? r).join(' · ')}
             {claims.es_dt_titular ? ' · DT titular' : ''}
           </Text>
         </Menu.Item>
@@ -294,6 +298,15 @@ function TarjetaUsuario({ compacto = false }: { compacto?: boolean }) {
             Productos, insumos, proveedores y depósitos
           </Text>
         </Menu.Item>
+        {tutoriales.map((t) => (
+          <Menu.Item
+            key={t.id}
+            leftSection={<IconSchool size={16} />}
+            onClick={() => abrirTutorial(t.id)}
+          >
+            {t.titulo}
+          </Menu.Item>
+        ))}
         <Menu.Item
           leftSection={esquema.oscuro ? <IconSun size={16} /> : <IconMoon size={16} />}
           onClick={esquema.alternar}
@@ -303,7 +316,7 @@ function TarjetaUsuario({ compacto = false }: { compacto?: boolean }) {
         </Menu.Item>
         <Menu.Item
           leftSection={<IconRefresh size={16} />}
-          onClick={() => void refrescar()}
+          onClick={() => void refrescar().catch(avisarError)}
         >
           Actualizar permisos
         </Menu.Item>
@@ -526,7 +539,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <BotonTareas compacto />
               {claims?.rol ? (
                 <Badge variant="light" color="azul">
-                  {etiquetaEnum(claims.rol)}
+                  {claims.rol ? NOMBRE_ROL[claims.rol] : '—'}
                 </Badge>
               ) : null}
               <Burger opened={panelAbierto} onClick={panel.toggle} size="sm" />
@@ -547,6 +560,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </AppShell.Main>
 
       <Giorgio />
+      <TutorialesHost />
 
       {esMovil ? (
         <>

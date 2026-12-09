@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createElement } from 'react';
 import { notifications } from '@mantine/notifications';
+import { ErrorConAyuda } from '@/components/ErrorConAyuda';
 import { comercial, core, gmp } from './supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
@@ -26,6 +28,14 @@ export type Auditoria = Database['core']['Tables']['auditoria']['Row'];
 export type EstadoCalidad = Database['gmp']['Enums']['estado_calidad_enum'];
 export type TipoInsumo = Database['gmp']['Enums']['tipo_insumo_enum'];
 
+/** Saca del texto visible los prefijos y citas de reglas: «RN-01: », «(RN-55)», «(D-12)», «(§3.3)». */
+export function sinCitasDeRegla(texto: string): string {
+  return texto
+    .replace(/^\s*(?:RN|D)-[\w.-]+\s*:\s*/i, '')
+    .replace(/\s*\((?:(?:RN|D)-[\w.-]+|§[\d.]+|invariante \d+)\)/gi, '')
+    .trim();
+}
+
 /**
  * Traduce el error de Postgres a algo que se pueda leer en planta.
  *
@@ -35,7 +45,7 @@ export type TipoInsumo = Database['gmp']['Enums']['tipo_insumo_enum'];
  */
 export function mensajeError(error: unknown): string {
   const e = error as { message?: string; code?: string; details?: string };
-  const texto = e?.message ?? String(error);
+  const texto = sinCitasDeRegla(e?.message ?? String(error));
 
   if (e?.code === '42501' || /row-level security/i.test(texto)) {
     return 'Tu rol no tiene permiso para esta operación. Si creés que corresponde, pedile al administrador que revise tu rol.';
@@ -52,13 +62,31 @@ export function mensajeError(error: unknown): string {
   return texto;
 }
 
-export function avisarError(error: unknown) {
+/**
+ * Variante con título propio («No se pudo cargar» para lecturas). Es aparte de
+ * `avisarError` a propósito: ésta se pasa directo como `onError` de react-query,
+ * que llama con (error, variables, ...), y un segundo parámetro tomaría las
+ * variables de la mutación como título.
+ */
+export function avisarErrorTitulado(error: unknown, titulo: string) {
+  const id = `error-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const code = (error as { code?: string } | null)?.code;
   notifications.show({
+    id,
     color: 'red',
-    title: 'No se pudo guardar',
-    message: mensajeError(error),
-    autoClose: 8000,
+    title: titulo,
+    message: createElement(ErrorConAyuda, {
+      mensaje: mensajeError(error),
+      notificacionId: id,
+      ...(code ? { code } : {}),
+    }),
+    // No se cierra sola: hay que llegar a tocar «Cómo solucionarlo» (el modal vive en la notificación).
+    autoClose: false,
   });
+}
+
+export function avisarError(error: unknown) {
+  avisarErrorTitulado(error, 'No se pudo guardar');
 }
 
 export function avisarExito(mensaje: string) {
@@ -1542,7 +1570,9 @@ export interface ConsultaTabla<T> extends PromiseLike<RespuestaTabla<T>> {
   eq(columna: string, valor: string | number | boolean): ConsultaTabla<T>;
   in(columna: string, valores: readonly (string | number)[]): ConsultaTabla<T>;
   is(columna: string, valor: null | boolean): ConsultaTabla<T>;
+  like(columna: string, patron: string): ConsultaTabla<T>;
   order(columna: string, opciones?: { ascending?: boolean }): ConsultaTabla<T>;
+  range(desde: number, hasta: number): ConsultaTabla<T>;
   single(): PromiseLike<RespuestaTabla<T>>;
 }
 

@@ -45,7 +45,7 @@ const esquema = z.object({
   cuit: z
     .string()
     .trim()
-    .regex(/^$|^[0-9]{11}$/, 'El CUIT son 11 dígitos, sin guiones'),
+    .regex(/^$|^[0-9]{2}-?[0-9]{8}-?[0-9]$/, 'El CUIT son 11 dígitos'),
   contacto_nombre: z.string(),
   contacto_telefono: z.string(),
   contacto_email: z
@@ -99,7 +99,7 @@ export function FormularioProveedor({
       onSubmit={form.onSubmit(async (v) => {
         const campos = {
           razon_social: v.razon_social.trim(),
-          cuit: v.cuit.trim() || null,
+          cuit: v.cuit.replace(/-/g, '').trim() || null,
           contacto_nombre: v.contacto_nombre.trim() || null,
           contacto_telefono: v.contacto_telefono.trim() || null,
           contacto_email: v.contacto_email.trim() || null,
@@ -140,7 +140,7 @@ export function FormularioProveedor({
         {proveedor ? null : (
           <Text size="xs" c="dimmed">
             El proveedor queda pendiente de aprobación. Solo Dirección Técnica puede
-            aprobarlo o rechazarlo (§3.3).
+            aprobarlo o rechazarlo.
           </Text>
         )}
 
@@ -216,7 +216,7 @@ export function PaginaProveedores() {
     <>
       <EncabezadoPagina
         titulo="Proveedores"
-        descripcion="Alta de proveedores y dictamen de aprobación. La aprobación es competencia exclusiva de Dirección Técnica."
+        descripcion="Alta de proveedores y dictamen de aprobación. Solo Dirección Técnica aprueba o rechaza."
         acciones={
           puedeAlta ? (
             <Button leftSection={<IconPlus size={18} />} onClick={abrirAlta}>
@@ -232,6 +232,10 @@ export function PaginaProveedores() {
       >
         {proveedores.isLoading ? (
           <Skeleton h={240} />
+        ) : proveedores.isError ? (
+          <Text c="red" p="md">
+            No se pudo cargar la lista de proveedores. Recargá la página.
+          </Text>
         ) : (proveedores.data ?? []).length === 0 ? (
           <Vacio
             icono={IconAddressBook}
@@ -325,7 +329,7 @@ export function PaginaProveedores() {
                           {puedeDictaminar && p.estado_aprobacion === 'PENDIENTE' ? (
                             <>
                               <Button
-                                size="xs"
+                                size="compact-md"
                                 variant="light"
                                 color="estadoAprobado"
                                 leftSection={<IconCircleCheck size={15} />}
@@ -336,7 +340,7 @@ export function PaginaProveedores() {
                                 Aprobar
                               </Button>
                               <Button
-                                size="xs"
+                                size="compact-md"
                                 variant="subtle"
                                 color="estadoRechazado"
                                 leftSection={<IconCircleX size={15} />}

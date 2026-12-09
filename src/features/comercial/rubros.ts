@@ -25,14 +25,18 @@ export function inferirRubro(
   if (propias.length === 0) return null;
 
   const porPrimera = new Set(
-    lista.filter((f) => f.rubro && palabras(f.producto)[0] === propias[0]).map((f) => f.rubro!),
+    lista
+      .filter((f) => f.rubro && palabras(f.producto)[0] === propias[0])
+      .map((f) => f.rubro!),
   );
   if (porPrimera.size === 1) return [...porPrimera][0]!;
 
   const parecida = (a: string, b: string) => a.startsWith(b) || b.startsWith(a);
   let mejor: string | null = null;
   let puntos = 0;
-  for (const rubro of new Set(lista.map((f) => f.rubro).filter((r): r is string => !!r))) {
+  for (const rubro of new Set(
+    lista.map((f) => f.rubro).filter((r): r is string => !!r),
+  )) {
     const n = palabras(rubro).filter((w) => propias.some((p) => parecida(p, w))).length;
     if (n > puntos) [mejor, puntos] = [rubro, n];
   }

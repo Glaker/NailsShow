@@ -1,4 +1,4 @@
-import { Box, Group, Paper, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { Alert, Box, Group, Paper, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { useTrabajoOperarias } from '@/lib/consultasTareasProduccion';
 import { fechaISO, numero } from '@/lib/formato';
 import { colorDe } from '@/features/tareas/colores';
@@ -40,6 +40,8 @@ export function GraficoProductividad({
       </Text>
       {trabajo.isLoading ? (
         <Skeleton h={160} />
+      ) : trabajo.isError ? (
+        <Alert color="red">No se pudo cargar la productividad. Recargá la página.</Alert>
       ) : datos.length === 0 ? (
         <Text c="dimmed">Todavía no hay tareas terminadas en este período.</Text>
       ) : (

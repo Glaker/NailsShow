@@ -73,10 +73,15 @@ const esquemaComponente = z
       path: ['insumo_id'],
     },
   )
-  .refine((v) => v.es_csp || (v.porcentaje_pp !== null && v.porcentaje_pp > 0), {
-    message: 'Falta el % P/P (o marcá que es el csp)',
-    path: ['porcentaje_pp'],
-  })
+  .refine(
+    (v) =>
+      v.es_csp ||
+      (v.porcentaje_pp !== null && v.porcentaje_pp > 0 && v.porcentaje_pp <= 100),
+    {
+      message: 'Falta el % P/P (entre 0 y 100) o marcá que es el csp',
+      path: ['porcentaje_pp'],
+    },
+  )
   .refine((v) => !v.se_mide_a_volumen || Boolean(v.densidad_id), {
     message:
       'Se carga con probeta: elegí la densidad, sin ella no se puede calcular el volumen',
@@ -337,6 +342,8 @@ function FormularioComponente({
           tipoInicial="MATERIA_PRIMA"
           onListo={(creado) => {
             if (creado) {
+              form.setFieldValue('origen', 'CATALOGO');
+              form.setFieldValue('nombre_libre', '');
               form.setFieldValue('insumo_id', creado.id);
               form.setFieldValue('densidad_id', creado.densidad_referencia_id ?? null);
             }
@@ -424,6 +431,10 @@ function PanelDensidadProducto({
   const cambio =
     aNumero(densidadProducto) !== formula.densidad_producto ||
     aNumero(densidadTempC) !== (formula.densidad_temp_c ?? 20);
+  /* Densidad en cero o sin temperatura rompería la conversión volumen → masa. */
+  const densidadInvalida =
+    (aNumero(densidadProducto) !== null && !(Number(densidadProducto) > 0)) ||
+    aNumero(densidadTempC) === null;
 
   return (
     <Paper withBorder p="md" mb="md" style={{ borderColor: 'var(--superficie-borde)' }}>
@@ -502,7 +513,7 @@ function PanelDensidadProducto({
           <Grid.Col span={{ base: 12, sm: 4 }}>
             <Button
               variant="light"
-              disabled={!cambio}
+              disabled={!cambio || densidadInvalida}
               loading={actualizar.isPending}
               onClick={() =>
                 actualizar.mutate({
@@ -527,7 +538,7 @@ function PanelDensidadProducto({
  * Ficha de una fórmula de fabricación: datos generales, componentes, y el
  * paso a vigente.
  *
- * Solo Dirección Técnica escribe (§3.3, políticas `formulas_actualiza_dt` y
+ * Solo Dirección Técnica escribe (políticas `formulas_actualiza_dt` y
  * `componentes_escribe_dt`/`_borra_dt`). El resto de los roles ve la misma
  * pantalla sin ningún control de escritura, no una versión reducida: los
  * datos son los mismos, lo que cambia es si hay botón.
@@ -746,7 +757,7 @@ export function PaginaFormula({ formulaId: embebida }: { formulaId?: string } = 
       ) : !puedeEditar ? (
         <Alert color="azul" variant="light" radius="md" mb="md">
           Estás viendo esta fórmula en modo lectura: la edita Dirección Técnica, y
-          Gerencia de Producción mientras está en borrador (§3.3).
+          Gerencia de Producción mientras está en borrador.
         </Alert>
       ) : null}
 
@@ -868,10 +879,24 @@ export function PaginaFormula({ formulaId: embebida }: { formulaId?: string } = 
                       <Table.Td>
                         <ActionIcon
                           variant="subtle"
+                          size="lg"
                           color="estadoRechazado"
                           aria-label="Quitar componente"
+                          disabled={eliminarComponente.isPending}
                           onClick={() =>
-                            eliminarComponente.mutate({ id: c.id, formulaId })
+                            modals.openConfirmModal({
+                              title: <Text fw={700}>Quitar componente</Text>,
+                              children: (
+                                <Text size="sm">
+                                  ¿Quitar «{c.insumo?.nombre ?? c.nombre_libre}» de la
+                                  fórmula?
+                                </Text>
+                              ),
+                              labels: { confirm: 'Quitar', cancel: 'Cancelar' },
+                              confirmProps: { color: 'red' },
+                              onConfirm: () =>
+                                eliminarComponente.mutate({ id: c.id, formulaId }),
+                            })
                           }
                         >
                           <IconTrash size={17} />

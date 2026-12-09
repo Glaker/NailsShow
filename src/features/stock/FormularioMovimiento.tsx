@@ -100,7 +100,7 @@ export function FormularioMovimiento({ posicion, onListo, tipoInicial }: Props) 
             depositoId: posicion.deposito_id!,
             tipo: v.tipo,
             cantidad: v.cantidad,
-            motivo: v.motivo,
+            motivo: v.motivo.trim(),
             motivoTipo: TIPOS_CON_MOTIVO_TIPIFICADO.includes(v.tipo)
               ? v.motivoTipo
               : null,
@@ -166,10 +166,9 @@ export function FormularioMovimiento({ posicion, onListo, tipoInicial }: Props) 
             radius="md"
             icon={<IconAlertTriangle size={18} />}
           >
-            En esta posición hay {numero(saldo, 3)} {posicion.unidad}. La base va a
-            rechazar el movimiento: un saldo negativo no es un stock, es la prueba de que
-            falta registrar algo. Si lo que hay no coincide con lo registrado, el camino
-            es un ajuste de más.
+            En esta posición hay {numero(saldo, 3)} {posicion.unidad}. El sistema va a
+            rechazar el movimiento: el saldo no puede quedar negativo. Si lo que hay no
+            coincide con lo registrado, hacé primero un ajuste de más.
           </Alert>
         ) : null}
 

@@ -37,6 +37,7 @@ import {
   type Moneda,
 } from '@/lib/consultasCostos';
 import { descripcionTc } from './CamposCosto';
+import { ErrorCarga } from './ErrorCarga';
 import { numOrNull, pesosUnitario } from './comun';
 import { ImportarExcel } from '@/components/ImportarExcel';
 import { Exportar } from '@/components/Exportar';
@@ -68,6 +69,8 @@ export function PestaniaInsumos() {
     );
 
   if (referencia.isLoading) return <Skeleton h={300} />;
+  if (referencia.isError)
+    return <ErrorCarga onReintentar={() => void referencia.refetch()} />;
 
   const contexto: ContextoCostos = {
     insumos: new Map(
@@ -85,7 +88,7 @@ export function PestaniaInsumos() {
       title: 'Dar de baja el precio manual',
       children: (
         <Text size="sm">
-          Desde mañana rige el costo del último lote para {f.nombre}. Lo que ya se pagó en
+          Desde hoy rige el costo del último lote para {f.nombre}. Lo que ya se pagó en
           cada lote no cambia.
         </Text>
       ),

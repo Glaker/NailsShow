@@ -95,7 +95,12 @@ export function PaginaStockSeguridad() {
     [todas, vista, accion, texto],
   );
   const paginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
-  const enPagina = visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  // Si al guardar la lista se achica, la página elegida puede quedar fuera.
+  const paginaActual = Math.min(pagina, paginas);
+  const enPagina = visibles.slice(
+    (paginaActual - 1) * POR_PAGINA,
+    paginaActual * POR_PAGINA,
+  );
 
   const activos = todas.filter(
     (f) =>
@@ -143,6 +148,11 @@ export function PaginaStockSeguridad() {
 
       {filas.isLoading ? (
         <Skeleton h={320} />
+      ) : filas.isError ? (
+        <Alert color="estadoRechazado" variant="light" radius="md">
+          No se pudo leer el stock de seguridad. Recargá la página; si sigue igual, avisá
+          a Dirección Técnica.
+        </Alert>
       ) : (
         <Stack gap="md">
           <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
@@ -236,8 +246,12 @@ export function PaginaStockSeguridad() {
             <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
               <Vacio
                 icono={IconCheck}
-                titulo="Nada para reponer con este filtro"
-                descripcion="Todos los SKU están por encima de su punto de pedido."
+                titulo="Nada para mostrar con este filtro"
+                descripcion={
+                  vista === 'reponer' && accion === 'todas' && !texto
+                    ? 'Todos los SKU activos están por encima de su punto de pedido.'
+                    : 'Probá con otro filtro o con otra búsqueda.'
+                }
               />
             </Paper>
           ) : (
@@ -367,7 +381,7 @@ export function PaginaStockSeguridad() {
                             {!f.producto_id ? (
                               puedeMeta ? (
                                 <Button
-                                  size="xs"
+                                  size="sm"
                                   variant="light"
                                   leftSection={<IconPlus size={14} />}
                                   loading={
@@ -409,7 +423,7 @@ export function PaginaStockSeguridad() {
           )}
           {paginas > 1 ? (
             <Group justify="center">
-              <Pagination total={paginas} value={pagina} onChange={setPagina} />
+              <Pagination total={paginas} value={paginaActual} onChange={setPagina} />
             </Group>
           ) : null}
           <Text size="xs" c="dimmed">
@@ -504,7 +518,7 @@ function FormularioMeta({
               { onSuccess: onListo },
             )
           }
-          disabled={!fila.meta_propia}
+          disabled={!fila.meta_propia || guardar.isPending}
         >
           Usar la de la planilla
         </Button>

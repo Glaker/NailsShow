@@ -113,7 +113,7 @@ export function GraficoTorta({
             <g transform="rotate(-90 100 100)">
               {porciones.lista.map((p, i) => (
                 <circle
-                  key={p.nombre}
+                  key={`${p.nombre}-${i}`}
                   className="gf-torta-seg"
                   data-activa={activa === i}
                   data-largo={Math.max(p.largo - 1.5, 0.5)}
@@ -151,7 +151,7 @@ export function GraficoTorta({
           <Stack gap={4} style={{ minWidth: 200, flex: 1 }}>
             {porciones.lista.map((p, i) => (
               <Group
-                key={p.nombre}
+                key={`${p.nombre}-${i}`}
                 className="gf-leyenda-fila"
                 data-activa={activa === i}
                 gap={8}

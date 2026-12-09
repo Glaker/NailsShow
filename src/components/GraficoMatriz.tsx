@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Box, Group, Paper, Text } from '@mantine/core';
-import { COLOR_CLASE } from './GraficoPareto';
+import { COLOR_CLASE, pctFino } from './GraficoPareto';
 
 export interface PuntoMatriz {
   nombre: string;
@@ -41,7 +41,8 @@ export function GraficoMatriz({
   }
   const maxP = Math.max(...puntos.map((p) => p.participacion), 0.01);
   const minM = Math.min(0, ...puntos.map((p) => p.margen));
-  const maxM = Math.max(margenMinimo * 1.5, ...puntos.map((p) => p.margen)) * 1.05;
+  /* El piso evita dividir por cero cuando todos los márgenes y el mínimo son 0. */
+  const maxM = Math.max(margenMinimo * 1.5, ...puntos.map((p) => p.margen), 0.01) * 1.05;
   const altoUtil = alto - M.arriba - M.abajo;
   const anchoUtil = ANCHO - M.izquierda - M.derecha;
   const x = (v: number) => M.izquierda + Math.sqrt(v / maxP) * anchoUtil;
@@ -137,9 +138,9 @@ export function GraficoMatriz({
             stroke="var(--superficie-borde)"
             strokeDasharray="2 4"
           />
-          {[minM, margenMinimo, maxM / 1.05].map((v) => (
+          {[minM, margenMinimo, maxM / 1.05].map((v, i) => (
             <text
-              key={v}
+              key={i}
               x={M.izquierda - 6}
               y={y(v) + 4}
               fontSize="11"
@@ -199,7 +200,7 @@ export function GraficoMatriz({
               {p.nombre}
             </Text>
             <Text size="xs" c="dimmed">
-              Clase {p.clase} · {pct(p.participacion)} de la facturación · margen{' '}
+              Clase {p.clase} · {pctFino(p.participacion)} de la facturación · margen{' '}
               {pct(p.margen)}
             </Text>
           </Paper>
@@ -208,11 +209,11 @@ export function GraficoMatriz({
       <table className="solo-lector">
         <caption>{titulo}</caption>
         <tbody>
-          {puntos.map((pt) => (
-            <tr key={pt.nombre}>
+          {puntos.map((pt, i) => (
+            <tr key={pt.nombre + i}>
               <th>{pt.nombre}</th>
               <td>Clase {pt.clase}</td>
-              <td>{pct(pt.participacion)} de la facturación</td>
+              <td>{pctFino(pt.participacion)} de la facturación</td>
               <td>margen {pct(pt.margen)}</td>
             </tr>
           ))}

@@ -92,8 +92,13 @@ const CLAVES = [
   'stock-punto-venta',
   'stock-pt-lotes',
   'movimientos-pt',
+  // El historial «Movimientos» de un producto tiene su propia clave.
+  'movimientos-pt-producto',
   'stock-seguridad',
   'pedidos',
+  'ventas',
+  'venta',
+  'faltantes-pedido',
 ];
 
 function invalidar(qc: ReturnType<typeof useQueryClient>) {
@@ -266,7 +271,14 @@ export function useProducirParaCalle5() {
       observaciones: string | null;
     }) => {
       // Número siguiente con el formato S-0001, contando también los borrados.
-      const previos = await comercial().from('pedidos').select('numero');
+      // Solo los «S-»: PostgREST corta en 1000 filas y con todos los pedidos
+      // el máximo podía quedar afuera y repetir el número.
+      const previos = await comercial()
+        .from('pedidos')
+        .select('numero')
+        .like('numero', 'S-%')
+        .order('numero', { ascending: false })
+        .limit(50);
       if (previos.error) throw previos.error;
       const max = (previos.data ?? []).reduce((m, r) => {
         const x = /^S-(\d+)$/.exec(r.numero);
@@ -310,9 +322,10 @@ export function useProducirParaCalle5() {
       return pedido;
     },
     onSuccess: (p) => {
-      invalidar(qc);
       avisarExito(`Pedido ${p?.numero ?? ''} enviado a producción, con destino Calle 5.`);
     },
+    // También si falla a mitad: puede haber quedado el pedido en borrador.
+    onSettled: () => invalidar(qc),
     onError: avisarError,
   });
 }

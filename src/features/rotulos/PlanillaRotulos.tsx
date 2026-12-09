@@ -81,7 +81,7 @@ export function useLotesRotulo(lote?: LoteVista) {
 /** Las copias de cada renglón, una por rótulo. */
 export const copiasDe = <T extends { copias: number }>(rs: T[]) =>
   rs.flatMap((r) =>
-    Array.from({ length: Math.max(0, r.copias) }, (_, i) => ({ ...r, i })),
+    Array.from({ length: Math.min(80, Math.max(0, r.copias)) }, (_, i) => ({ ...r, i })),
   );
 
 /** Los renglones de insumos: qué lote, qué rótulo, cuántos y lo demás. */

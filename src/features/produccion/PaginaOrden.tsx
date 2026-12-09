@@ -417,7 +417,9 @@ function Dato({ t, children }: { t: string; children: React.ReactNode }) {
       <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
         {t}
       </Text>
-      <Text size="sm">{children}</Text>
+      <Text size="sm" component="div">
+        {children}
+      </Text>
     </Stack>
   );
 }
@@ -471,7 +473,7 @@ export function EditorEtapa({
           pesadas: (pesada.data ?? []).map((r) => ({
             componente: r.componente,
             lote: r.codigo_interno ?? '',
-            cantidad: Math.round(Number(r.masa_kg) * 1000) / 1000,
+            cantidad: Math.round(Number(r.masa_kg) * 10000) / 10000,
             balanza: null,
             registro: null,
             realizo: '',
@@ -676,7 +678,7 @@ export function EditorEtapa({
                         <TextInput
                           mt={6}
                           size="xs"
-                          label="El dictamen difiere del cálculo: justificá (§7.3)"
+                          label="El dictamen difiere del cálculo: justificá"
                           value={r.justificacion ?? ''}
                           onChange={(e) => setR({ justificacion: e.currentTarget.value })}
                         />
@@ -827,7 +829,7 @@ function Campo({
         <NumberInput
           label={etiqueta}
           aria-label={aria}
-          decimalScale={3}
+          decimalScale={4}
           hideControls
           value={valor ?? ''}
           onChange={(v) => onCambiar(v === '' ? null : v)}
@@ -1009,6 +1011,10 @@ function ModalCierre({
   const faltantes = useFaltantesLiberacion(orden.id, tipo === 'liberar');
   const [motivo, setMotivo] = useState('');
   const faltan = faltantes.data ?? [];
+  const cerrar = () => {
+    setMotivo('');
+    onCerrar();
+  };
   const titulo = {
     liberar: 'Liberación del producto terminado',
     anular: 'Anular la orden',
@@ -1017,7 +1023,7 @@ function ModalCierre({
   return (
     <Modal
       opened={tipo !== null}
-      onClose={onCerrar}
+      onClose={cerrar}
       title={tipo ? titulo[tipo] : ''}
       centered
     >
@@ -1055,7 +1061,7 @@ function ModalCierre({
               onClick={() =>
                 liberar.mutate(
                   { id: orden.id, aprobado: false, motivo: motivo.trim() },
-                  { onSuccess: onCerrar },
+                  { onSuccess: cerrar },
                 )
               }
             >
@@ -1063,11 +1069,11 @@ function ModalCierre({
             </Button>
             <Button
               loading={liberar.isPending && liberar.variables?.aprobado === true}
-              disabled={faltan.length > 0}
+              disabled={faltan.length > 0 || liberar.isPending}
               onClick={() =>
                 liberar.mutate(
                   { id: orden.id, aprobado: true, motivo: motivo.trim() || null },
-                  { onSuccess: onCerrar },
+                  { onSuccess: cerrar },
                 )
               }
             >
@@ -1094,7 +1100,7 @@ function ModalCierre({
               onClick={() =>
                 anular.mutate(
                   { id: orden.id, motivo: motivo.trim() },
-                  { onSuccess: onCerrar },
+                  { onSuccess: cerrar },
                 )
               }
             >

@@ -15,6 +15,7 @@ import {
   TextInput,
   Textarea,
 } from '@mantine/core';
+import { modals } from '@mantine/modals';
 import { IconClipboardCheck, IconPlus, IconTrash } from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { Vacio } from '@/components/Vacio';
@@ -322,8 +323,23 @@ export function FichaEspecificacion({
             </Button>
           ) : null}
           {esDT && s.estado === 'BORRADOR' ? (
-            <Button loading={aprobar.isPending} onClick={() => aprobar.mutate(s.id)}>
-              Aprobar (DT)
+            <Button
+              loading={aprobar.isPending}
+              onClick={() =>
+                modals.openConfirmModal({
+                  title: <Text fw={700}>Aprobar la especificación</Text>,
+                  children: (
+                    <Text size="sm">
+                      Una vez aprobada no se edita: la corrección es una versión nueva.
+                      ¿Aprobar {s.codigo_poe} v{s.version}?
+                    </Text>
+                  ),
+                  labels: { confirm: 'Aprobar', cancel: 'Volver' },
+                  onConfirm: () => aprobar.mutate(s.id),
+                })
+              }
+            >
+              Aprobar
             </Button>
           ) : null}
         </Group>
@@ -367,9 +383,10 @@ export function FichaEspecificacion({
                 {borrador ? (
                   <Table.Td w={40}>
                     <Button
-                      size="compact-xs"
+                      size="compact-md"
                       variant="subtle"
                       color="gray"
+                      aria-label={`Quitar ${f.componente}`}
                       onClick={() =>
                         renglon.mutate({
                           tabla: 'espec_formula',
@@ -410,7 +427,15 @@ export function FichaEspecificacion({
             />
             <Button
               variant="light"
-              disabled={!comp.componente.trim()}
+              disabled={
+                !comp.componente.trim() ||
+                [comp.min, comp.max].some(
+                  (x) => x !== '' && (Number(x) < 0 || Number(x) > 100),
+                ) ||
+                (comp.min !== '' &&
+                  comp.max !== '' &&
+                  Number(comp.min) > Number(comp.max))
+              }
               onClick={() =>
                 renglon.mutate(
                   {
@@ -464,9 +489,10 @@ export function FichaEspecificacion({
                   </Text>
                   {borrador ? (
                     <Button
-                      size="compact-xs"
+                      size="compact-md"
                       variant="subtle"
                       color="gray"
+                      aria-label={`Quitar ${p.nombre}`}
                       onClick={() =>
                         renglon.mutate({
                           tabla: 'espec_parametros',
@@ -555,7 +581,10 @@ function EditorParametro({
   const num = (v: number | string) => (v === '' ? null : Number(v));
   const valido =
     Boolean(p.nombre?.trim()) &&
-    ((t === 'RANGO' && p.valor_min != null && p.valor_max != null) ||
+    ((t === 'RANGO' &&
+      p.valor_min != null &&
+      p.valor_max != null &&
+      p.valor_min <= p.valor_max) ||
       (t === 'MINIMO' && p.valor_min != null) ||
       (t === 'MAXIMO' && p.valor_max != null) ||
       ((t === 'VALOR_TEXTO' || t === 'CONTRA_PATRON') &&
@@ -584,7 +613,23 @@ function EditorParametro({
           label="Criterio"
           data={CRITERIOS}
           value={t}
-          onChange={(v) => v && onCambiar({ ...p, tipo_criterio: v as TipoCriterio })}
+          /* Al cambiar de criterio se borra lo que ya no corresponde: si no, queda
+             guardado un mínimo o un texto viejo que el control seguiría usando. */
+          onChange={(v) =>
+            v &&
+            onCambiar({
+              ...p,
+              tipo_criterio: v as TipoCriterio,
+              valor_min: v === 'RANGO' || v === 'MINIMO' ? (p.valor_min ?? null) : null,
+              valor_max: v === 'RANGO' || v === 'MAXIMO' ? (p.valor_max ?? null) : null,
+              valor_texto:
+                v === 'VALOR_TEXTO' || v === 'CONTRA_PATRON'
+                  ? (p.valor_texto ?? null)
+                  : null,
+              referencia_norma:
+                v === 'REFERENCIA_EXTERNA' ? (p.referencia_norma ?? null) : null,
+            })
+          }
         />
       </Group>
       {t === 'RANGO' || t === 'MINIMO' || t === 'MAXIMO' ? (

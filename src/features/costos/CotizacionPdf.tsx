@@ -103,7 +103,7 @@ export function CotizacionPdf({
         </Table.Thead>
         <Table.Tbody>
           {items.map((i, k) => (
-            <Table.Tr key={k}>
+            <Table.Tr key={k} style={{ breakInside: 'avoid' }}>
               <Table.Td>
                 <Text fw={600}>{i.titulo}</Text>
                 {contenido(i) ? (
@@ -140,7 +140,12 @@ export function CotizacionPdf({
               key={k}
               src={src}
               alt=""
-              style={{ maxWidth: imagenes.length === 1 ? '100%' : '48%', maxHeight: 320 }}
+              style={{
+                maxWidth: imagenes.length === 1 ? '100%' : '48%',
+                maxHeight: 320,
+                objectFit: 'contain',
+                breakInside: 'avoid',
+              }}
             />
           ))}
         </Group>

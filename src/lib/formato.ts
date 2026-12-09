@@ -15,7 +15,7 @@ export function fecha(valor: string | Date | null | undefined): string {
   // medianoche UTC: en Buenos Aires es el día anterior. Se la ancla al mediodía.
   const d =
     typeof valor === 'string'
-      ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(valor) ? `${valor}T12:00:00` : valor)
+      ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(valor) ? `${valor}T12:00:00Z` : valor)
       : valor;
   if (Number.isNaN(d.getTime())) return '—';
   return new Intl.DateTimeFormat(LOCALE, {
@@ -63,12 +63,13 @@ export function fechaISO(valor: Date | null | undefined): string | null {
 
 export function numero(valor: number | string | null | undefined, decimales = 0): string {
   if (valor === null || valor === undefined || valor === '') return '—';
-  const n = typeof valor === 'string' ? Number(valor) : valor;
-  if (Number.isNaN(n)) return '—';
+  const n =
+    typeof valor === 'string' ? (valor.trim() === '' ? NaN : Number(valor)) : valor;
+  if (!Number.isFinite(n)) return '—';
   return new Intl.NumberFormat(LOCALE, {
     minimumFractionDigits: decimales,
     maximumFractionDigits: decimales,
-  }).format(n);
+  }).format(Math.abs(n) < 0.5 / 10 ** decimales ? 0 : n); // -0,001 sale «0», no «-0»
 }
 
 /** Días que faltan para una fecha. Negativo si ya pasó. */
@@ -106,7 +107,8 @@ export function dineroCompacto(valor: number | string | null | undefined): strin
   const signo = n < 0 ? '−' : '';
   const f = (x: number, dec: number) =>
     x.toLocaleString(LOCALE, { minimumFractionDigits: 0, maximumFractionDigits: dec });
-  if (a >= 1_000_000) return `${signo}$${f(a / 1_000_000, 2)}M`;
+  // 999.500 redondea a «1000k»: desde ahí ya es «$1M».
+  if (a >= 999_500) return `${signo}$${f(a / 1_000_000, 2)}M`;
   if (a >= 10_000) return `${signo}$${f(Math.round(a / 1000), 0)}k`;
   if (a >= 1000) return `${signo}$${f(a / 1000, 1)}k`;
   return `${signo}$${f(Math.round(a), 0)}`;

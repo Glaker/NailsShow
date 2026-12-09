@@ -1,15 +1,10 @@
 import { NAVEGACION, PESTANIAS } from '@/app/navegacion';
-import { AYUDA_PRODUCCION } from '@/app/ayuda/produccion';
-import { AYUDA_COMERCIAL } from '@/app/ayuda/comercial';
-import { AYUDA_COSTOS } from '@/app/ayuda/costos';
-import type { MapaAyuda } from '@/app/ayuda/tipos';
+import { AYUDA_TODA as AYUDA } from '@/app/ayuda/todas';
 import type {
   Catalogo,
   PantallaCatalogo,
   SubrutaCatalogo,
 } from '../../../supabase/functions/_shared/giorgio';
-
-const AYUDA: MapaAyuda = { ...AYUDA_PRODUCCION, ...AYUDA_COMERCIAL, ...AYUDA_COSTOS };
 
 /**
  * Páginas de detalle a las que Giorgio puede llevar con un id. Cada una
@@ -41,10 +36,21 @@ export const SUBRUTAS: SubrutaCatalogo[] = [
   },
   { patron: '/tercerizados/:id', etiqueta: 'Detalle de un tercero', de: '/tercerizados' },
   { patron: '/ventas/:id', etiqueta: 'Detalle de una venta', de: '/ventas' },
+  {
+    patron: '/estabilidad/:id',
+    etiqueta: 'Detalle de un estudio de estabilidad',
+    de: '/estabilidad',
+  },
 ];
 
-/** Rutas con parámetro que Giorgio no ofrece: la vista de impresión. */
-export const SUBRUTAS_EXCLUIDAS = ['/cotizaciones/:id/pdf'];
+/**
+ * Rutas con parámetro que Giorgio no ofrece: la vista de impresión y el recibo
+ * de sueldo (lleva dos parámetros y datos personales).
+ */
+export const SUBRUTAS_EXCLUIDAS = [
+  '/cotizaciones/:id/pdf',
+  '/recibos-sueldo/:empleadoId/:mes',
+];
 
 const pantalla = (
   ruta: string,

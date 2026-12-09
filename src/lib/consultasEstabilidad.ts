@@ -80,7 +80,8 @@ export function useCrearEstudio() {
       if (e2) throw e2;
       return data.id;
     },
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['estabilidad'] }),
+    // También si falla a mitad: el estudio pudo haberse creado sin sus parámetros.
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['estabilidad'] }),
     onError: avisarError,
   });
 }
@@ -89,8 +90,17 @@ export function useEditarEstudio(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (v: T['estudios_estabilidad']['Update']) => {
-      const { error } = await gmp().from('estudios_estabilidad').update(v).eq('id', id);
+      const { data, error } = await gmp()
+        .from('estudios_estabilidad')
+        .update(v)
+        .eq('id', id)
+        .select('id');
       if (error) throw error;
+      // Un UPDATE que RLS filtra (o un estudio cerrado) no falla: afecta cero filas.
+      if (!data.length)
+        throw new Error(
+          'No se pudo guardar: el estudio está cerrado o tu rol no lo edita.',
+        );
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['estabilidad'] }),
     onError: avisarError,
@@ -118,8 +128,16 @@ export function useEditarParametro(estudioId: string) {
       id,
       ...v
     }: T['estabilidad_parametros']['Update'] & { id: string }) => {
-      const { error } = await gmp().from('estabilidad_parametros').update(v).eq('id', id);
+      const { data, error } = await gmp()
+        .from('estabilidad_parametros')
+        .update(v)
+        .eq('id', id)
+        .select('id');
       if (error) throw error;
+      if (!data.length)
+        throw new Error(
+          'No se pudo guardar: el estudio está cerrado o tu rol no lo edita.',
+        );
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['estabilidad', estudioId] }),
     onError: avisarError,

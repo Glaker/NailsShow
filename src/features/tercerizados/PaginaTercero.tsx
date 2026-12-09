@@ -71,7 +71,14 @@ export function PaginaTercero() {
   if (!tercero) {
     return (
       <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
-        <Vacio icono={IconPackage} titulo="No se encontró el cliente tercerizado" />
+        <Vacio
+          icono={IconPackage}
+          titulo={
+            terceros.isError
+              ? 'No pudimos cargar los clientes tercerizados'
+              : 'No se encontró el cliente tercerizado'
+          }
+        />
       </Paper>
     );
   }
@@ -212,6 +219,10 @@ function PestanaPedidos({ tercero }: { tercero: Tercero }) {
 
       {pedidos.isLoading ? (
         <Skeleton h={120} />
+      ) : pedidos.isError ? (
+        <Text size="sm" c="red" role="alert">
+          No pudimos cargar los pedidos. Probá de nuevo en un rato.
+        </Text>
       ) : abiertos.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio icono={IconClipboardList} titulo="No hay pedidos abiertos" />
@@ -300,6 +311,10 @@ function PestanaStock({ tercero }: { tercero: Tercero }) {
 
       {stock.isLoading ? (
         <Skeleton h={160} />
+      ) : stock.isError ? (
+        <Text size="sm" c="red" role="alert">
+          No pudimos cargar el stock. Probá de nuevo en un rato.
+        </Text>
       ) : filas.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio
@@ -319,7 +334,7 @@ function PestanaStock({ tercero }: { tercero: Tercero }) {
                 <Table.Tr>
                   <Table.Th>Insumo</Table.Th>
                   <Table.Th ta="right">Hay</Table.Th>
-                  <Table.Th ta="right">Por aprobar / no usable</Table.Th>
+                  <Table.Th ta="right">Por aprobar / no se puede usar</Table.Th>
                   <Table.Th ta="right">Reservado</Table.Th>
                   <Table.Th ta="right">Disponible</Table.Th>
                 </Table.Tr>

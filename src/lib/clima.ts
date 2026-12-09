@@ -84,7 +84,13 @@ export async function obtenerClimaPlanta(signal?: AbortSignal): Promise<ClimaPla
   const crudaC = exteriorC + OFFSET_INTERIOR_C;
   const sugeridaC = acotarTemperatura(crudaC);
   const horaTexto = datos.current?.time;
-  const medidaEn = horaTexto ? new Date(horaTexto) : new Date();
+  // «2026-12-07T14:00» viene sin zona (hora de Buenos Aires, sin horario de verano):
+  // sin el -03:00 el navegador la leería en SU zona.
+  const medidaEn = horaTexto
+    ? new Date(
+        /[zZ]|[+-]\d{2}:?\d{2}$/.test(horaTexto) ? horaTexto : `${horaTexto}-03:00`,
+      )
+    : new Date();
 
   return {
     exteriorC,

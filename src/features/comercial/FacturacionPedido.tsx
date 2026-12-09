@@ -19,6 +19,7 @@ import {
 import { modals } from '@mantine/modals';
 import { IconAlertTriangle, IconFileInvoice, IconReceipt } from '@tabler/icons-react';
 import { useTieneRol } from '@/features/auth/sesion';
+import { mensajeError } from '@/lib/consultas';
 import { fecha, fechaHora, numero } from '@/lib/formato';
 import {
   useAsignarClientePedido,
@@ -93,7 +94,24 @@ export function ClienteDelPedido({ pedido }: { pedido: PedidoRow }) {
             value: c.id,
             label: `${c.razon_social} · Factura ${claseFactura(c.condicion_iva)}`,
           }))}
-        onChange={(id) => id && asignar.mutate({ pedidoId: pedido.id, clienteId: id })}
+        onChange={(id) => {
+          const elegido = (clientes.data ?? []).find((c) => c.id === id);
+          if (!elegido) return;
+          // Se asigna una sola vez y después no se cambia: se confirma antes.
+          modals.openConfirmModal({
+            title: 'Asignar cliente al pedido',
+            children: (
+              <Text size="sm">
+                Vas a facturar este pedido a <b>{elegido.razon_social}</b> (Factura{' '}
+                {claseFactura(elegido.condicion_iva)}). Una vez asignado no se puede
+                cambiar.
+              </Text>
+            ),
+            labels: { confirm: 'Asignar', cancel: 'Volver' },
+            onConfirm: () =>
+              asignar.mutate({ pedidoId: pedido.id, clienteId: elegido.id }),
+          });
+        }}
         disabled={asignar.isPending}
       />
       <Anchor component={Link} to="/clientes" size="xs">
@@ -423,6 +441,10 @@ export function SeccionFactura({
 
         {facturas.isLoading ? (
           <Skeleton h={60} />
+        ) : facturas.isError ? (
+          <Alert color="red" variant="light" radius="md">
+            No se pudieron leer las facturas: {mensajeError(facturas.error)}
+          </Alert>
         ) : lista.length === 0 ? (
           <Text size="sm" c="dimmed">
             Todavía no se emitió factura para este pedido.
@@ -485,7 +507,7 @@ export function SeccionFactura({
                               CAE {f.cae}
                             </Text>
                             <Text size="xs" c="dimmed">
-                              Vence {fecha(`${f.cae_vencimiento}T12:00:00`)}
+                              Vence {fecha(f.cae_vencimiento)}
                             </Text>
                           </>
                         ) : (
@@ -569,7 +591,7 @@ export function SeccionFactura({
               onClick={() =>
                 anulando &&
                 emitirNc.mutate(
-                  { facturaId: anulando.id, motivo },
+                  { facturaId: anulando.id, motivo: motivo.trim() },
                   {
                     onSuccess: (r) => {
                       setUltimo(r);

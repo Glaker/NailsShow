@@ -2,6 +2,8 @@ import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Box,
+  ActionIcon,
+  Alert,
   Anchor,
   Badge,
   Button,
@@ -19,7 +21,6 @@ import {
   Textarea,
   TextInput,
   Tooltip,
-  UnstyledButton,
 } from '@mantine/core';
 import { useDebouncedState } from '@mantine/hooks';
 import {
@@ -179,6 +180,11 @@ export function PaginaStock() {
       >
         {articulos.isLoading ? (
           <Skeleton h={300} />
+        ) : articulos.isError ? (
+          <Alert color="estadoRechazado" variant="light" radius="md" m="md">
+            No se pudo leer el stock. Recargá la página; si sigue igual, avisá a Dirección
+            Técnica.
+          </Alert>
         ) : filas.length === 0 ? (
           <Vacio
             icono={IconPackages}
@@ -190,7 +196,7 @@ export function PaginaStock() {
             <Table verticalSpacing="sm" highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th w={36} />
+                  <Table.Th w={52} />
                   <Table.Th>Insumo</Table.Th>
                   <Table.Th ta="right">Hay</Table.Th>
                   <Table.Th ta="right">Despachable</Table.Th>
@@ -209,18 +215,22 @@ export function PaginaStock() {
                     <Fragment key={a.articulo_id}>
                       <Table.Tr>
                         <Table.Td>
-                          <UnstyledButton
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            size="lg"
                             onClick={() =>
                               setAbierto(expandido ? null : (a.articulo_id ?? null))
                             }
                             aria-label={expandido ? 'Cerrar desglose' : 'Ver desglose'}
+                            aria-expanded={expandido}
                           >
                             {expandido ? (
-                              <IconChevronDown size={17} />
+                              <IconChevronDown size={18} />
                             ) : (
-                              <IconChevronRight size={17} />
+                              <IconChevronRight size={18} />
                             )}
-                          </UnstyledButton>
+                          </ActionIcon>
                         </Table.Td>
                         <Table.Td>
                           <Group gap={6} wrap="nowrap">
@@ -228,7 +238,7 @@ export function PaginaStock() {
                               {a.insumo_nombre}
                             </Text>
                             {a.es_inflamable ? (
-                              <Tooltip label="Inflamable — depósito exterior (I.20.6)">
+                              <Tooltip label="Inflamable: va al depósito exterior">
                                 <IconFlame
                                   size={15}
                                   color="var(--mantine-color-estadoRechazado-6)"
@@ -260,7 +270,7 @@ export function PaginaStock() {
                             </Text>
                             {retiene ? (
                               <Tooltip
-                                label={`${numero(total - despachable, 3)} ${a.unidad_medida ?? ''} no se pueden despachar: el lote no está aprobado, venció o está bloqueado (RN-51, RN-52).`}
+                                label={`${numero(total - despachable, 3)} ${a.unidad_medida ?? ''} no se pueden despachar: el lote no está aprobado, venció o está bloqueado.`}
                                 multiline
                                 w={280}
                               >
@@ -349,6 +359,8 @@ function AgregarStock({ onCerrar }: { onCerrar: () => void }) {
     (stock.data ?? []).find((s) => s.insumo_id === insumoId)?.saldo_total ?? 0,
   );
   const n = Number(cantidad);
+  // Sin esto 0,1 + 0,2 llegaría a la base como 0,30000000000000004.
+  const queda = Math.round((hay + (n > 0 ? n : 0)) * 1000) / 1000;
   const valido = insumo !== undefined && cantidad !== '' && n > 0;
   return (
     <Modal
@@ -375,14 +387,13 @@ function AgregarStock({ onCerrar }: { onCerrar: () => void }) {
           label={`Cantidad${insumo ? ` (${insumo.unidad_medida})` : ''}`}
           size="md"
           min={0}
+          decimalScale={3}
           decimalSeparator=","
           thousandSeparator="."
           value={cantidad}
           onChange={setCantidad}
           description={
-            insumo
-              ? `Hay ${numero(hay, 3)}; queda en ${numero(hay + (n > 0 ? n : 0), 3)}.`
-              : undefined
+            insumo ? `Hay ${numero(hay, 3)}; queda en ${numero(queda, 3)}.` : undefined
           }
         />
         <Group justify="flex-end">
@@ -397,7 +408,7 @@ function AgregarStock({ onCerrar }: { onCerrar: () => void }) {
               registrar.mutate(
                 {
                   insumoId: insumo!.id,
-                  cantidad: hay + n,
+                  cantidad: queda,
                   observacion: `Ingreso de ${n} ${insumo!.unidad_medida} desde Stock (se suma al saldo)`,
                 },
                 { onSuccess: onCerrar },
@@ -496,7 +507,7 @@ function Desglose({ articuloId }: { articuloId: string }) {
               loading={descartar.isPending}
               onClick={() =>
                 descartar.mutate(
-                  { articuloId, motivo },
+                  { articuloId, motivo: motivo.trim() },
                   {
                     onSuccess: () => {
                       setBajando(false);
@@ -573,7 +584,7 @@ function Desglose({ articuloId }: { articuloId: string }) {
                   <Text size="sm">{fecha(p.plazo_validez)}</Text>
                   {p.vence_en_90_dias ? (
                     <Badge size="xs" color="estadoEnAnalisis" variant="light" radius="sm">
-                      pronto
+                      menos de 90 días
                     </Badge>
                   ) : null}
                 </Group>

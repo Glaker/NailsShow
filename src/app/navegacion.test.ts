@@ -51,16 +51,18 @@ describe('reparto por rol del 2026-10-01', () => {
     itemsVisibles([rol]).map((i) => i.ruta);
 
   it('la encargada de stock ve su tablero, los pedidos a armar, los catálogos y sus tareas', () => {
-    // Catálogos para todos menos operarios (pedido del 2026-10-21); tareas, D-tareas-1.
+    // Catálogos para todos menos operarios (pedido del 2026-10-21); Descargas
+    // es de todos (cada rol ve sus carpetas).
     expect(rutas('ENCARGADA_STOCK')).toEqual([
       '/',
       '/armado',
       '/catalogos',
+      '/descargas',
       '/mis-tareas',
     ]);
   });
   it('Producción ve solo su tablero (sus tareas)', () => {
-    expect(rutas('PRODUCCION')).toEqual(['/']);
+    expect(rutas('PRODUCCION')).toEqual(['/', '/descargas']);
   });
   it('Informes y estadísticas: Naza, DT, Gerencia y Gabriel (Finanzas)', () => {
     for (const r of [

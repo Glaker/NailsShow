@@ -39,6 +39,7 @@ import {
   useClimaPlanta,
 } from '@/lib/clima';
 import { BadgeEstadoFormula } from './estadoFormula';
+import { decimalesGramos, decimalesMl } from './cantidadProduccion';
 import { MasInformacion } from './PanelProcedimiento';
 import {
   calcularLote,
@@ -126,10 +127,6 @@ function formulaParaCalculo(
 }
 
 /**
- * Calculadora de lote: vista previa de `calculoLote.ts`, la misma aritmética
- * que `gmp.calcular_lote()` en la base.
- */
-/**
  * Avisos que no cambian lo que se pesa o se mide: la pantalla es para
  * Producción, que necesita la cantidad de cada cosa y nada más (codirector
  * técnico, 2026-09-25). `calcularLote` los sigue devolviendo para quien los
@@ -145,14 +142,24 @@ function cantidadLegible(r: {
 }) {
   if (r.seMideAVolumen && r.volumenL !== null) {
     return r.volumenL < 1
-      ? { verbo: 'Medir', valor: `${numero(r.volumenL * 1000, 0)} mL` }
+      ? {
+          verbo: 'Medir',
+          valor: `${numero(r.volumenL * 1000, decimalesMl(r.volumenL * 1000))} mL`,
+        }
       : { verbo: 'Medir', valor: `${numero(r.volumenL, 3)} L` };
   }
   return r.masaKg < 1
-    ? { verbo: 'Pesar', valor: `${numero(r.masaKg * 1000, 1)} g` }
+    ? {
+        verbo: 'Pesar',
+        valor: `${numero(r.masaKg * 1000, decimalesGramos(r.masaKg * 1000))} g`,
+      }
     : { verbo: 'Pesar', valor: `${numero(r.masaKg, 3)} kg` };
 }
 
+/**
+ * Calculadora de lote: vista previa de `calculoLote.ts`, la misma aritmética
+ * que `gmp.calcular_lote()` en la base.
+ */
 export function PaginaCalculadoraLote() {
   const formulas = useFormulasFabricacion();
   const [formulaId, setFormulaId] = useState<string | null>(null);
@@ -421,7 +428,11 @@ export function PaginaCalculadoraLote() {
         </Stack>
       </Paper>
 
-      {!formulaId ? (
+      {formulas.isError ? (
+        <Alert color="estadoRechazado" variant="light" radius="md">
+          No se pudieron cargar las fórmulas. Recargá la página.
+        </Alert>
+      ) : !formulaId ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio
             icono={IconFlask}
@@ -438,12 +449,24 @@ export function PaginaCalculadoraLote() {
         </Alert>
       ) : formulaCompleta.isLoading ? (
         <Skeleton h={240} />
+      ) : formulaCompleta.isError ? (
+        <Alert color="estadoRechazado" variant="light" radius="md">
+          No se pudo cargar la fórmula. Elegila de nuevo o recargá la página.
+        </Alert>
       ) : !objetivo ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio
             icono={IconCalculator}
             titulo="Indicá el objetivo del lote"
             descripcion="Cargá el volumen o la masa que se quiere producir."
+          />
+        </Paper>
+      ) : typeof tempC !== 'number' ? (
+        <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
+          <Vacio
+            icono={IconTemperature}
+            titulo="Indicá la temperatura de trabajo"
+            descripcion="Las densidades cambian con la temperatura: sin ella no se puede calcular."
           />
         </Paper>
       ) : tempFueraDeRango ? (
