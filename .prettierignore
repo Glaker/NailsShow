@@ -7,3 +7,5 @@ package-lock.json
 supabase/functions/giorgio/catalogo.json
 supabase/functions/_shared/vendor
 .claude/
+# Componentes de React Bits copiados tal cual (como en eslint.config.js).
+src/vendor

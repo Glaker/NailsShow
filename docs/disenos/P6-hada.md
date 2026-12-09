@@ -9,6 +9,7 @@ Diseño de Fable 5.2 del 2026-11-13. Es la referencia para implementar P6.
 ### 1.1 Contrato de la Edge Function `hada`
 
 **Orden de los pasos:**
+
 1. Solo acepta POST.
 2. `Origin` en la lista `HADA_ORIGENES`. No se copia el `*` de Giorgio.
 3. Exige `Authorization`.
@@ -24,6 +25,7 @@ Diseño de Fable 5.2 del 2026-11-13. Es la referencia para implementar P6.
 El JWT lo verifican el gateway (`verify_jwt` por defecto; no apagarlo) y PostgREST en el primer RPC, así que no hace falta `auth.getUser()`.
 
 **Herramientas** (`strict: true`, todo requerido, sin propiedades extra):
+
 - `proponer_pedido({items: [{sku_id, opcion, cantidad}], aclaraciones: [{motivo, sku_ids[], termino}]})`
   - `opcion` es `UNIDADES` o una de las 8 de P3.
   - `cantidad` son unidades con `UNIDADES`, y cajas con el resto. `UNA_DE_CADA` va en cajas, en múltiplos de 3.
@@ -32,6 +34,7 @@ El JWT lo verifican el gateway (`verify_jwt` por defecto; no apagarlo) y PostgRE
 - `indicar_ubicacion({destino})`, con `destino` ∈ `ARMAR_PEDIDO, MIS_PEDIDOS, RESUMEN, CAJAS_AROMAS, TUTORIAL`.
 
 **Llamada al modelo:**
+
 - `tool_choice {type: 'any', disable_parallel_tool_use: true}` y `max_tokens` 700.
 - Sin bucle: el resultado no vuelve al modelo.
 - Reusa `parametrosModelo` y `limpiarClaveApi` de `_shared/giorgio.ts`.
@@ -41,11 +44,13 @@ El JWT lo verifican el gateway (`verify_jwt` por defecto; no apagarlo) y PostgRE
 - El historial y el mensaje van fuera de la caché, envueltos con `comoDatos`.
 
 **El modelo no tiene un canal de texto libre hacia el cliente.**
+
 - Los bloques `text` se descartan.
 - Las aclaraciones son códigos, y el servidor arma el texto con plantillas y los nombres del catálogo.
 - `termino` (hasta 40 caracteres, solo letras y números) se muestra solo si es una subcadena normalizada del mensaje del cliente.
 
 **Respuesta:** un único JSON.
+
 - `{tipo: 'borrador'|'pregunta'|'ubicacion'|'aviso', textos[], borrador?: {renglones: [{producto_id, cantidad}], cajas: [{caja_id, opcion, cajas}]}, rechazados?: [{motivo, texto}], destino?}`.
 - Estados posibles: 200, 400, 401, 403, 405, 413, 429 y 503, siempre con un texto fijo.
 
@@ -60,6 +65,7 @@ El JWT lo verifican el gateway (`verify_jwt` por defecto; no apagarlo) y PostgRE
 ### 1.3 Validación de cada ítem
 
 **Reglas:**
+
 - El `sku_id` tiene que estar en el mapa.
 - `UNIDADES` va solo con un producto, y las demás opciones solo con una caja.
 - La cantidad es un entero entre 1 y `max_unidades` (500) o `max_cajas` (50), según el caso.
@@ -69,10 +75,12 @@ El JWT lo verifican el gateway (`verify_jwt` por defecto; no apagarlo) y PostgRE
 - Hasta `max_lineas` (25).
 
 **Rechazos:**
+
 - Llevan texto fijo, sin repetir el `sku_id` inventado y sin mencionar stock.
 - Con 2 turnos de Hada en el historial y ningún ítem válido, se responde `NO_ENTENDI`. No hay tercera pregunta.
 
 **Idempotencia: requiere una migración mínima.** El frente solo no cubre el reintento después de una respuesta perdida.
+
 - Columna `comercial.pedidos.clave_cliente uuid`, con índice único parcial `(cliente_id, clave_cliente)`.
 - Función nueva `comercial.cliente_enviar_pedido_unico(p_clave uuid, p_renglones, p_observaciones, p_cajas) returns uuid`, SECURITY DEFINER:
   1. llama a `cliente_exigir()`;
@@ -85,22 +93,25 @@ El JWT lo verifican el gateway (`verify_jwt` por defecto; no apagarlo) y PostgRE
 ### 1.4 Límites
 
 **Tablas** (en `comercial`, con ENABLE y FORCE RLS y auditoría):
+
 - `hada_config`, una sola fila. La lee y la cambia ADMINISTRADOR_SISTEMA. Valores iniciales:
 
-  | Campo | Valor |
-  |---|---|
-  | `activo` | — |
-  | `limite_minuto` | 5 |
-  | `limite_dia` | 40 |
-  | `limite_dia_demo` | 0 |
-  | `tope_diario_usd` | 1 |
-  | `tope_mensual_usd` | 10 |
-  | `reserva_usd` | 0.002 |
+  | Campo              | Valor |
+  | ------------------ | ----- |
+  | `activo`           | —     |
+  | `limite_minuto`    | 5     |
+  | `limite_dia`       | 40    |
+  | `limite_dia_demo`  | 0     |
+  | `tope_diario_usd`  | 1     |
+  | `tope_mensual_usd` | 10    |
+  | `reserva_usd`      | 0.002 |
 
   Además guarda los tres máximos de §1.3, los `precios` y `clave_sha256`.
+
 - `hada_interacciones` es a la vez contador y registro, con índice `(usuario_id, creado_en)`. La leen ADMINISTRADOR_SISTEMA y GERENCIA, y `authenticated` no tiene INSERT ni UPDATE.
 
 **`comercial.hada_reservar(p_clave) returns jsonb`**
+
 1. Exige `usuario_actual()`, `cliente_ve_lista()` y el hash de la clave.
 2. Toma `pg_advisory_xact_lock('comercial.hada')`.
 3. Cuenta los últimos 60 segundos y el día (hora de Argentina) del usuario, más el gasto del día y del mes.
@@ -125,15 +136,15 @@ El JWT lo verifican el gateway (`verify_jwt` por defecto; no apagarlo) y PostgRE
 
 Viven en `MENSAJES`, en `_shared/hada.ts`.
 
-| Código | Texto |
-|---|---|
-| STOCK | «Eso no lo veo desde acá. Armá el pedido con lo que necesitás y Ventas te lo confirma.» |
-| FUERA_DE_TEMA | «Solo te ayudo a armar tu pedido y a encontrar cosas en la app. Contame qué querés pedir.» |
-| PIDE_INSTRUCCIONES | «Eso no te lo puedo contar. Decime qué querés pedir y te lo armo.» |
-| PIDE_ACCION | «Yo armo el borrador; el pedido lo enviás vos.» |
-| ERROR | «Ahora no puedo ayudarte. Probá en un rato o armá el pedido desde la lista.» |
-| TOPE y APAGADO | «Hoy no estoy disponible. Armá el pedido desde la lista como siempre.» (comparten texto) |
-| BORRADOR | «Revisá tu pedido antes de confirmar» |
+| Código             | Texto                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| STOCK              | «Eso no lo veo desde acá. Armá el pedido con lo que necesitás y Ventas te lo confirma.»    |
+| FUERA_DE_TEMA      | «Solo te ayudo a armar tu pedido y a encontrar cosas en la app. Contame qué querés pedir.» |
+| PIDE_INSTRUCCIONES | «Eso no te lo puedo contar. Decime qué querés pedir y te lo armo.»                         |
+| PIDE_ACCION        | «Yo armo el borrador; el pedido lo enviás vos.»                                            |
+| ERROR              | «Ahora no puedo ayudarte. Probá en un rato o armá el pedido desde la lista.»               |
+| TOPE y APAGADO     | «Hoy no estoy disponible. Armá el pedido desde la lista como siempre.» (comparten texto)   |
+| BORRADOR           | «Revisá tu pedido antes de confirmar»                                                      |
 
 Además: LIMITE_MINUTO, LIMITE_DIA, LARGO y NO_ENTENDI.
 
@@ -211,6 +222,7 @@ En cada una, el diseño ya aplica la opción conservadora.
 ## Archivos
 
 **Base:**
+
 - `supabase/functions/giorgio/index.ts`
 - `supabase/functions/_shared/giorgio.ts`
 - `supabase/migrations/20261019120000_core_giorgio_tope_mensual.sql`
@@ -219,6 +231,7 @@ En cada una, el diseño ya aplica la opción conservadora.
 - `src/lib/consultasCliente.ts`
 
 **Nuevos:**
+
 - `supabase/functions/hada/{index.ts, deno.json}`, con zod fijado a la versión de `package.json`
 - `supabase/functions/_shared/hada.ts` y `hada.test.ts`
 - dos migraciones: `comercial_hada` y `comercial_pedido_clave_cliente`

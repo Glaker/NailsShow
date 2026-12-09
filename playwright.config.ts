@@ -16,7 +16,8 @@ export default defineConfig({
   webServer: {
     // Empaquetado, no el servidor de desarrollo: con varios navegadores a la vez
     // los miles de módulos sueltos de Vite no llegan a cargar.
-    command: 'npx vite build --outDir dist-e2e && npx vite preview --outDir dist-e2e --port 5174 --strictPort',
+    command:
+      'npx vite build --outDir dist-e2e && npx vite preview --outDir dist-e2e --port 5174 --strictPort',
     timeout: 300_000,
     url: 'http://localhost:5174',
     reuseExistingServer: false,

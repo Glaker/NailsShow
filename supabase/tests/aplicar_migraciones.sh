@@ -18,9 +18,24 @@ set -euo pipefail
 URL="${1:?Uso: aplicar_migraciones.sh <url de psql>}"
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 p() { psql "$URL" -q -X -v ON_ERROR_STOP=1 "$@"; }
+# Las cargas de datos de la base real que se saltean: la misma lista que
+# SOLO_PRODUCCION en supabase/tests/pglite/reconstruir.mjs (una sola fuente).
+SOLO_PRODUCCION="$(sed -n '/SOLO_PRODUCCION = new Set/,/^\]);/p' "$RAIZ/supabase/tests/pglite/reconstruir.mjs" \
+  | grep -o "[0-9]\{14\}_[^']*\.sql")"
 
 for f in "$RAIZ"/supabase/migrations/*.sql; do
   b="$(basename "$f")"
+  if grep -qxF "$b" <<<"$SOLO_PRODUCCION"; then
+    printf '  %-64s omitida (solo producción)\n' "$b"
+    continue
+  fi
+  # Mezcla esquema con el arreglo de OP-2026-0008, que en una base vacía no existe: solo el esquema.
+  if [[ "$b" == 20261113130000_* ]]; then
+    printf '  %-64s ' "$b"
+    sed '/-- Órdenes con 135SAN/,$d' "$f" | p -1 >/dev/null
+    echo ok
+    continue
+  fi
   case "$b" in
     20260910140000_*)
       p -c "insert into core.usuarios (id, nombre_completo, email, rol, sector, es_dt_titular)
@@ -40,15 +55,12 @@ for f in "$RAIZ"/supabase/migrations/*.sql; do
       p -c "insert into core.usuarios (nombre_completo, email, rol, sector)
             values ('Administración','nailshowargentina@hotmail.com','ADMINISTRACION','ADMINISTRACION')
             on conflict (email) do nothing;" ;;
-    # Corrige la recepción 00003/2026 real: en una base vacía no hay qué corregir.
-    20261020130000_*)
-      printf '  %-64s omitida (solo producción)\n' "$b"
-      continue ;;
-    # La carga de Romero cita productos que en la base real se dieron de alta
-    # desde la pantalla, sin migración.
+    # La carga de Romero (y la de cajas, 20261102130000) cita productos que en
+    # la base real se dieron de alta desde la pantalla, sin migración.
     20261030120100_*)
       p -c "insert into gmp.productos (codigo_interno, nombre, vida_util_meses)
-            values ('NS-399','Sanitizante PAZ 1L',36), ('NST - 512','NAIL TIPS NATURAL CURVA C X100',36),
+            values ('NS-399','Sanitizante PAZ 1L',36), ('NS-397','Sanitizante AMOR 1L',36), ('NS-398','Sanitizante AIRE 1L',36),
+                   ('NST - 512','NAIL TIPS NATURAL CURVA C X100',36),
                    ('195','REMOVEDOR DE LITRO',36), ('79','VIA LACTEA 45GR',36)
             on conflict (codigo_interno) do nothing;" ;;
   esac

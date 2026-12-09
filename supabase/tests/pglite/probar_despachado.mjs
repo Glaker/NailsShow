@@ -109,20 +109,29 @@ await prueba('todo reservado, se aprueba; aprobado se sigue editando', async () 
   await q(`select comercial.cambiar_reserva_pedido($1,$2,$3,1)`, [v, p102, BER]);
   if ((await reservado(v, p102)) !== 1) throw new Error(String(await reservado(v, p102)));
 });
-await prueba('Despachado: no mueve stock (lo baja la factura) y el pedido queda entregado', async () => {
-  await q(`select comercial.despachar_pedido_reservado($1, 'lo retiró')`, [v]);
-  if ((await saldo(p101)) !== 10) throw new Error('101 ' + (await saldo(p101)));
-  if ((await saldo(p102)) !== 3) throw new Error('102 ' + (await saldo(p102)));
-  const p = await uno(`select estado, entregado_en from comercial.pedidos where id=$1`, [v]);
-  if (p.estado !== 'CUMPLIDO' || !p.entregado_en) throw new Error(JSON.stringify(p));
-  const r = await uno(
-    `select count(*) n from comercial.reservas_pt where pedido_id=$1 and not liberada`,
-    [v],
-  );
-  if (N(r.n) !== 0) throw new Error('quedan reservas vigentes');
-  const d = await uno(`select count(*) n from comercial.despachos_pt where pedido_id=$1`, [v]);
-  if (N(d.n) !== 1) throw new Error('despachos ' + d.n);
-});
+await prueba(
+  'Despachado: no mueve stock (lo baja la factura) y el pedido queda entregado',
+  async () => {
+    await q(`select comercial.despachar_pedido_reservado($1, 'lo retiró')`, [v]);
+    if ((await saldo(p101)) !== 10) throw new Error('101 ' + (await saldo(p101)));
+    if ((await saldo(p102)) !== 3) throw new Error('102 ' + (await saldo(p102)));
+    const p = await uno(
+      `select estado, entregado_en from comercial.pedidos where id=$1`,
+      [v],
+    );
+    if (p.estado !== 'CUMPLIDO' || !p.entregado_en) throw new Error(JSON.stringify(p));
+    const r = await uno(
+      `select count(*) n from comercial.reservas_pt where pedido_id=$1 and not liberada`,
+      [v],
+    );
+    if (N(r.n) !== 0) throw new Error('quedan reservas vigentes');
+    const d = await uno(
+      `select count(*) n from comercial.despachos_pt where pedido_id=$1`,
+      [v],
+    );
+    if (N(d.n) !== 1) throw new Error('despachos ' + d.n);
+  },
+);
 await rechaza(
   'entregado no se despacha de nuevo',
   `select comercial.despachar_pedido_reservado('${v}')`,
@@ -138,7 +147,10 @@ const w = (
     [BER],
   )
 ).id;
-await q(`insert into comercial.pedido_renglones (pedido_id, producto_id, cantidad) values ($1,$2,2)`, [w, p101]);
+await q(
+  `insert into comercial.pedido_renglones (pedido_id, producto_id, cantidad) values ($1,$2,2)`,
+  [w, p101],
+);
 await q(
   `insert into comercial.reservas_pt (producto_id, deposito_id, pedido_id, cantidad) values ($1,$2,$3,2)`,
   [p101, BER, w],

@@ -58,7 +58,11 @@ const factura = (numero, renglones) =>
     fecha: '2026-11-18',
     cliente: 'XUEFEN LIN',
     total: 1000,
-    renglones: renglones.map(([codigo, cantidad]) => ({ codigo, cantidad, descripcion: codigo })),
+    renglones: renglones.map(([codigo, cantidad]) => ({
+      codigo,
+      cantidad,
+      descripcion: codigo,
+    })),
   });
 
 await como('mati@x');
@@ -88,40 +92,50 @@ await prueba('al aprobar el stock real no baja: solo se reserva', async () => {
 
 await como('johana@x');
 let resultado;
-await prueba('Johana carga la factura X: baja lo facturado, aunque quede negativo', async () => {
-  // 101: 4 de 5; 102: 3 (el sistema tiene 2); 105 no estaba en el pedido; ZZZ no existe.
-  resultado = (
-    await uno(`select comercial.cargar_factura_x($1, $2::jsonb) j`, [
-      v,
-      factura('X-1', [
-        ['101', 4],
-        ['102', 3],
-        ['105', 2],
-        ['ZZZ', 1],
-      ]),
-    ])
-  ).j;
-  if ((await saldo(p101)) !== 6) throw new Error('101 ' + (await saldo(p101)));
-  if ((await saldo(p102)) !== -1) throw new Error('102 ' + (await saldo(p102)));
-  if ((await saldo(p105)) !== -2) throw new Error('105 ' + (await saldo(p105)));
-  const neg = resultado.negativos.map((x) => x.codigo).join(',');
-  if (neg !== '102,105') throw new Error('negativos ' + neg);
-  if (resultado.sin_catalogo !== 'ZZZ') throw new Error('sin catálogo ' + resultado.sin_catalogo);
-});
-await prueba('lo reservado que no salió se libera y el pedido queda entregado', async () => {
-  const r = await uno(
-    `select count(*) n from comercial.reservas_pt where pedido_id=$1 and not liberada`,
-    [v],
-  );
-  if (N(r.n) !== 0) throw new Error('quedan reservas');
-  const p = await uno(`select estado, entregado_en from comercial.pedidos where id=$1`, [v]);
-  if (p.estado !== 'CUMPLIDO' || !p.entregado_en) throw new Error(JSON.stringify(p));
-  const o = await uno(
-    `select count(*) n from comercial.reservas_pt where pedido_id=$1 and not liberada`,
-    [otro],
-  );
-  if (N(o.n) !== 1) throw new Error('se tocó la reserva de otro');
-});
+await prueba(
+  'Johana carga la factura X: baja lo facturado, aunque quede negativo',
+  async () => {
+    // 101: 4 de 5; 102: 3 (el sistema tiene 2); 105 no estaba en el pedido; ZZZ no existe.
+    resultado = (
+      await uno(`select comercial.cargar_factura_x($1, $2::jsonb) j`, [
+        v,
+        factura('X-1', [
+          ['101', 4],
+          ['102', 3],
+          ['105', 2],
+          ['ZZZ', 1],
+        ]),
+      ])
+    ).j;
+    if ((await saldo(p101)) !== 6) throw new Error('101 ' + (await saldo(p101)));
+    if ((await saldo(p102)) !== -1) throw new Error('102 ' + (await saldo(p102)));
+    if ((await saldo(p105)) !== -2) throw new Error('105 ' + (await saldo(p105)));
+    const neg = resultado.negativos.map((x) => x.codigo).join(',');
+    if (neg !== '102,105') throw new Error('negativos ' + neg);
+    if (resultado.sin_catalogo !== 'ZZZ')
+      throw new Error('sin catálogo ' + resultado.sin_catalogo);
+  },
+);
+await prueba(
+  'lo reservado que no salió se libera y el pedido queda entregado',
+  async () => {
+    const r = await uno(
+      `select count(*) n from comercial.reservas_pt where pedido_id=$1 and not liberada`,
+      [v],
+    );
+    if (N(r.n) !== 0) throw new Error('quedan reservas');
+    const p = await uno(
+      `select estado, entregado_en from comercial.pedidos where id=$1`,
+      [v],
+    );
+    if (p.estado !== 'CUMPLIDO' || !p.entregado_en) throw new Error(JSON.stringify(p));
+    const o = await uno(
+      `select count(*) n from comercial.reservas_pt where pedido_id=$1 and not liberada`,
+      [otro],
+    );
+    if (N(o.n) !== 1) throw new Error('se tocó la reserva de otro');
+  },
+);
 await rechaza(
   'la misma factura no se carga dos veces',
   `select comercial.cargar_factura_x('${v}', '${factura('X-1', [['101', 1]])}'::jsonb)`,
@@ -146,13 +160,19 @@ await prueba('Johana carga el conteo de los SKU en negativo', async () => {
     `select motivo from comercial.movimientos_pt where producto_id=$1 and documento_tipo='CONTEO_PT'`,
     [p105],
   );
-  if (!/Conteo de BER .*\(Despacho, tras una factura X\): 5; el sistema tenía -2/.test(m.motivo))
+  if (
+    !/Conteo de BER .*\(Despacho, tras una factura X\): 5; el sistema tenía -2/.test(
+      m.motivo,
+    )
+  )
     throw new Error(m.motivo);
 });
 
 // Nadie usa una factura vieja para saltarse los controles de stock.
 const fx1 = (await uno(`select id from comercial.facturas_x where numero='X-1'`)).id;
-const dx1 = (await uno(`select id from comercial.despachos_pt where factura_x_id=$1`, [fx1])).id;
+const dx1 = (
+  await uno(`select id from comercial.despachos_pt where factura_x_id=$1`, [fx1])
+).id;
 await como('mati@x');
 await rechaza(
   'Ventas no crea un despacho de factura X a mano',
@@ -180,7 +200,10 @@ await prueba('Johana marca Despachado: el stock no se mueve', async () => {
   if ((await saldo(p101)) !== 6) throw new Error('101 ' + (await saldo(p101)));
 });
 await prueba('la factura dice 2: bajan 2', async () => {
-  await q(`select comercial.cargar_factura_x($1, $2::jsonb)`, [w, factura('X-2', [['101', 2]])]);
+  await q(`select comercial.cargar_factura_x($1, $2::jsonb)`, [
+    w,
+    factura('X-2', [['101', 2]]),
+  ]);
   if ((await saldo(p101)) !== 4) throw new Error('101 ' + (await saldo(p101)));
 });
 
@@ -193,28 +216,38 @@ const venta = (tipo, numero, canal, renglones) =>
     emisor_cuit: '27-30958059-7',
     fecha: '2026-11-14',
     cliente: 'MERCEDES PAINEQUEO',
-    renglones: renglones.map(([codigo, cantidad]) => ({ codigo, cantidad, descripcion: codigo })),
+    renglones: renglones.map(([codigo, cantidad]) => ({
+      codigo,
+      cantidad,
+      descripcion: codigo,
+    })),
   });
-await prueba('factura J de Educadores: baja el stock de Berna y el envío no mueve nada', async () => {
-  const antes = await saldo(p101);
-  const r = (
-    await uno(`select comercial.cargar_factura_venta($1::jsonb) j`, [
-      venta('J', '0002-00004184', 'EDUCADORES', [
-        ['101', 3],
-        ['500', 1],
-      ]),
-    ])
-  ).j;
-  if ((await saldo(p101)) !== antes - 3) throw new Error('101 ' + (await saldo(p101)));
-  if (r.sin_catalogo !== '500') throw new Error('sin catálogo ' + r.sin_catalogo);
-});
-await prueba('la misma numeración con otra letra es otra factura (minorista X)', async () => {
-  const antes = await saldo(p101);
-  await q(`select comercial.cargar_factura_venta($1::jsonb)`, [
-    venta('X', '0002-00004184', 'MINORISTA', [['101', 1]]),
-  ]);
-  if ((await saldo(p101)) !== antes - 1) throw new Error('101 ' + (await saldo(p101)));
-});
+await prueba(
+  'factura J de Educadores: baja el stock de Berna y el envío no mueve nada',
+  async () => {
+    const antes = await saldo(p101);
+    const r = (
+      await uno(`select comercial.cargar_factura_venta($1::jsonb) j`, [
+        venta('J', '0002-00004184', 'EDUCADORES', [
+          ['101', 3],
+          ['500', 1],
+        ]),
+      ])
+    ).j;
+    if ((await saldo(p101)) !== antes - 3) throw new Error('101 ' + (await saldo(p101)));
+    if (r.sin_catalogo !== '500') throw new Error('sin catálogo ' + r.sin_catalogo);
+  },
+);
+await prueba(
+  'la misma numeración con otra letra es otra factura (minorista X)',
+  async () => {
+    const antes = await saldo(p101);
+    await q(`select comercial.cargar_factura_venta($1::jsonb)`, [
+      venta('X', '0002-00004184', 'MINORISTA', [['101', 1]]),
+    ]);
+    if ((await saldo(p101)) !== antes - 1) throw new Error('101 ' + (await saldo(p101)));
+  },
+);
 await rechaza(
   'la misma factura J no se carga dos veces',
   `select comercial.cargar_factura_venta('${venta('J', '0002-00004184', 'EDUCADORES', [['101', 1]])}'::jsonb)`,

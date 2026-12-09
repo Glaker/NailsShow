@@ -133,7 +133,6 @@ await q(
 );
 await db.exec('set session_replication_role = origin');
 
-
 const estado = () =>
   uno(
     `select estado, terminada_en, unidades_obtenidas, cantidad_obtenida from gmp.ordenes_produccion where id=$1`,
@@ -194,12 +193,15 @@ await rechaza(
 );
 
 await como('naza@x');
-await prueba('día 2 ya liberada: entra al stock y descuenta envase y etiqueta', async () => {
-  await q(tanda([{ producto_id: rem, unidades: 300 }]));
-  if ((await enPtf(rem)) !== 500) throw new Error('stock ' + (await enPtf(rem)));
-  if ((await saldo(env200)) !== 500 || (await saldo(etq)) !== 1500)
-    throw new Error('envase/etiqueta');
-});
+await prueba(
+  'día 2 ya liberada: entra al stock y descuenta envase y etiqueta',
+  async () => {
+    await q(tanda([{ producto_id: rem, unidades: 300 }]));
+    if ((await enPtf(rem)) !== 500) throw new Error('stock ' + (await enPtf(rem)));
+    if ((await saldo(env200)) !== 500 || (await saldo(etq)) !== 1500)
+      throw new Error('envase/etiqueta');
+  },
+);
 await rechaza(
   'la orden liberada no se edita por fuera del cierre',
   `update gmp.ordenes_produccion set cantidad_obtenida = 1 where id = '${o}'`,

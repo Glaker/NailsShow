@@ -5,20 +5,21 @@ Plan: `docs/PROMPT_PEDIDOS_HADA.md`. Una rama por paquete desde `main`, sin merg
 
 ## Estado
 
-| Paquete | Rama | Estado |
-|---|---|---|
-| P0 Relevamiento | `pedidos-p0` | Hecho (2026-11-12) |
-| P1 Botones | `ux/p1-botones-pedidos` | Encargos escritos, esperando confirmación de Agus |
-| P2 Búsqueda «crema» | — | Pendiente |
-| P3 Opciones por caja | — | Pendiente |
-| P4 FuseButton | — | Pendiente |
-| P5 FlipCard y GradualBlur | — | Pendiente |
-| P6 Hada | — | Pendiente |
-| P7 Cierre | — | Pendiente |
+| Paquete                   | Rama                    | Estado                                            |
+| ------------------------- | ----------------------- | ------------------------------------------------- |
+| P0 Relevamiento           | `pedidos-p0`            | Hecho (2026-11-12)                                |
+| P1 Botones                | `ux/p1-botones-pedidos` | Encargos escritos, esperando confirmación de Agus |
+| P2 Búsqueda «crema»       | —                       | Pendiente                                         |
+| P3 Opciones por caja      | —                       | Pendiente                                         |
+| P4 FuseButton             | —                       | Pendiente                                         |
+| P5 FlipCard y GradualBlur | —                       | Pendiente                                         |
+| P6 Hada                   | —                       | Pendiente                                         |
+| P7 Cierre                 | —                       | Pendiente                                         |
 
 ## Hallazgos (P0)
 
 **Entorno**
+
 - React 18.3.1: `inert` va como `inert={cond ? '' : undefined}` (P4, P5).
 - Íconos: `@tabler/icons-react` (el de toda la app) y también `@hugeicons/react` + `@hugeicons/core-free-icons` instalados.
 - `motion` 14.6.0 instalado. Vitest 5, Testing Library y jsdom instalados (`npm test`). CLAUDE.md §2 dice lo contrario: está desactualizado.
@@ -28,6 +29,7 @@ Plan: `docs/PROMPT_PEDIDOS_HADA.md`. Una rama por paquete desde `main`, sin merg
 - `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` está definida y pisa el modelo de todos los subagentes.
 
 **Pedido de venta**
+
 - `comercial.pedidos` y `comercial.pedido_renglones` (20260917120000).
 - Desde #106 (2026-11-12) el pedido es **por unidad**: `cantidad` en unidades, `unidades_pack` = 1 y el pack queda como `minimo` en la lista.
 - Las cajas existen solo como descuento:
@@ -41,24 +43,27 @@ Plan: `docs/PROMPT_PEDIDOS_HADA.md`. Una rama por paquete desde `main`, sin merg
 - Para el cliente, el pedido es editable solo en BORRADOR (antes de que Ventas pida fecha o apruebe).
 
 **Aromas (gmp.productos.familia / variante, 20261105170000)**
+
 - Hay un SKU por aroma y presentación. Códigos por familia (AMOR / AIRE / PAZ):
 
-  | Familia | AMOR | AIRE | PAZ |
-  |---|---|---|---|
-  | Humectante | 370, 373 | 371, 374 | 372, 375 |
-  | Exfoliante | 364, 367 | 365, 368 | 366, 369 |
-  | Aceite de cutícula | 378, 381 | 379, 382 | 380, 383 |
-  | Sanitizante | 391, 392, NS-397 | 393, 394, NS-398 | 395, 396, NS-399 |
+  | Familia            | AMOR             | AIRE             | PAZ              |
+  | ------------------ | ---------------- | ---------------- | ---------------- |
+  | Humectante         | 370, 373         | 371, 374         | 372, 375         |
+  | Exfoliante         | 364, 367         | 365, 368         | 366, 369         |
+  | Aceite de cutícula | 378, 381         | 379, 382         | 380, 383         |
+  | Sanitizante        | 391, 392, NS-397 | 393, 394, NS-398 | 395, 396, NS-399 |
 
 - No existe ninguna asignación de variedades en pedidos.
 - «Mati» es Matías Alonso, con rol **VENTAS** (20261001150000).
 
 **Búsqueda del portal**
+
 - `src/features/cliente/ArmarPedido.tsx:109-119` filtra en memoria por `producto`, `codigo` y `rubro`. Usa `toLowerCase`, pero no saca tildes.
 - El nombre viene de `gmp.productos.nombre` vía `comercial.v_lista_mayorista` (el nombre de producción, no uno comercial).
 - No hay `unaccent` ni `pg_trgm`.
 
 **Textos y componentes (todos del portal de clientes)**
+
 - «Mantené apretado para borrar todo / descartar los cambios»: `ArmarPedido.tsx:588-603` (`HoldButton`).
 - «Deslizá para enviar / guardar»: `ArmarPedido.tsx:558-562` (`SlideCommit`).
 - «Repetir» y «Cancelar»: `MisPedidos.tsx:201-227`.
@@ -66,6 +71,7 @@ Plan: `docs/PROMPT_PEDIDOS_HADA.md`. Una rama por paquete desde `main`, sin merg
 - Bases: `src/vendor/reactbits/HoldButton.{jsx,css}` y `SlideCommit.{jsx,css}`.
 
 **Sesión, Giorgio y Edge Functions**
+
 - Los clientes **inician sesión**: rol CLIENTE, JWT sin rol interno con `es_cliente`, y `es_demo` para la cuenta de prueba.
 - `App.tsx:36` monta `AppCliente` fuera del `Layout`.
 - Giorgio vive en `src/app/giorgio/` y en `supabase/functions/giorgio`. Solo aparece en el `Layout` interno (`layout.tsx:538`), así que el cliente nunca lo ve y Hada no se superpone con él.
@@ -85,13 +91,13 @@ Plan: `docs/PROMPT_PEDIDOS_HADA.md`. Una rama por paquete desde `main`, sin merg
 8. **Mensajes de novedades (3 bis):** la especificación está en `docs/PLAN_SIMPLIFICACION_WANDEL.md`, que no existe. En P7 se arma un registro mínimo en `src/novedades/registro.ts`.
 9. **Material de Hada:** no hay video ni fotos (`assets-originales/hada/` no existe), así que P6 arranca con un avatar en SVG/CSS y el video se suma cuando llegue. `ffmpeg` no está; se usaría `ffmpeg-static` como dependencia de desarrollo.
 10. **Hada necesita `ANTHROPIC_API_KEY`** en los secretos de Supabase (ya existe para Giorgio) y un tope de gasto en la consola de Anthropic. Lo revisa Agus.
-12. **P3 y las migraciones de #111 (2026-11-12):** la cadena sale de `8abb957` (#110), sin #111 ni #112.
+11. **P3 y las migraciones de #111 (2026-11-12):** la cadena sale de `8abb957` (#110), sin #111 ni #112.
     - Decisión conservadora: P3 sale de la rama de P2 y se le mergea `origin/main` (que ya trae #111 y #112), sin rebase ni `--force`.
     - Así P3 contiene las migraciones de #111 y conserva la cadena P1 → P2 → P3.
     - Se mergea `main` y no solo la rama de #111 porque #112 corrige a #111, y dejar #111 sin su corrección no tiene sentido.
-13. **Chequeo «base desde cero» de NS-397 y NS-398:** pendiente, no se arregla en este trabajo (pedido de Agus).
-14. **Tipos generados:** `npm run db:types` lee la base alojada, donde las migraciones nuevas todavía no están aplicadas. Mientras tanto, `src/lib/database.types.ts` se ajusta a mano solo en las funciones que cambian, y hay que regenerarlo después del `db push`.
-11. **Subagentes nuevos:** `implementador`, `revisor-seguridad`, `revisor-gmp` y `arquitecto` se crearon en esta rama. Puede hacer falta reabrir la sesión para que Claude Code los cargue.
+12. **Chequeo «base desde cero» de NS-397 y NS-398:** pendiente, no se arregla en este trabajo (pedido de Agus).
+13. **Tipos generados:** `npm run db:types` lee la base alojada, donde las migraciones nuevas todavía no están aplicadas. Mientras tanto, `src/lib/database.types.ts` se ajusta a mano solo en las funciones que cambian, y hay que regenerarlo después del `db push`.
+14. **Subagentes nuevos:** `implementador`, `revisor-seguridad`, `revisor-gmp` y `arquitecto` se crearon en esta rama. Puede hacer falta reabrir la sesión para que Claude Code los cargue.
 
 ## P1 · Encargos (rama `ux/p1-botones-pedidos`, desde `main`)
 
@@ -112,12 +118,12 @@ reproducir con Playwright, a 320 px:
 
 Encargos, en este orden (1 y 2 en paralelo; 3 depende de 1; 4 al final):
 
-| # | Encargo | Subagente | Modelo |
-|---|---|---|---|
-| 1 | **Tokens y componentes base.** En `src/features/cliente/cliente.css`, reglas acotadas al portal (`.cli-fondo` y `.cli-portal` para lo que Mantine monta en portales): `Button` y `Badge` con altura mínima en vez de fija, etiqueta que parte renglón (`white-space: normal`, `text-wrap: balance`), `flex-wrap` en `.mantine-Button-inner` y relleno lateral menor por debajo de 420 px. Clases `cli-hold` (HoldButton: `min-height`, texto que parte renglón) y `cli-slide` (SlideCommit: texto a la derecha de la manija, `left: calc(var(--sc-radius) * 2)`). Los archivos de `src/vendor/reactbits/` no se editan. | `implementador` | Sonnet 5.5 |
-| 2 | **Prueba de anchos.** Instalar `@playwright/test` con versión fija como dependencia de desarrollo, más Chromium. Crear `playwright.config.ts` (`vite build` + `vite preview` en el puerto 5174, con un Supabase falso por variables de entorno) y `e2e/pedidos-botones.spec.ts`. Recorre armar pedido, «Mis pedidos» (con «¿Seguro? Cancelar») y el resumen en modo edición, en 320, 360, 390, 768 y 1280 px, en claro, oscuro y con el texto al 200 %. Falla si `scrollWidth > clientWidth` (ignorando lo que mide 2 px o menos, que es texto solo para lectores de pantalla), si un control se superpone con otro de la misma capa, si el texto de «Deslizá…» queda bajo la manija, o si la barra fija tapa la última tarjeta. Capturas en `docs/capturas/pedidos/{antes,despues}/` con `CAPTURAS=antes\|despues`. `dist-e2e/` y `test-results/` van a `.gitignore`. Corre primero la versión «antes», sin los cambios de 1 y 3. | `corredor-de-pruebas` | Haiku 5.5 |
-| 3 | **Correcciones de los botones** (`ArmarPedido.tsx`, `MisPedidos.tsx`), aplicando las clases de 1. Cuatro cambios:<br>• `className="cli-hold"` al `HoldButton`, `className="cli-slide"` al `SlideCommit` y `className="cli-portal"` al `Drawer`.<br>• `preventGrowOverflow={false}` en el `Group grow` de Mis pedidos.<br>• La fila de cantidad de la tarjeta y la del resumen parten renglón (`ml="auto"` en el grupo de botones), y `ActionIcon` y `NumberInput` pasan a px fijos (`'--ai-size'`).<br>• El `pb` de la lista sale de medir la barra con `useElementSize`, y el resumen lleva `env(safe-area-inset-bottom)` al pie. | `armador-de-pantallas` | Haiku 5.5 |
-| 4 | **Cierre de P1.** Corre la prueba «después» (los 15 casos en verde), más `tsc`, `eslint` y `npm test`. | `corredor-de-pruebas` | Haiku 5.5 |
+| #   | Encargo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Subagente              | Modelo     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ---------- |
+| 1   | **Tokens y componentes base.** En `src/features/cliente/cliente.css`, reglas acotadas al portal (`.cli-fondo` y `.cli-portal` para lo que Mantine monta en portales): `Button` y `Badge` con altura mínima en vez de fija, etiqueta que parte renglón (`white-space: normal`, `text-wrap: balance`), `flex-wrap` en `.mantine-Button-inner` y relleno lateral menor por debajo de 420 px. Clases `cli-hold` (HoldButton: `min-height`, texto que parte renglón) y `cli-slide` (SlideCommit: texto a la derecha de la manija, `left: calc(var(--sc-radius) * 2)`). Los archivos de `src/vendor/reactbits/` no se editan.                                                                                                                                                                                                                                                                                                            | `implementador`        | Sonnet 5.5 |
+| 2   | **Prueba de anchos.** Instalar `@playwright/test` con versión fija como dependencia de desarrollo, más Chromium. Crear `playwright.config.ts` (`vite build` + `vite preview` en el puerto 5174, con un Supabase falso por variables de entorno) y `e2e/pedidos-botones.spec.ts`. Recorre armar pedido, «Mis pedidos» (con «¿Seguro? Cancelar») y el resumen en modo edición, en 320, 360, 390, 768 y 1280 px, en claro, oscuro y con el texto al 200 %. Falla si `scrollWidth > clientWidth` (ignorando lo que mide 2 px o menos, que es texto solo para lectores de pantalla), si un control se superpone con otro de la misma capa, si el texto de «Deslizá…» queda bajo la manija, o si la barra fija tapa la última tarjeta. Capturas en `docs/capturas/pedidos/{antes,despues}/` con `CAPTURAS=antes\|despues`. `dist-e2e/` y `test-results/` van a `.gitignore`. Corre primero la versión «antes», sin los cambios de 1 y 3. | `corredor-de-pruebas`  | Haiku 5.5  |
+| 3   | **Correcciones de los botones** (`ArmarPedido.tsx`, `MisPedidos.tsx`), aplicando las clases de 1. Cuatro cambios:<br>• `className="cli-hold"` al `HoldButton`, `className="cli-slide"` al `SlideCommit` y `className="cli-portal"` al `Drawer`.<br>• `preventGrowOverflow={false}` en el `Group grow` de Mis pedidos.<br>• La fila de cantidad de la tarjeta y la del resumen parten renglón (`ml="auto"` en el grupo de botones), y `ActionIcon` y `NumberInput` pasan a px fijos (`'--ai-size'`).<br>• El `pb` de la lista sale de medir la barra con `useElementSize`, y el resumen lleva `env(safe-area-inset-bottom)` al pie.                                                                                                                                                                                                                                                                                                 | `armador-de-pantallas` | Haiku 5.5  |
+| 4   | **Cierre de P1.** Corre la prueba «después» (los 15 casos en verde), más `tsc`, `eslint` y `npm test`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `corredor-de-pruebas`  | Haiku 5.5  |
 
 Avisos antes de delegar:
 
@@ -154,16 +160,18 @@ Avisos antes de delegar:
 ### Corrida P1-encargo 3 a P7 (desde 2026-11-12, sin confirmación entre pasos)
 
 Reglas que fijó Agus para esta corrida:
+
 - **Ramas encadenadas:** cada paquete sale de la rama del anterior (P2 desde `ux/p1-botones-pedidos`, P3 desde la de P2, etc.). Un commit por paquete, sin push ni merge. La base de cada rama queda anotada en la tabla de abajo, para que Glaker revise los PR en orden.
 - Antes de P3 hay que verificar que estén las migraciones de #111. El chequeo «base desde cero» de NS-397 y NS-398 no se arregla acá: queda pendiente.
 - Hada sin `ANTHROPIC_API_KEY` se construye y se prueba con el modelo simulado.
 - Si no existe el motor de novedades (3 bis), no se construye: los textos de cada novedad quedan redactados acá.
 
-| Paquete | Rama | Sale de | Commit |
-|---|---|---|---|
-| P1 | `ux/p1-botones-pedidos` | `main` en `8abb957` (#110) | `a16ec00` (encargo 2), encargo 3 pendiente |
+| Paquete | Rama                    | Sale de                    | Commit                                     |
+| ------- | ----------------------- | -------------------------- | ------------------------------------------ |
+| P1      | `ux/p1-botones-pedidos` | `main` en `8abb957` (#110) | `a16ec00` (encargo 2), encargo 3 pendiente |
 
 Hechos y decisiones al arrancar:
+
 - **#111 no está en la base de la cadena.** Está mergeado en `main` (`774007b`), y después vino #112 (`8aa1ba0`, que anula ajustes de Romero), pero `ux/p1-botones-pedidos` salió de `8abb957`. Decisión para P3, en `Supuestos a confirmar`.
 - **Material de Hada:** `assets-originales/hada/` no existía. Se copiaron desde la carpeta `App`:
   - `hada video.mp4` → `hada-video.mp4` (7,7 MB);
@@ -171,6 +179,7 @@ Hechos y decisiones al arrancar:
   - `…11.59.132.jpeg` → `hada-2.jpeg`.
 
   `assets-originales/` se agregó al `.gitignore`, porque no estaba. No hay `ffmpeg` en la máquina.
+
 - **`ANTHROPIC_API_KEY`** no está definida en el entorno local: Hada se prueba con el modelo simulado (regla 4).
 - **Causa raíz de P2:** el nombre en `gmp.productos` es «HUMECTANTE AMOR 240ml.» / «EXFOLIANTE AMOR 240ml.» (`20260911170000_carga_productos.sql:307-320`), sin «crema». Además, el portal filtra en memoria sin sacar tildes.
 
@@ -179,11 +188,13 @@ Hechos y decisiones al arrancar:
 ### Pausa del 2026-11-12 (pedida por Agus; se retoma al día siguiente)
 
 Se frenaron tres subagentes a mitad de camino. Nada quedó commiteado después de `a16ec00`.
+
 - **Encargo 3 de P1 (`implementador`, Sonnet): a medias, sin probar.** Dejó cambios en:
   - `AppCliente.tsx`, `ArmarPedido.tsx`, `MisPedidos.tsx`, `Tutorial.tsx`, `demo.ts`, `cliente.css` y `e2e/pedidos-botones.spec.ts`;
   - archivos nuevos: `src/features/cliente/TextoDual.tsx`, `e2e/portal-falso.ts` y `e2e/deslizador-arrastre.spec.ts`.
 
   Estaba pasando la sesión falsa del spec a `portal-falso.ts`. Al retomar: revisar el diff (`git diff`), terminar los puntos 1-8 del encargo y correr la prueba (criterio: 15/15 más el arrastre). No se corrió `tsc` ni `eslint`.
+
 - **Borrador de migración de P2 (`implementador`, Sonnet): hecho.** Está en `supabase/tests/pglite/borradores/20261112170000_comercial_nombre_comercial_y_alias.sql`, con su suite `supabase/tests/pglite/probar_nombre_comercial.mjs` (6/6 en verde). La carpeta `borradores/` y el symlink `supabase/tests/pglite/node_modules` no se versionan. Falta:
   - la revisión de `revisor-sql`, que se cortó sin informe y hay que relanzarla;
   - escribir la migración en `supabase/migrations/`;
@@ -213,9 +224,9 @@ Se frenaron tres subagentes a mitad de camino. Nada quedó commiteado después d
 
 ## Registro de subagentes
 
-| Paquete | Tarea | Subagente | Modelo | Escaló |
-|---|---|---|---|---|
-| P0 | Relevamiento | `explorador` | Haiku 5.5 pedido (la variable de entorno lo fuerza a Sonnet) | No |
+| Paquete | Tarea        | Subagente    | Modelo                                                       | Escaló |
+| ------- | ------------ | ------------ | ------------------------------------------------------------ | ------ |
+| P0      | Relevamiento | `explorador` | Haiku 5.5 pedido (la variable de entorno lo fuerza a Sonnet) | No     |
 
 ## Archivos tocados (P0)
 
@@ -249,6 +260,7 @@ Se frenaron tres subagentes a mitad de camino. Nada quedó commiteado después d
 - **Orden de despliegue:** primero la migración y después el frente. Al revés, `cliente_enviar_pedido` con `p_cajas` da PGRST202.
 
 **Supuestos a confirmar (riesgos residuales de P3):**
+
 - **Asignado sin reserva:** si Stock, GP, un retiro o el recorte liberan la reserva, el surtido sigue «asignado».
   - Se detecta buscando `pedido_cajas` asignadas sin reserva vigente.
 - **El caso l** (red sin claves de stock) corre contra `e2e/portal-falso.ts`: hay que repetirlo contra la base real después del `db push`.
@@ -287,12 +299,12 @@ Se frenaron tres subagentes a mitad de camino. Nada quedó commiteado después d
 
 - **Commiteados:**
 
-  | Paquete | Rama | Commit |
-  |---|---|---|
-  | P1 | `ux/p1-botones-pedidos` | `f5d728b` |
-  | P2 | `pedidos-p2-busqueda` | `93bc75f` |
-  | P3 | `pedidos-p3-opciones-caja` | `6c4ab2a` |
-  | P4 | `pedidos-p4-fusebutton` | `0907985` |
+  | Paquete | Rama                       | Commit    |
+  | ------- | -------------------------- | --------- |
+  | P1      | `ux/p1-botones-pedidos`    | `f5d728b` |
+  | P2      | `pedidos-p2-busqueda`      | `93bc75f` |
+  | P3      | `pedidos-p3-opciones-caja` | `6c4ab2a` |
+  | P4      | `pedidos-p4-fusebutton`    | `0907985` |
 
 - **P2 sin renumerar:** la migración `20261113150000` choca con #118 de `main`. Agus tiene que correr `git mv` en el worktree `p2-renumera` (pasa a `20261113200000`). Después hay que commitear en P2, mergear P2 en P3, P4 y P5, y actualizar las referencias.
 - **P5 (rama `pedidos-p5-flipcard`):** se cortó a medias, sin probar y sin commit.
@@ -323,6 +335,7 @@ Se frenaron tres subagentes a mitad de camino. Nada quedó commiteado después d
 - **Base:** subió zod de 4.5.4 a 4.6.7 (aviso GHSA-mrhx-c7xc-m3w5), en `package.json` y en `hada/deno.json`. `npm audit` da 0.
 
 **Supuestos a confirmar (riesgos residuales de P6):**
+
 - **Orden de despliegue:** primero el `db push`, después la función y al final el frente. El frente usa `cliente_enviar_pedido_unico` en todo pedido nuevo, así que si Vercel publica antes del `db push`, ningún cliente puede enviar.
 - **BYPASSRLS de `postgres`:** las escrituras de `hada_reservar` y `hada_cerrar` dependen de él bajo FORCE RLS. Hay que verificarlo en el proyecto alojado; si falta, falla cerrado con 403.
 - **Nunca corrió contra Haiku real.** En la primera corrida hay que revisar:
@@ -356,12 +369,12 @@ El tutorial de primer ingreso (3 ter) no existe, así que no hay nada que actual
 - **Vitest de Hada:** 31/31.
 - **PGlite**, de a una:
 
-  | Suite | Resultado |
-  |---|---|
-  | `probar_hada` | 44/44 |
-  | `probar_opciones_caja` | 71/71 |
-  | `probar_portal_clientes` | 25/25 |
-  | `probar_nombre_comercial` | 25/25 |
+  | Suite                     | Resultado |
+  | ------------------------- | --------- |
+  | `probar_hada`             | 44/44     |
+  | `probar_opciones_caja`    | 71/71     |
+  | `probar_portal_clientes`  | 25/25     |
+  | `probar_nombre_comercial` | 25/25     |
 
 - **`tsc`:** sin errores nuevos (solo los de `@dnd-kit`, que ya estaban).
 - **`eslint`:** 0 errores; queda 1 warning previo en `Tutorial.tsx`.
@@ -370,17 +383,18 @@ El tutorial de primer ingreso (3 ter) no existe, así que no hay nada que actual
 
 ### Orden para Glaker (PR en cadena, sin push todavía)
 
-| Paquete | Rama | Commit |
-|---|---|---|
-| P1 | `ux/p1-botones-pedidos` | `f5d728b` |
-| P2 | `pedidos-p2-busqueda` | `93bc75f` |
-| P3 | `pedidos-p3-opciones-caja` | `6c4ab2a` |
-| P4 | `pedidos-p4-fusebutton` | `0907985` |
-| P5 | `pedidos-p5-flipcard` | `591e9b6` |
-| P6 | `pedidos-p6-hada` | `86680e3` |
-| P7 | `pedidos-p7-cierre` | — |
+| Paquete | Rama                       | Commit    |
+| ------- | -------------------------- | --------- |
+| P1      | `ux/p1-botones-pedidos`    | `f5d728b` |
+| P2      | `pedidos-p2-busqueda`      | `93bc75f` |
+| P3      | `pedidos-p3-opciones-caja` | `6c4ab2a` |
+| P4      | `pedidos-p4-fusebutton`    | `0907985` |
+| P5      | `pedidos-p5-flipcard`      | `591e9b6` |
+| P6      | `pedidos-p6-hada`          | `86680e3` |
+| P7      | `pedidos-p7-cierre`        | —         |
 
 **Antes de poner en servicio:**
+
 1. **Renumerar P2:** `20261113150000` choca con #118. Agus corre `git mv` en `p2-renumera` (el hook no deja hacerlo a Claude). Después hay que mergear P2 en P3…P7.
 2. **Pantalla de Ventas para asignar el surtido:** sin ella, un pedido con Surtido solo se puede cancelar. Bloquea poner P3 en servicio.
 3. **Orden de despliegue:** primero el `db push` de las migraciones, después la Edge Function `hada` y al final el frente. Hay que regenerar `database.types.ts`.

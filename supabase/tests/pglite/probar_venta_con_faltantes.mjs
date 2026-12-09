@@ -72,35 +72,54 @@ await rechaza(
 );
 await como('mati@x');
 
-await prueba('Mati aprueba con faltantes: toma lo que hay y no pide a Producción', async () => {
-  const r = await uno(`select comercial.aprobar_venta_con_faltantes($1, $2) j`, [
-    v,
-    '102 y 103 sin stock, el cliente lo acepta',
-  ]);
-  if (N(r.j.a_producir) !== 0 || r.j.pedido_stock) throw new Error(JSON.stringify(r.j));
-  const p = await uno(`select estado, faltantes_nota from comercial.pedidos where id=$1`, [v]);
-  if (p.estado !== 'CONFIRMADO' || !/sin stock/.test(p.faltantes_nota))
-    throw new Error(JSON.stringify(p));
-  const s = await uno(`select count(*) n from comercial.pedidos where para_pedido_id=$1`, [v]);
-  if (N(s.n) !== 0) throw new Error('se crearon pedidos de stock: ' + s.n);
-  const res = await uno(
-    `select coalesce(sum(cantidad) filter (where producto_id=$2),0) a, coalesce(sum(cantidad) filter (where producto_id=$3),0) b
+await prueba(
+  'Mati aprueba con faltantes: toma lo que hay y no pide a Producción',
+  async () => {
+    const r = await uno(`select comercial.aprobar_venta_con_faltantes($1, $2) j`, [
+      v,
+      '102 y 103 sin stock, el cliente lo acepta',
+    ]);
+    if (N(r.j.a_producir) !== 0 || r.j.pedido_stock) throw new Error(JSON.stringify(r.j));
+    const p = await uno(
+      `select estado, faltantes_nota from comercial.pedidos where id=$1`,
+      [v],
+    );
+    if (p.estado !== 'CONFIRMADO' || !/sin stock/.test(p.faltantes_nota))
+      throw new Error(JSON.stringify(p));
+    const s = await uno(
+      `select count(*) n from comercial.pedidos where para_pedido_id=$1`,
+      [v],
+    );
+    if (N(s.n) !== 0) throw new Error('se crearon pedidos de stock: ' + s.n);
+    const res = await uno(
+      `select coalesce(sum(cantidad) filter (where producto_id=$2),0) a, coalesce(sum(cantidad) filter (where producto_id=$3),0) b
        from comercial.reservas_pt where pedido_id=$1 and not liberada`,
-    [v, p101, p102],
-  );
-  if (N(res.a) !== 5 || N(res.b) !== 2) throw new Error(JSON.stringify(res));
-});
+      [v, p101, p102],
+    );
+    if (N(res.a) !== 5 || N(res.b) !== 2) throw new Error(JSON.stringify(res));
+  },
+);
 
-await prueba('Despachado: no mueve stock y la observación dice qué sale con menos', async () => {
-  await q(`select comercial.despachar_pedido_reservado($1, 'retira el cliente')`, [v]);
-  if ((await saldo(p101)) !== 10) throw new Error('101 ' + (await saldo(p101)));
-  if ((await saldo(p102)) !== 2) throw new Error('102 ' + (await saldo(p102)));
-  const d = await uno(`select observacion from comercial.despachos_pt where pedido_id=$1`, [v]);
-  if (!/retira el cliente · Sale con menos: 102 sale 2 de 6, 103 sale 0 de 4/.test(d.observacion))
-    throw new Error(d.observacion);
-  const p = await uno(`select estado from comercial.pedidos where id=$1`, [v]);
-  if (p.estado !== 'CUMPLIDO') throw new Error(p.estado);
-});
+await prueba(
+  'Despachado: no mueve stock y la observación dice qué sale con menos',
+  async () => {
+    await q(`select comercial.despachar_pedido_reservado($1, 'retira el cliente')`, [v]);
+    if ((await saldo(p101)) !== 10) throw new Error('101 ' + (await saldo(p101)));
+    if ((await saldo(p102)) !== 2) throw new Error('102 ' + (await saldo(p102)));
+    const d = await uno(
+      `select observacion from comercial.despachos_pt where pedido_id=$1`,
+      [v],
+    );
+    if (
+      !/retira el cliente · Sale con menos: 102 sale 2 de 6, 103 sale 0 de 4/.test(
+        d.observacion,
+      )
+    )
+      throw new Error(d.observacion);
+    const p = await uno(`select estado from comercial.pedidos where id=$1`, [v]);
+    if (p.estado !== 'CUMPLIDO') throw new Error(p.estado);
+  },
+);
 
 await prueba('sin faltantes, la observación queda como antes', async () => {
   const w = (
@@ -119,8 +138,12 @@ await prueba('sin faltantes, la observación queda como antes', async () => {
   );
   await q(`select comercial.aprobar_venta_reservada($1)`, [w]);
   await q(`select comercial.despachar_pedido_reservado($1)`, [w]);
-  const d = await uno(`select observacion from comercial.despachos_pt where pedido_id=$1`, [w]);
-  if (d.observacion !== 'Despachado por Ventas · El stock baja con la factura X') throw new Error(d.observacion);
+  const d = await uno(
+    `select observacion from comercial.despachos_pt where pedido_id=$1`,
+    [w],
+  );
+  if (d.observacion !== 'Despachado por Ventas · El stock baja con la factura X')
+    throw new Error(d.observacion);
 });
 
 const x = (
@@ -129,7 +152,10 @@ const x = (
     [BER],
   )
 ).id;
-await q(`insert into comercial.pedido_renglones (pedido_id, producto_id, cantidad) values ($1,$2,2)`, [x, p103]);
+await q(
+  `insert into comercial.pedido_renglones (pedido_id, producto_id, cantidad) values ($1,$2,2)`,
+  [x, p103],
+);
 await rechaza(
   'sin nada en stock no se aprueba con faltantes',
   `select comercial.aprobar_venta_con_faltantes('${x}', 'nada')`,
