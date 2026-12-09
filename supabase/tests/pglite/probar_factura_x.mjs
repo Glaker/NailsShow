@@ -73,12 +73,8 @@ const v = await pedido('V-X1', [
   [p102, 3],
   [p103, 4],
 ]);
+// Desde 20261207170000 la factura se carga aunque el pedido no esté aprobado.
 await como('johana@x');
-await rechaza(
-  'sin aprobar no se carga la factura',
-  `select comercial.cargar_factura_x('${v}', '${factura('X-1', [['101', 4]])}'::jsonb)`,
-  /aprobado/,
-);
 await rechaza(
   'Despacho no aprueba pedidos',
   `select comercial.aprobar_venta_con_faltantes('${v}', 'x')`,

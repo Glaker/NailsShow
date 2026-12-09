@@ -82,5 +82,37 @@ await prueba('normalizado', async () => {
     throw new Error(JSON.stringify(r));
 });
 
+// 20261209100000: las cargadas con pedido antes del arreglo quedaron sin CUIT.
+// El PDF modificado trae el CUIT: tiene que verse repetida y poder actualizarse.
+const H3 = 'c'.repeat(64);
+const H4 = 'd'.repeat(64);
+await db.exec('reset role');
+await db.exec('set session_replication_role = replica');
+await q(
+  `insert into comercial.facturas_x (pdf_sha256, numero, fecha, deposito_id, cliente, total, tipo, emisor_cuit, canal, cargada_por)
+   values ($1, '00100-00005874', '2026-11-30', $2, 'BEAUTYSIS SAS', 100, 'X', '', 'MINORISTA',
+           (select id from core.usuarios where email='naza@x'))`,
+  [H3, BER],
+);
+await db.exec('set session_replication_role = origin');
+await como('naza@x');
+await prueba('sin CUIT guardado: el PDF modificado se ve repetido y actualizable', async () => {
+  const r = await uno(
+    `select * from comercial.factura_ya_cargada($1, 'X', '27-30958059-7', '00100-00005874')`,
+    [H4],
+  );
+  if (!r || r.pdf_igual !== false) throw new Error(JSON.stringify(r));
+});
+await rechaza('y cargarla de nuevo se rechaza', cargar('00100-00005874', H4), /Actualizar la factura cargada/);
+await prueba('actualizar anula la vieja y carga la nueva con CUIT', async () => {
+  await q(`select comercial.actualizar_factura_venta('${fact('00100-00005874', H4)}'::jsonb)`);
+  const r = await q(
+    `select emisor_cuit, anulada_en is not null anulada from comercial.facturas_x
+      where numero_normalizado = '100-5874' order by cargada_en`,
+  );
+  if (r.length !== 2 || !r[0].anulada || r[1].anulada || r[1].emisor_cuit !== '27-30958059-7')
+    throw new Error(JSON.stringify(r));
+});
+
 await invariantes();
 fin();
