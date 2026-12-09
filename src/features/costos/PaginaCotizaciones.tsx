@@ -139,6 +139,7 @@ function NuevaCotizacion({
             <Select
               label="Producto a copiar"
               placeholder="Buscá por código o nombre"
+              description="El producto original no se modifica."
               size="md"
               searchable
               nothingFoundMessage="Ningún producto"
@@ -149,9 +150,6 @@ function NuevaCotizacion({
               {...form.getInputProps('producto_id')}
             />
           ) : null}
-          <Text size="sm" c="dimmed">
-            Copiar un producto no lo cambia.
-          </Text>
           <Group justify="flex-end">
             <Button variant="default" size="md" onClick={cerrar}>
               Cancelar
@@ -184,6 +182,8 @@ export function PaginaCotizaciones() {
   if (cotizaciones.isLoading || clientes.isLoading || potenciales.isLoading) {
     return <Skeleton h={300} />;
   }
+  if (cotizaciones.isError)
+    return <Text c="red">No se pudieron cargar las cotizaciones. Probá recargar la página.</Text>;
 
   const lista = cotizaciones.data ?? [];
   const nombres = new Map(
@@ -215,7 +215,8 @@ export function PaginaCotizaciones() {
     if ((seccion === 'interno') !== (c.destino === 'INTERNO')) return false;
     if (estado !== 'TODAS' && c.estado !== estado) return false;
     if (destino !== 'TODOS' && c.destino !== destino) return false;
-    const creado = new Date(c.creado_en);
+    // Se filtra por la fecha que muestra la tabla: la de emisión, o la de creación del borrador.
+    const creado = new Date(c.emitida_en ?? c.creado_en);
     if (inicio && creado < inicio) return false;
     if (fin && creado >= fin) return false;
     if (busqueda) {
@@ -401,7 +402,7 @@ export function PaginaCotizaciones() {
                       <Table.Td>
                         <Group gap={6} wrap="nowrap">
                           <Text span size="sm">
-                            {c.vence_el ? fecha(new Date(`${c.vence_el}T00:00:00`)) : '—'}
+                            {fecha(c.vence_el)}
                           </Text>
                           {vencida ? (
                             <Badge color="orange" variant="filled" size="sm">

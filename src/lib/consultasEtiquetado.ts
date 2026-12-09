@@ -14,6 +14,11 @@ import { avisarError, avisarExito, invalidarStock } from './consultas';
 const comercialST = () => (supabase as unknown as SupabaseClient).schema('comercial');
 const gmpST = () => (supabase as unknown as SupabaseClient).schema('gmp');
 
+/** Un UPDATE que RLS filtra no falla: afecta cero filas y el aviso de éxito mentiría. */
+function sinPermiso(filas: unknown[] | null) {
+  if (!filas?.length) throw new Error('No se guardó: tu rol no puede modificar este dato.');
+}
+
 export interface FaltaEtiquetar {
   producto_id: string;
   codigo_interno: string;
@@ -74,7 +79,9 @@ export function useRegistrarEtiquetado() {
     onSuccess: (_, e) => {
       void qc.invalidateQueries({ queryKey: ['etiquetado'] });
       invalidarStock(qc);
-      avisarExito(`${e.cantidad} etiquetados: se descontaron envases y etiquetas.`);
+      avisarExito(
+        `${e.cantidad} ${e.cantidad === 1 ? 'etiquetado' : 'etiquetados'}: se descontaron envases y etiquetas.`,
+      );
     },
     onError: avisarError,
   });
@@ -142,7 +149,16 @@ export function useTareasCarga() {
 }
 
 function invalidarCarga(qc: ReturnType<typeof useQueryClient>) {
-  for (const k of ['etiquetado', 'materiales', 'productos', 'formulas', 'pendientes-dt'])
+  for (const k of [
+    'etiquetado',
+    'materiales',
+    'productos',
+    'formulas',
+    'pendientes-dt',
+    // La lista de materiales se lee también desde Pedidos y Productos.
+    'materiales-acondicionamiento',
+    'productos-con-lista',
+  ])
     void qc.invalidateQueries({ queryKey: [k] });
 }
 
@@ -196,13 +212,15 @@ export function useQuitarMaterial() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (m: { productoId: string; insumoId: string }) => {
-      const { error } = await gmpST()
+      const { data, error } = await gmpST()
         .from('materiales_acondicionamiento')
         .update({ activo: false })
         .eq('producto_id', m.productoId)
         .eq('insumo_id', m.insumoId)
-        .eq('activo', true);
+        .eq('activo', true)
+        .select('insumo_id');
       if (error) throw error;
+      sinPermiso(data);
     },
     onSuccess: () => invalidarCarga(qc),
     onError: avisarError,
@@ -248,13 +266,15 @@ export function useCantidadMaterial() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (m: { productoId: string; insumoId: string; cantidad: number }) => {
-      const { error } = await gmpST()
+      const { data, error } = await gmpST()
         .from('materiales_acondicionamiento')
         .update({ cantidad_por_unidad: m.cantidad })
         .eq('producto_id', m.productoId)
         .eq('insumo_id', m.insumoId)
-        .eq('activo', true);
+        .eq('activo', true)
+        .select('insumo_id');
       if (error) throw error;
+      sinPermiso(data);
     },
     onSuccess: () => invalidarCarga(qc),
     onError: avisarError,
@@ -284,11 +304,13 @@ export function useMarcarReventa() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (p: { productoId: string; reventa: boolean }) => {
-      const { error } = await gmpST()
+      const { data, error } = await gmpST()
         .from('productos')
         .update({ solo_reventa: p.reventa })
-        .eq('id', p.productoId);
+        .eq('id', p.productoId)
+        .select('id');
       if (error) throw error;
+      sinPermiso(data);
     },
     onSuccess: (_, p) => {
       invalidarCarga(qc);
@@ -309,11 +331,13 @@ export function useMarcarImportado() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (p: { productoId: string; importado: boolean }) => {
-      const { error } = await gmpST()
+      const { data, error } = await gmpST()
         .from('productos')
         .update({ origen: p.importado ? 'IMPORTADO' : null })
-        .eq('id', p.productoId);
+        .eq('id', p.productoId)
+        .select('id');
       if (error) throw error;
+      sinPermiso(data);
     },
     onSuccess: (_, p) => {
       invalidarCarga(qc);
@@ -390,11 +414,13 @@ export function useMarcarSinFormula() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (p: { productoId: string; sinFormula: boolean }) => {
-      const { error } = await gmpST()
+      const { data, error } = await gmpST()
         .from('productos')
         .update({ sin_formula: p.sinFormula })
-        .eq('id', p.productoId);
+        .eq('id', p.productoId)
+        .select('id');
       if (error) throw error;
+      sinPermiso(data);
     },
     onSuccess: () => invalidarCarga(qc),
     onError: avisarError,
@@ -413,7 +439,7 @@ export function useGuardarTiempoEnvasado() {
       margenPct: number;
       personas: number;
     }) => {
-      const { error } = await gmpST()
+      const { data, error } = await gmpST()
         .from('productos')
         .update({
           minutos_envasado_unidad: p.minutosUnidad,
@@ -421,8 +447,10 @@ export function useGuardarTiempoEnvasado() {
           margen_envasado_pct: p.margenPct,
           personas_envasado: p.personas,
         })
-        .eq('id', p.productoId);
+        .eq('id', p.productoId)
+        .select('id');
       if (error) throw error;
+      sinPermiso(data);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['productos'] });

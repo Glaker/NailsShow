@@ -109,7 +109,7 @@ export function useAplicarPreciosPedido() {
       avisarExito(
         n === 0
           ? 'Ningún producto tiene precio de lista cargado.'
-          : `Precio de lista aplicado a ${n} productos.`,
+          : `Precio de lista aplicado a ${n === 1 ? '1 producto' : `${n} productos`}.`,
       );
     },
     onError: avisarError,

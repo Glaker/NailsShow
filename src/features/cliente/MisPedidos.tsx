@@ -34,6 +34,8 @@ function estadoParaCliente(p: PedidoCliente) {
   if (p.estado_cliente === 'CANCELADO')
     return { texto: 'Cancelado', color: 'gray', paso: -1 };
   const paso = PASOS.findIndex((x) => x.clave === p.estado_cliente);
+  // Un estado que el portal no conoce no rompe la tarjeta.
+  if (paso < 0) return { texto: 'En revisión', color: 'gray', paso: -1 };
   return { ...PASOS[paso]!, paso };
 }
 
@@ -104,7 +106,9 @@ export function MisPedidos({
   demo?: { pedidos: PedidoCliente[]; cancelar: (id: string) => void } | undefined;
 }) {
   const consulta = usePedidosCliente(!demo);
-  const pedidos = demo ? { isLoading: false, data: demo.pedidos } : consulta;
+  const pedidos = demo
+    ? { isLoading: false, isError: false, data: demo.pedidos }
+    : consulta;
   const cancelar = useCancelarPedidoCliente();
   /** A lo sumo una tarjeta del revés: abrir una cierra la otra (P5). */
   const [girada, setGirada] = useState<string | null>(null);
@@ -117,6 +121,19 @@ export function MisPedidos({
           <Skeleton key={i} h={90} radius={18} />
         ))}
       </Stack>
+    );
+  }
+
+  if (pedidos.isError && !pedidos.data) {
+    return (
+      <Center py={70} px="md">
+        <Stack align="center" gap="md" ta="center">
+          <Text fw={700}>No pudimos cargar tus pedidos.</Text>
+          <Button size="lg" radius="xl" color="grape" onClick={() => void consulta.refetch()}>
+            Probar de nuevo
+          </Button>
+        </Stack>
+      </Center>
     );
   }
 

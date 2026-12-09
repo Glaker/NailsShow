@@ -37,8 +37,8 @@ export function CostoAprox({
         <Text size="xs" c="dimmed">
           Costo: $ {numero(ref.costo_unitario_ars, 2)} por{' '}
           {etiquetaUnidad(ref.unidad_medida ?? 'UNIDAD')}
-          {ref.origen !== 'ESTIMADO'
-            ? ` (${ORIGEN_PRECIO[ref.origen ?? '']?.label ?? ''})`
+          {ref.origen !== 'ESTIMADO' && ORIGEN_PRECIO[ref.origen ?? '']
+            ? ` (${ORIGEN_PRECIO[ref.origen ?? '']?.label})`
             : ''}
         </Text>
         <Button size="compact-xs" variant="subtle" onClick={() => setAbierto(true)}>
@@ -67,6 +67,7 @@ export function CostoAprox({
         label="Sale $"
         w={140}
         min={0}
+        allowNegative={false}
         thousandSeparator="."
         decimalSeparator=","
         value={importe}
@@ -76,6 +77,7 @@ export function CostoAprox({
         label="por"
         w={90}
         min={0}
+        allowNegative={false}
         decimalSeparator=","
         value={cantidad}
         onChange={setCantidad}
@@ -99,7 +101,13 @@ export function CostoAprox({
               cantidad: Number(cantidad),
               unidad: unidadCompra,
             },
-            { onSuccess: () => setAbierto(false) },
+            {
+              onSuccess: () => {
+                setAbierto(false);
+                setImporte('');
+                setCantidad(1);
+              },
+            },
           )
         }
       >

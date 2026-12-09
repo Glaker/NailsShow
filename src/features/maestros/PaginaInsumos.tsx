@@ -182,7 +182,7 @@ export function FormularioInsumo({
               placeholder="MP-0001"
               description={
                 editando
-                  ? 'Si tiene lotes o stock, el cambio pasa solo a sus lotes y al stock (D-codigo-editable-1).'
+                  ? 'Si tiene lotes o stock, el cambio pasa solo a sus lotes y al stock.'
                   : undefined
               }
               {...form.getInputProps('codigo_interno')}
@@ -290,17 +290,17 @@ export function FormularioInsumo({
         <Stack gap="sm">
           <Switch
             label="Exige protocolo de análisis del fabricante"
-            description="RN-01 · I.20.1 paso 5. Sin protocolo, la base rechaza la recepción."
+            description="Sin protocolo cargado, no se puede recepcionar este insumo."
             {...form.getInputProps('requiere_protocolo', { type: 'checkbox' })}
           />
           <Switch
             label="Es pigmento: se pesa al recibirlo"
-            description="RN-03 · solo pigmentos. No es la unidad de medida: un aceite o un extracto va sin tildar."
+            description="Solo pigmentos. No tiene que ver con la unidad: un aceite o un extracto va sin tildar."
             {...form.getInputProps('requiere_pesada_recepcion', { type: 'checkbox' })}
           />
           <Switch
             label="Inflamable"
-            description="RN-48 · va al depósito exterior certificado (I.20.6)"
+            description="Va al depósito exterior certificado."
             {...form.getInputProps('es_inflamable', { type: 'checkbox' })}
           />
           {/* Dar de baja manteniendo apretado (2026-11-06): no se hace de un toque.
@@ -424,6 +424,10 @@ export function PaginaInsumos() {
       >
         {insumos.isLoading ? (
           <Skeleton h={260} />
+        ) : insumos.isError ? (
+          <Text c="red" p="md">
+            No se pudo cargar el catálogo. Recargá la página.
+          </Text>
         ) : (insumos.data ?? []).length === 0 ? (
           <Vacio
             icono={IconFlask}
@@ -500,7 +504,7 @@ export function PaginaInsumos() {
                       <Table.Td>
                         <Group gap={6}>
                           {i.requiere_protocolo ? (
-                            <Tooltip label="RN-01: exige protocolo de análisis">
+                            <Tooltip label="Exige protocolo de análisis">
                               <IconFileCheck
                                 size={17}
                                 color="var(--mantine-color-azul-6)"
@@ -508,12 +512,12 @@ export function PaginaInsumos() {
                             </Tooltip>
                           ) : null}
                           {i.requiere_pesada_recepcion ? (
-                            <Tooltip label="RN-03: se pesa en la recepción">
+                            <Tooltip label="Se pesa en la recepción">
                               <IconScale size={17} color="var(--mantine-color-azul-6)" />
                             </Tooltip>
                           ) : null}
                           {i.es_inflamable ? (
-                            <Tooltip label="RN-48: depósito exterior de inflamables">
+                            <Tooltip label="Inflamable: depósito exterior">
                               <IconFlame
                                 size={17}
                                 color="var(--mantine-color-estadoRechazado-6)"

@@ -35,9 +35,11 @@ import {
   type LoteSinCosto,
 } from '@/lib/consultasCostos';
 import { CamposCosto, COSTO_VACIO, type ValorCosto } from './CamposCosto';
+import { ErrorCarga } from './ErrorCarga';
 import {
   camposParaGuardar,
   formaCosto,
+  importeParaRectificar,
   pesos,
   reglasCosto,
   useReferenciaPorInsumo,
@@ -64,6 +66,15 @@ export function PestaniaLotes() {
   const [cargando, setCargando] = useState<LoteSinCosto | null>(null);
 
   if (lotes.isLoading || sinCosto.isLoading) return <Skeleton h={300} />;
+  if (lotes.isError || sinCosto.isError)
+    return (
+      <ErrorCarga
+        onReintentar={() => {
+          void lotes.refetch();
+          void sinCosto.refetch();
+        }}
+      />
+    );
 
   const filas = lotes.data ?? [];
   const delMes = filas.filter((r) => (r.fecha_costo ?? '').startsWith(mes));
@@ -434,8 +445,8 @@ function FormularioRectificar({
   const referencia = useReferenciaPorInsumo().get(fila.insumo_id) ?? null;
   const inicial: ValorCosto = {
     tipo_comprobante: fila.tipo_comprobante ?? 'SIN_COMPROBANTE',
-    importe: fila.importe,
-    incluye_iva: true,
+    importe: importeParaRectificar(fila),
+    incluye_iva: false,
     alicuota_iva: 21,
     moneda: fila.moneda,
     tipo_cambio: fila.tipo_cambio,

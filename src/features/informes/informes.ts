@@ -12,6 +12,7 @@ const hora = (iso: string) =>
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
+    timeZone: 'America/Argentina/Buenos_Aires',
   });
 const dia = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split('-');
@@ -85,7 +86,8 @@ export function matrizAnual(
         p.codigo_interno,
         p.nombre,
         ...fila,
-        fila.reduce<number>((s, x) => s + (x ?? 0), 0),
+        /* Redondeo: sumar decimales en punto flotante deja 0,30000000000000004. */
+        Math.round(fila.reduce<number>((s, x) => s + (x ?? 0), 0) * 1000) / 1000,
       ];
     }),
   ];

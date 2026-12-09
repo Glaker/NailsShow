@@ -41,7 +41,14 @@ import {
   type SaldoFondos,
   type TipoCuentaFondos,
 } from '@/lib/consultasAdministracion';
-import { MONEDA, SelectCuenta, aNumero, ModalAnular } from './compartidos';
+import {
+  ErrorDeCarga,
+  MONEDA,
+  SelectCuenta,
+  aNumero,
+  ModalAnular,
+  r2,
+} from './compartidos';
 
 type Modal_ = 'cuenta' | 'movimiento' | 'transferencia' | 'conciliar' | null;
 
@@ -90,6 +97,8 @@ export function PaginaTesoreria() {
 
       {cuentas.isLoading ? (
         <Skeleton h={200} />
+      ) : cuentas.isError ? (
+        <ErrorDeCarga error={cuentas.error} />
       ) : lista.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio
@@ -116,7 +125,11 @@ export function PaginaTesoreria() {
             ))}
           </SimpleGrid>
           {actual ? (
-            <Movimientos cuenta={actual} onConciliar={() => setModal('conciliar')} />
+            <Movimientos
+              key={actual.cuenta_id}
+              cuenta={actual}
+              onConciliar={() => setModal('conciliar')}
+            />
           ) : null}
         </Stack>
       )}
@@ -133,6 +146,7 @@ export function PaginaTesoreria() {
       />
       {actual ? (
         <ModalConciliar
+          key={actual.cuenta_id}
           abierto={modal === 'conciliar'}
           onCerrar={() => setModal(null)}
           cuenta={actual}
@@ -172,7 +186,7 @@ function TarjetaCuenta({
             variant="light"
             color={c.de_tercero ? 'estadoCuarentena' : 'gray'}
           >
-            {c.de_tercero ? `de ${c.titular}` : (c.tipo ?? '').toLowerCase()}
+            {c.de_tercero ? `de ${c.titular ?? 'tercero'}` : (c.tipo ?? '').toLowerCase()}
           </Badge>
         </Group>
         <Text
@@ -239,6 +253,8 @@ function Movimientos({
       >
         {movs.isLoading ? (
           <Skeleton h={160} />
+        ) : movs.isError ? (
+          <ErrorDeCarga error={movs.error} />
         ) : filas.length === 0 ? (
           <Text p="md" size="sm" c="dimmed">
             Sin movimientos.
@@ -332,7 +348,10 @@ function Movimientos({
       ) : null}
       <Modal
         opened={anulando !== null}
-        onClose={() => setAnulando(null)}
+        onClose={() => {
+          setAnulando(null);
+          setMotivo('');
+        }}
         title="Anular movimiento"
         centered
       >
@@ -520,6 +539,11 @@ function ModalCuenta({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => 
                 {
                   onSuccess: () => {
                     setNombre('');
+                    setTipo('CAJA');
+                    setBanco('');
+                    setNumero('');
+                    setDeTercero(false);
+                    setTitular('');
                     onCerrar();
                   },
                 },
@@ -620,8 +644,12 @@ function ModalMovimiento({
                 },
                 {
                   onSuccess: () => {
+                    setCuenta(null);
                     setImporte('');
                     setConcepto('');
+                    setContraparte('');
+                    setComprobante('');
+                    setDia(new Date());
                     onCerrar();
                   },
                 },
@@ -649,7 +677,9 @@ function ModalTransferencia({
   const [destino, setDestino] = useState<string | null>(null);
   const [importe, setImporte] = useState<number | string>('');
   const [concepto, setConcepto] = useState('');
-  const opciones = (cuentas.data ?? []).map((c) => ({
+  const opciones = (cuentas.data ?? [])
+    .filter((c) => c.activo)
+    .map((c) => ({
     value: c.cuenta_id ?? '',
     label: c.nombre ?? '',
   }));
@@ -674,13 +704,16 @@ function ModalTransferencia({
         />
         <TextInput
           label="Concepto"
+          placeholder="Ej.: depósito de la caja al banco"
           value={concepto}
           onChange={(e) => setConcepto(e.currentTarget.value)}
         />
         <Group justify="flex-end">
           <Button
             loading={transferir.isPending}
-            disabled={!origen || !destino || aNumero(importe) <= 0}
+            disabled={
+              !origen || !destino || origen === destino || aNumero(importe) <= 0
+            }
             onClick={() =>
               origen &&
               destino &&
@@ -688,7 +721,10 @@ function ModalTransferencia({
                 { origen, destino, importe: aNumero(importe), concepto: concepto.trim() },
                 {
                   onSuccess: () => {
+                    setOrigen(null);
+                    setDestino(null);
                     setImporte('');
+                    setConcepto('');
                     onCerrar();
                   },
                 },
@@ -716,7 +752,7 @@ function ModalConciliar({
   const [dia, setDia] = useState<Date | null>(new Date());
   const [real, setReal] = useState<number | string>('');
   const [obs, setObs] = useState('');
-  const diferencia = aNumero(real) - Number(cuenta.saldo);
+  const diferencia = r2(aNumero(real) - Number(cuenta.saldo));
   const hoy = fechaISO(dia) === fechaISO(new Date());
   return (
     <Modal

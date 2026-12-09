@@ -176,6 +176,12 @@ export function FamiliasFormulas() {
     });
 
   if (productos.isLoading || formulas.isLoading) return <Skeleton h={300} />;
+  if (productos.isError || formulas.isError)
+    return (
+      <Alert color="estadoRechazado" variant="light" radius="md">
+        No se pudieron cargar los productos o las fórmulas. Recargá la página.
+      </Alert>
+    );
   const todos = (productos.data ?? []).filter((p) => p.activo && !p.solo_reventa);
   const fs = (formulas.data ?? []) as Formula[];
   const conFormula = (ps: Prod[]) =>
@@ -183,9 +189,11 @@ export function FamiliasFormulas() {
 
   const migas = (
     <Breadcrumbs mb="md">
-      <Anchor onClick={() => ir(null)}>Familias</Anchor>
+      <Anchor component="button" type="button" onClick={() => ir(null)}>
+        Familias
+      </Anchor>
       {familia ? (
-        <Anchor onClick={() => ir(familia)}>
+        <Anchor component="button" type="button" onClick={() => ir(familia)}>
           {familia === SIN_FAMILIA ? 'Sin familia' : familia}
         </Anchor>
       ) : null}
@@ -308,7 +316,7 @@ export function FamiliasFormulas() {
                         radius="sm"
                         color={n > 0 ? 'estadoAprobado' : 'gray'}
                       >
-                        {n > 0 ? 'Con fórmula' : 'Sin fórmula'}
+                        {n > 0 ? 'Fórmula vigente' : 'Sin fórmula vigente'}
                       </Badge>
                     </Group>
                   </Stack>
@@ -327,6 +335,11 @@ export function FamiliasFormulas() {
                           </Text>
                         </Group>
                       ))}
+                      {ps.length > 5 ? (
+                        <Text size="xs" c="dimmed">
+                          y {ps.length - 5} más
+                        </Text>
+                      ) : null}
                     </Stack>
                     <Button variant="light" size="md" onClick={() => ir(familia, v)}>
                       Ver presentaciones

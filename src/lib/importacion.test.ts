@@ -106,7 +106,7 @@ describe('importación estricta', () => {
       datos: { incluye_iva: 'SI', alicuota: 21 },
     });
     expect(r.renglones[1]!.errores.join(' ')).toMatch(/va la alícuota/);
-    expect(r.renglones[2]!.errores.join(' ')).toMatch(/sólo si incluye_iva es SI/);
+    expect(r.renglones[2]!.errores.join(' ')).toMatch(/solo si incluye_iva es SI/);
   });
   it('fechas de Excel y escritas a mano', () => {
     expect(fechaDeExcel(46296)).toBe('2026-10-01');

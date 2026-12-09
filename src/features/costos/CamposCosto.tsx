@@ -153,6 +153,7 @@ export function CamposCosto({
           decimalSeparator=","
           decimalScale={4}
           min={0}
+          allowNegative={false}
           value={valor.importe ?? ''}
           onChange={(v) => set({ importe: v === '' ? null : Number(v) })}
         />
@@ -163,6 +164,7 @@ export function CamposCosto({
             <NumberInput
               label="Por"
               min={0}
+              allowNegative={false}
               decimalScale={4}
               decimalSeparator=","
               value={valor.cantidad ?? ''}
@@ -186,6 +188,7 @@ export function CamposCosto({
             label="Tipo de cambio ($ por U$D)"
             description={descripcionTc(tcOficial)}
             min={0}
+            allowNegative={false}
             decimalScale={4}
             thousandSeparator="."
             decimalSeparator=","

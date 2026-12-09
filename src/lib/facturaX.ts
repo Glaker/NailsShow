@@ -46,7 +46,8 @@ export async function huellaPdf(archivo: File): Promise<string> {
 /** «1.234,560» → 1234.56. */
 export const numeroAr = (s: string): number | null => {
   const t = s.trim().replace(/\$/g, '').trim();
-  if (!/^-?[\d.]+(,\d+)?$/.test(t)) return null;
+  // Miles con punto en grupos de tres: «1.5» o «.» no son importes, no se adivinan.
+  if (!/^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(t)) return null;
   const n = Number(t.replace(/\./g, '').replace(',', '.'));
   return Number.isFinite(n) ? n : null;
 };
@@ -191,13 +192,29 @@ export const facturadoPorCodigo = (f: FacturaX) => {
 };
 
 /** Lee el PDF en el navegador. pdf.js se carga recién acá (no pesa en el resto de la app). */
+export const MAX_BYTES_PDF = 5 * 1024 * 1024;
+export const MAX_PAGINAS_PDF = 20;
+
 export async function leerPdfFacturaX(archivo: File): Promise<FacturaX> {
+  if (archivo.size > MAX_BYTES_PDF)
+    throw new Error('El PDF pesa más de 5 MB: no parece una factura.');
+  const bytes = new Uint8Array(await archivo.arrayBuffer());
+  // Por contenido y no por nombre o tipo: lo que importa es lo que el lector va a abrir.
+  if (String.fromCharCode(...bytes.subarray(0, 5)) !== '%PDF-')
+    throw new Error('El archivo no es un PDF.');
   const pdfjs = await import('pdfjs-dist');
   const { default: worker } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
   const doc = await pdfjs.getDocument({
-    data: new Uint8Array(await archivo.arrayBuffer()),
+    data: bytes,
   }).promise;
+  if (doc.numPages > MAX_PAGINAS_PDF) {
+    const n = doc.numPages;
+    await doc.destroy();
+    throw new Error(
+      `El PDF tiene ${n} páginas: una factura no pasa de ${MAX_PAGINAS_PDF}.`,
+    );
+  }
   const paginas: ItemTexto[][] = [];
   for (let n = 1; n <= doc.numPages; n++) {
     const contenido = await (await doc.getPage(n)).getTextContent();

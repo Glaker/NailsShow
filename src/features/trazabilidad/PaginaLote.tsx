@@ -726,7 +726,7 @@ export function PaginaLote() {
                 </Grid.Col>
                 {l.total_etiquetas !== null ? (
                   <Grid.Col span={{ base: 6, sm: 4 }}>
-                    <Dato etiqueta="Total de etiquetas (RN-44)">
+                    <Dato etiqueta="Total de etiquetas">
                       {numero(l.total_etiquetas)}
                     </Dato>
                   </Grid.Col>
@@ -775,7 +775,7 @@ export function PaginaLote() {
                   {estado === 'SALDO_APERTURA' ||
                   estado === 'APROBADO' ||
                   estado === 'RECHAZADO'
-                    ? 'Este lote se dictaminó antes de que el registro de análisis fuera obligatorio (2026-10-14).'
+                    ? 'Este lote se dictaminó antes de que el registro de análisis fuera obligatorio (14/10/2026).'
                     : 'Todavía sin análisis. Se completa al aprobar o rechazar el lote, cuando está en análisis.'}
                 </Text>
               ) : (

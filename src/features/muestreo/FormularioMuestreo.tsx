@@ -146,26 +146,32 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
     if (desvia && v.justificacion_cantidad.trim() === '') {
       form.setFieldError(
         'justificacion_cantidad',
-        'RN-08: si te apartás del tamaño sugerido, hay que decir por qué.',
+        'Si te apartás del tamaño sugerido, hay que decir por qué.',
       );
       return;
     }
+    if (registrar.isPending) return;
 
-    await registrar.mutateAsync({
-      loteId: lote.id!,
-      cantidadTomada: v.cantidad_tomada,
-      unidad: v.unidad.trim(),
-      areaMuestreo: v.area_muestreo.trim(),
-      contenedorIntegro: v.contenedor_integro,
-      contenedorLimpio: v.contenedor_limpio,
-      rotuladoCorrecto: v.rotulado_correcto,
-      cantidadContenedores: v.cantidad_contenedores,
-      destinoSobrante: v.destino_sobrante,
-      loteCoincideCertificado: exigeCertificado ? v.lote_coincide_certificado : null,
-      justificacionCantidad: v.justificacion_cantidad.trim() || null,
-      circunstanciaInusual: v.circunstancia_inusual.trim() || null,
-      signosNoConformidad: v.signos_no_conformidad.trim() || null,
-    });
+    try {
+      await registrar.mutateAsync({
+        loteId: lote.id!,
+        cantidadTomada: v.cantidad_tomada,
+        unidad: v.unidad.trim(),
+        areaMuestreo: v.area_muestreo.trim(),
+        contenedorIntegro: v.contenedor_integro,
+        contenedorLimpio: v.contenedor_limpio,
+        rotuladoCorrecto: v.rotulado_correcto,
+        cantidadContenedores: v.cantidad_contenedores,
+        destinoSobrante: v.destino_sobrante,
+        loteCoincideCertificado: exigeCertificado ? v.lote_coincide_certificado : null,
+        justificacionCantidad: v.justificacion_cantidad.trim() || null,
+        circunstanciaInusual: v.circunstancia_inusual.trim() || null,
+        signosNoConformidad: v.signos_no_conformidad.trim() || null,
+      });
+    } catch {
+      // El error ya lo mostró avisarError en la mutación; el formulario sigue abierto.
+      return;
+    }
 
     onListo();
   });
@@ -194,8 +200,7 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
             <div>
               <Title order={4}>Verificaciones previas</Title>
               <Text size="xs" c="dimmed">
-                I.50.4, RN-10. Las cinco son obligatorias y bloqueantes: si alguna da mal,
-                no se muestrea.
+                Las cinco son obligatorias y bloqueantes: si alguna da mal, no se muestrea.
               </Text>
             </div>
 
@@ -231,7 +236,7 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
             )}
             <NumberInput
               label="Cantidad de contenedores verificada"
-              description="Quinta verificación de I.50.4"
+              description="Cuántos contenedores se controlaron"
               min={0}
               allowDecimal={false}
               {...form.getInputProps('cantidad_contenedores')}
@@ -277,7 +282,7 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
               <Grid.Col span={{ base: 12, sm: 4 }}>
                 <Select
                   label="Destino del sobrante"
-                  description="RN-11"
+                  description="Qué se hace con lo que no se usa"
                   data={DESTINOS}
                   allowDeselect={false}
                   {...form.getInputProps('destino_sobrante')}
@@ -288,7 +293,7 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
             {desvia ? (
               <Textarea
                 label="Justificación del tamaño de muestra"
-                description="RN-08: el POE admite apartarse del criterio, pero no en silencio."
+                description="Se puede apartar del criterio, pero explicando por qué."
                 placeholder="Por qué se tomó una cantidad distinta a la sugerida"
                 autosize
                 minRows={2}
@@ -326,7 +331,7 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
 
       <Group justify="space-between" wrap="wrap" gap="sm">
         <Text size="xs" c="dimmed" maw={340}>
-          Al guardar se emite la etiqueta R.50.4.1 de la muestra (RN-07) y el lote pasa a
+          Al guardar se emite la etiqueta R.50.4.1 de la muestra y el lote pasa a
           muestreado. El rótulo amarillo del material sigue puesto hasta el análisis.
         </Text>
         <Group gap="sm">

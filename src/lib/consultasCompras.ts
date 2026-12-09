@@ -8,6 +8,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Database } from './database.types';
 import { avisarError, avisarExito } from './consultas';
 import { comercial } from './supabase';
+import { invalidarAdministracion } from './consultasAdministracion';
+import { traerTodo } from './traerTodo';
 
 export type TipoComprobanteProveedor =
   Database['comercial']['Enums']['tipo_comprobante_proveedor_enum'];
@@ -92,16 +94,16 @@ export function useRecepcionesSinComprobante() {
 export function useComprobantesProveedor(filtro: { proveedorId?: string } = {}) {
   return useQuery({
     queryKey: ['comprobantes-proveedor', filtro.proveedorId ?? null],
-    queryFn: async () => {
-      let consulta = comercial()
-        .from('comprobantes_proveedor')
-        .select('*')
-        .order('fecha', { ascending: false });
-      if (filtro.proveedorId) consulta = consulta.eq('proveedor_id', filtro.proveedorId);
-      const { data, error } = await consulta;
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () =>
+      traerTodo((d, h) => {
+        let consulta = comercial()
+          .from('comprobantes_proveedor')
+          .select('*')
+          .order('fecha', { ascending: false })
+          .order('id');
+        if (filtro.proveedorId) consulta = consulta.eq('proveedor_id', filtro.proveedorId);
+        return consulta.range(d, h);
+      }),
   });
 }
 
@@ -112,9 +114,8 @@ export function useRegistrarComprobanteProveedor() {
       const { error } = await comercial().from('comprobantes_proveedor').insert(c);
       if (error) throw error;
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['comprobantes-proveedor'] });
-    },
+    // Un comprobante mueve la cuenta corriente, el IVA y los saldos de proveedores.
+    onSuccess: () => invalidarAdministracion(qc),
     onError: avisarError,
   });
 }
@@ -130,7 +131,7 @@ export function useAnularComprobanteProveedor() {
       if (error) throw error;
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['comprobantes-proveedor'] });
+      invalidarAdministracion(qc);
       avisarExito('Comprobante anulado. Cargá el correcto si corresponde.');
     },
     onError: avisarError,

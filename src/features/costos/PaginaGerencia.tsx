@@ -22,8 +22,26 @@ import { Vacio } from '@/components/Vacio';
 import { fecha, numero } from '@/lib/formato';
 import { useCostosProducto, usePareto, useResultadoGestion } from '@/lib/consultasCostos';
 import { useProduccionPeriodo } from '@/lib/consultasCotizador';
+
+import { ErrorCarga } from './ErrorCarga';
 import { useVistaMoneda } from './vistaMoneda';
 
+const MESES = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+const etiquetaMes = (iso: string) =>
+  `${MESES[Number(iso.slice(5, 7)) - 1]}-${iso.slice(2, 4)}`;
 const pct = (v: number) => `${numero(v * 100, 1)} %`;
 
 /** Pantalla de gerencia: pocos números grandes. Todo importe pasa por `convertir` (vistaMoneda). */
@@ -38,11 +56,21 @@ export function PaginaGerencia() {
 
   if (resultado.isLoading || pareto.isLoading || produccion.isLoading)
     return <Skeleton h={420} />;
+  if (resultado.isError || pareto.isError || produccion.isError)
+    return (
+      <ErrorCarga
+        onReintentar={() => {
+          void resultado.refetch();
+          void pareto.refetch();
+          void produccion.refetch();
+        }}
+      />
+    );
 
   const encabezado = (
     <EncabezadoPagina
       titulo="Gerencia"
-      descripcion={`Resumen del mes. Resultado de gestión, no fiscal. Montos ${leyenda}.`}
+      descripcion={`Resultado de gestión, no fiscal. Montos ${leyenda}.`}
     />
   );
 
@@ -100,7 +128,7 @@ export function PaginaGerencia() {
 
       <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }}>
         <TarjetaIndicador
-          etiqueta="Resultado del mes"
+          etiqueta={`Resultado ${etiquetaMes(ultimo.mes)}`}
           icono={IconTrendingUp}
           color={perdida ? 'red' : 'green'}
           valor={
@@ -119,7 +147,7 @@ export function PaginaGerencia() {
           }
         />
         <TarjetaIndicador
-          etiqueta="Facturación"
+          etiqueta={`Facturación ${etiquetaMes(ultimo.mes)}`}
           icono={IconCoin}
           valor={fmt(facturacionMes)}
           detalle={
@@ -129,7 +157,7 @@ export function PaginaGerencia() {
           }
         />
         <TarjetaIndicador
-          etiqueta="Punto de equilibrio"
+          etiqueta={`Punto de equilibrio ${etiquetaMes(ultimo.mes)}`}
           icono={IconScale}
           valor={fmt(equilibrioMes)}
           detalle={

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   Group,
@@ -14,6 +15,7 @@ import { IconPlus, IconSearch, IconUsersGroup } from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { Vacio } from '@/components/Vacio';
 import { useTieneRol } from '@/features/auth/sesion';
+import { mensajeError } from '@/lib/consultas';
 import {
   ROLES_CLIENTES,
   TEXTO_CONDICION,
@@ -70,6 +72,10 @@ export function PaginaClientes() {
 
       {clientes.isLoading ? (
         <Skeleton h={240} />
+      ) : clientes.isError ? (
+        <Alert color="red" variant="light" radius="md">
+          No se pudieron leer los clientes: {mensajeError(clientes.error)}
+        </Alert>
       ) : filas.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio

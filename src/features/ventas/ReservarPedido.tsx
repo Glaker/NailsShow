@@ -56,6 +56,8 @@ export function ReservarPedido({
 }) {
   const [elegido, setElegido] = useState<string | null>(null);
   const [cant, setCant] = useState<Record<string, number | string>>({});
+  // Evita el doble envío mientras corre el cambio de depósito y la reserva.
+  const [enviando, setEnviando] = useState(false);
   const dep = elegido ?? depositoId;
   const libres = useDisponiblePt(dep);
   const reservar = useReservarParaPedido();
@@ -84,14 +86,21 @@ export function ReservarPedido({
   }
 
   async function confirmar() {
-    if (!dep) return;
-    if (cambia && onCambiarDeposito) await onCambiarDeposito(dep);
-    await reservar.mutateAsync({
-      pedidoId,
-      depositoId: dep,
-      renglones: aReservar.map((f) => ({ productoId: f.productoId, cantidad: f.valor })),
-    });
-    cerrar();
+    if (!dep || enviando) return;
+    setEnviando(true);
+    try {
+      if (cambia && onCambiarDeposito) await onCambiarDeposito(dep);
+      await reservar.mutateAsync({
+        pedidoId,
+        depositoId: dep,
+        renglones: aReservar.map((f) => ({ productoId: f.productoId, cantidad: f.valor })),
+      });
+      cerrar();
+    } catch {
+      // El error ya se avisó desde la mutación; el modal queda abierto para reintentar.
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -183,21 +192,23 @@ export function ReservarPedido({
             ))}
           </Table.Tbody>
         </Table>
-        {filas.length > 0 && filas.every((f) => f.tope === 0) && !libres.isLoading ? (
+        {filas.some((f) => f.pide - f.ya > 0) &&
+        filas.every((f) => f.tope === 0) &&
+        !libres.isLoading ? (
           <Alert color="orange" variant="light">
             En {nombre(dep)} no hay nada libre de lo que falta reservar. Probá con otro
             depósito o pedí la fecha a Producción.
           </Alert>
         ) : null}
         <Group justify="flex-end">
-          <Button variant="default" onClick={cerrar}>
+          <Button variant="default" size="md" onClick={cerrar}>
             Cancelar
           </Button>
           <Button
             size="md"
             leftSection={<IconBookmark size={18} />}
             disabled={aReservar.length === 0 || pasado}
-            loading={reservar.isPending}
+            loading={reservar.isPending || enviando}
             onClick={() => void confirmar()}
           >
             {filas.some((f) => f.pide - f.ya > f.tope)

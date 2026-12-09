@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
 import { Alert, Button, List, Modal, Stack, Text } from '@mantine/core';
-import { IconHelpCircle, IconInfoCircle } from '@tabler/icons-react';
+import { IconHelpCircle, IconInfoCircle, IconSchool } from '@tabler/icons-react';
 import { useSesion, type Rol } from '@/features/auth/sesion';
-import type { AyudaPantalla, MapaAyuda } from './tipos';
-import { AYUDA_PRODUCCION } from './produccion';
-import { AYUDA_COMERCIAL } from './comercial';
-import { AYUDA_COSTOS } from './costos';
-
-const AYUDA: MapaAyuda = { ...AYUDA_PRODUCCION, ...AYUDA_COMERCIAL, ...AYUDA_COSTOS };
+import type { AyudaPantalla } from './tipos';
+import { AYUDA_TODA as AYUDA } from './todas';
+import { abrirTutorial, useTutorialDeLaPantalla } from '@/features/tutorial';
 
 export const NOMBRE_ROL: Record<Rol, string> = {
   OPERARIO: 'Operario (sin uso)',
@@ -51,50 +48,67 @@ export function BotonAyuda({ titulo }: { titulo: string }) {
   const { claims } = useSesion();
   const [abierto, setAbierto] = useState(false);
   const ayuda = ayudaDe(pathname, search);
-  if (!ayuda) return null;
+  const tutorial = useTutorialDeLaPantalla();
+  if (!ayuda && !tutorial) return null;
 
   const mios = claims?.roles ?? [];
-  const roles = (Object.keys(ayuda.porRol) as Rol[]).filter((r) => mios.includes(r));
+  const roles = ayuda
+    ? (Object.keys(ayuda.porRol) as Rol[]).filter((r) => mios.includes(r))
+    : [];
 
   return (
     <>
-      <Button
-        variant="light"
-        size="md"
-        leftSection={<IconHelpCircle size={20} />}
-        onClick={() => setAbierto(true)}
-      >
-        ¿Cómo funciona?
-      </Button>
-      <Modal
-        opened={abierto}
-        onClose={() => setAbierto(false)}
-        title={<Text fw={700}>{titulo}: cómo funciona</Text>}
-        size="lg"
-      >
-        <Stack gap="md">
-          <Text>{ayuda.queEs}</Text>
-          {roles.map((r) => (
-            <Stack key={r} gap={6}>
-              {roles.length > 1 ? <Text fw={700}>{NOMBRE_ROL[r]}</Text> : null}
-              <List type="ordered" spacing="xs">
-                {ayuda.porRol[r]!.map((paso, i) => (
-                  <List.Item key={i}>{paso}</List.Item>
-                ))}
-              </List>
-            </Stack>
-          ))}
-          {ayuda.aTener?.length ? (
-            <Alert variant="light" color="gray" icon={<IconInfoCircle size={18} />}>
-              <List spacing="xs">
-                {ayuda.aTener.map((t, i) => (
-                  <List.Item key={i}>{t}</List.Item>
-                ))}
-              </List>
-            </Alert>
-          ) : null}
-        </Stack>
-      </Modal>
+      {ayuda ? (
+        <Button
+          variant="light"
+          size="md"
+          leftSection={<IconHelpCircle size={20} />}
+          onClick={() => setAbierto(true)}
+        >
+          ¿Cómo funciona?
+        </Button>
+      ) : null}
+      {tutorial ? (
+        <Button
+          variant="default"
+          size="md"
+          leftSection={<IconSchool size={20} />}
+          onClick={() => abrirTutorial(tutorial.id)}
+        >
+          Tutorial
+        </Button>
+      ) : null}
+      {ayuda ? (
+        <Modal
+          opened={abierto}
+          onClose={() => setAbierto(false)}
+          title={<Text fw={700}>{titulo}: cómo funciona</Text>}
+          size="lg"
+        >
+          <Stack gap="md">
+            <Text>{ayuda.queEs}</Text>
+            {roles.map((r) => (
+              <Stack key={r} gap={6}>
+                {roles.length > 1 ? <Text fw={700}>{NOMBRE_ROL[r]}</Text> : null}
+                <List type="ordered" spacing="xs">
+                  {ayuda.porRol[r]!.map((paso, i) => (
+                    <List.Item key={i}>{paso}</List.Item>
+                  ))}
+                </List>
+              </Stack>
+            ))}
+            {ayuda.aTener?.length ? (
+              <Alert variant="light" color="gray" icon={<IconInfoCircle size={18} />}>
+                <List spacing="xs">
+                  {ayuda.aTener.map((t, i) => (
+                    <List.Item key={i}>{t}</List.Item>
+                  ))}
+                </List>
+              </Alert>
+            ) : null}
+          </Stack>
+        </Modal>
+      ) : null}
     </>
   );
 }

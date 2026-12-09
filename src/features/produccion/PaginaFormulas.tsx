@@ -183,11 +183,11 @@ export function PaginaFormulas() {
 
   const grupos = useMemo(() => {
     const filas = formulas.data ?? [];
-    const mapa = new Map<string, { nombre: string; filas: typeof filas }>();
+    const mapa = new Map<string, { id: string; nombre: string; filas: typeof filas }>();
     for (const f of filas) {
       const clave = f.producto_id;
       const nombre = f.producto?.nombre ?? '(producto sin nombre)';
-      if (!mapa.has(clave)) mapa.set(clave, { nombre, filas: [] });
+      if (!mapa.has(clave)) mapa.set(clave, { id: clave, nombre, filas: [] });
       mapa.get(clave)!.filas.push(f);
     }
     const q = busqueda.trim().toLowerCase();
@@ -230,6 +230,10 @@ export function PaginaFormulas() {
       />
       {formulas.isLoading ? (
         <Skeleton h={260} />
+      ) : formulas.isError ? (
+        <Text c="red" size="sm">
+          No se pudieron cargar las fórmulas. Probá recargar la página.
+        </Text>
       ) : grupos.length === 0 && busqueda.trim() ? (
         <Text c="dimmed" size="sm">
           Ninguna fórmula coincide con «{busqueda.trim()}».
@@ -257,7 +261,7 @@ export function PaginaFormulas() {
         <Stack gap="md">
           {grupos.map((g) => (
             <Paper
-              key={g.nombre}
+              key={g.id}
               withBorder
               style={{ borderColor: 'var(--superficie-borde)', overflow: 'hidden' }}
             >

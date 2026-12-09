@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
+  Alert,
   Anchor,
   Badge,
   Group,
@@ -11,6 +12,7 @@ import {
   Title,
 } from '@mantine/core';
 import { IconFlask, IconRosetteDiscountCheck } from '@tabler/icons-react';
+import { BotonAyuda } from '@/app/ayuda/BotonAyuda';
 import { InsigniaEstado } from '@/components/InsigniaEstado';
 import { Vacio } from '@/components/Vacio';
 import { BentoIndicadores } from '@/components/BentoIndicadores';
@@ -40,15 +42,22 @@ export function TableroDT() {
     (productos.data ?? []).find((p) => p.id === id)?.nombre ?? '';
   const nombre = claims?.nombre?.split(' ')[0] ?? '';
   const cargando = cuarentena.isLoading || analisis.isLoading || ordenes.isLoading;
+  /* Sin esto, una consulta caída se lee como «no hay nada esperando». */
+  const fallo = cuarentena.isError || analisis.isError || ordenes.isError;
 
   return (
     <Stack gap="lg">
       <div className="saludo">
-        <Title order={1}>Hola{nombre ? `, ${nombre}` : ''}</Title>
+        <Group justify="space-between" align="flex-start" wrap="nowrap">
+          <Title order={1}>Hola{nombre ? `, ${nombre}` : ''}</Title>
+          <BotonAyuda titulo="Tablero" />
+        </Group>
         <Text c="dimmed" size="lg">
           {cargando
             ? 'Mirando qué espera tu aprobación…'
-            : insumos.length + porLiberar.length === 0
+            : fallo
+              ? 'No se pudo cargar lo que espera tu aprobación.'
+              : insumos.length + porLiberar.length === 0
               ? 'No hay nada esperando tu aprobación.'
               : 'Esto es lo que espera tu aprobación.'}
         </Text>
@@ -61,7 +70,7 @@ export function TableroDT() {
         indicadores={[
           {
             etiqueta: 'Insumos sin aprobar',
-            valor: cargando ? '…' : insumos.length,
+            valor: cargando ? '…' : fallo ? '—' : insumos.length,
             icono: IconFlask,
             color: 'estadoCuarentena',
             detalle: 'En cuarentena o en análisis',
@@ -69,7 +78,7 @@ export function TableroDT() {
           },
           {
             etiqueta: 'Lotes de producto por liberar',
-            valor: cargando ? '…' : porLiberar.length,
+            valor: cargando ? '…' : fallo ? '—' : porLiberar.length,
             icono: IconRosetteDiscountCheck,
             color: 'estadoEnAnalisis',
             detalle: 'Órdenes terminadas que esperan tu liberación',
@@ -82,6 +91,11 @@ export function TableroDT() {
 
       {cargando ? (
         <Skeleton h={260} radius="lg" />
+      ) : fallo ? (
+        <Alert color="red">
+          No se pudieron cargar los lotes y las órdenes. Recargá la página; si sigue igual,
+          avisale al administrador.
+        </Alert>
       ) : (
         <>
           <Paper

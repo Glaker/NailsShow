@@ -21,7 +21,7 @@ export function PaginaDepositos() {
     <>
       <EncabezadoPagina
         titulo="Depósitos"
-        descripcion="Los diez depósitos identificados en los POE. La dedicación por estado es lo que sostiene la segregación del material."
+        descripcion="Cada depósito, qué material admite y en qué estado. Esa dedicación es la que mantiene separada la cuarentena."
       />
 
       <Paper
@@ -30,6 +30,10 @@ export function PaginaDepositos() {
       >
         {depositos.isLoading ? (
           <Skeleton h={240} />
+        ) : depositos.isError ? (
+          <Text c="red" p="md">
+            No se pudieron cargar los depósitos. Recargá la página.
+          </Text>
         ) : (depositos.data ?? []).length === 0 ? (
           <Vacio icono={IconBuildingWarehouse} titulo="Sin depósitos cargados" />
         ) : (

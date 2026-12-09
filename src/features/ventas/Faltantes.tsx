@@ -90,6 +90,12 @@ export function AvisoFaltantes() {
 export function PanelFaltantes({ vista }: { vista: 'ventas' | 'produccion' }) {
   const faltantes = useFaltantesPedido();
   const filas = faltantes.data ?? [];
+  if (faltantes.isError && vista === 'ventas')
+    return (
+      <Alert color="red" variant="light" title="No se pudieron cargar los faltantes">
+        Recargá la página. Si sigue igual, avisale a Administración.
+      </Alert>
+    );
   if (filas.length === 0)
     return vista === 'ventas' && faltantes.isSuccess ? (
       <Paper withBorder radius="lg" p="md">
@@ -173,7 +179,8 @@ export function PanelFaltantes({ vista }: { vista: 'ventas' | 'produccion' }) {
         <Alert color="estadoAprobado" variant="light" mb="sm">
           Según el sistema hay stock para completar {completables}{' '}
           {completables === 1 ? 'faltante' : 'faltantes'}: confirmalo en el depósito (lo
-          armado sin reservar no se descuenta) y consultale al cliente si lo quiere. Cuando cargues su próximo pedido, la app te ofrece agregarlo.
+          armado sin reservar no se descuenta) y consultale al cliente si lo quiere.
+          Cuando cargues su próximo pedido, la app te ofrece agregarlo.
         </Alert>
       ) : (
         <Text size="sm" c="dimmed" mb="sm">

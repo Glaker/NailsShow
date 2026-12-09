@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Group, Modal, PasswordInput, Stack, Text } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
-import { useSesion } from './sesion';
+import { mensajeDeAuth, useSesion } from './sesion';
 
 /**
  * Reingreso sobre la pantalla abierta (bloque 1.2).
@@ -26,9 +26,10 @@ export function ModalReingreso() {
       await ingresar(vencida.email, password);
       setPassword('');
     } catch (e) {
-      const texto = e instanceof Error ? e.message : String(e);
       setError(
-        /invalid login credentials/i.test(texto) ? 'Contraseña incorrecta.' : texto,
+        e instanceof Error && /invalid login credentials/i.test(e.message)
+          ? 'Contraseña incorrecta.'
+          : mensajeDeAuth(e),
       );
     } finally {
       setEnviando(false);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Children, useState } from 'react';
 import { Alert, Badge, Paper, Skeleton, Stack, Table, Tabs, Text } from '@mantine/core';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
@@ -13,11 +13,11 @@ import {
   useResultadoMensual,
   useVentasMensuales,
 } from '@/lib/consultasAdministracion';
+import { ErrorDeCarga } from './compartidos';
 
 /**
- * Reportes de Administración (§3 del documento): se arman solos con la
- * operatoria diaria. Son de gestión: la liquidación de IVA y los estados
- * contables los hace el estudio (D-34).
+ * Reportes de Administración: se arman solos con la operatoria diaria. Son de
+ * gestión: la liquidación de IVA y los estados contables los hace el estudio.
  */
 export function PaginaReportes() {
   const [vista, setVista] = useState<string | null>('iva');
@@ -84,7 +84,17 @@ function Tabla({
               ))}
             </Table.Tr>
           </Table.Thead>
-          <Table.Tbody>{children}</Table.Tbody>
+          <Table.Tbody>
+            {Children.count(children) === 0 ? (
+              <Table.Tr>
+                <Table.Td colSpan={cabeza.length} ta="center" c="dimmed">
+                  Sin datos todavía.
+                </Table.Td>
+              </Table.Tr>
+            ) : (
+              children
+            )}
+          </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
     </Paper>
@@ -106,6 +116,7 @@ const Nota = ({ children }: { children: React.ReactNode }) => (
 function Iva() {
   const iva = useIvaMensual();
   if (iva.isLoading) return <Skeleton h={200} />;
+  if (iva.isError) return <ErrorDeCarga error={iva.error} />;
   const filas = iva.data ?? [];
   const homologacion = filas.some((f) => Number(f.debito_homologacion) > 0);
   return (
@@ -133,14 +144,18 @@ function Iva() {
             <Num v={f.debito_fiscal} />
             <Num v={f.credito_fiscal} />
             <Table.Td ta="right">
-              <Badge
-                color={Number(f.posicion) > 0 ? 'red' : 'estadoAprobado'}
-                variant="light"
-                size="lg"
-              >
-                {Number(f.posicion) > 0 ? 'a pagar ' : 'a favor '}
-                {pesos(Math.abs(Number(f.posicion)))}
-              </Badge>
+              {Number(f.posicion) === 0 ? (
+                <Text size="sm">—</Text>
+              ) : (
+                <Badge
+                  color={Number(f.posicion) > 0 ? 'red' : 'estadoAprobado'}
+                  variant="light"
+                  size="lg"
+                >
+                  {Number(f.posicion) > 0 ? 'a pagar ' : 'a favor '}
+                  {pesos(Math.abs(Number(f.posicion)))}
+                </Badge>
+              )}
             </Table.Td>
             <Num v={f.compras_sin_iva_discriminado} />
             <Num v={f.compras_sin_factura} />
@@ -154,6 +169,7 @@ function Iva() {
 function Ventas() {
   const ventas = useVentasMensuales();
   if (ventas.isLoading) return <Skeleton h={200} />;
+  if (ventas.isError) return <ErrorDeCarga error={ventas.error} />;
   const filas = (ventas.data ?? []).filter((v) => v.ambiente === 'PRODUCCION');
   const porMes = new Map<string, { neto: number; facturas: number; clientes: number }>();
   for (const v of filas) {
@@ -168,8 +184,8 @@ function Ventas() {
     <Stack gap="md">
       {filas.length === 0 ? (
         <Nota>
-          Todavía no hay facturas autorizadas en producción: la facturación está en
-          homologación.
+          Todavía no hay facturas autorizadas en producción. Las de homologación no son
+          fiscales y no se cuentan.
         </Nota>
       ) : null}
       <Tabla cabeza={['Mes', 'Facturado neto', 'Facturas', 'Clientes']}>
@@ -207,12 +223,13 @@ function Ventas() {
 function Resultado() {
   const r = useResultadoMensual();
   if (r.isLoading) return <Skeleton h={200} />;
+  if (r.isError) return <ErrorDeCarga error={r.error} />;
   return (
     <Stack gap="md">
       <Nota>
         Resultado de gestión: ventas netas facturadas menos compras netas menos otros
         egresos de caja. No es un estado contable: no tiene costo de lo vendido ni
-        devengamiento (el sistema todavía no tiene costos, D-36).
+        devengamiento: el sistema todavía no tiene el costo de lo que se vende.
       </Nota>
       <Tabla cabeza={['Mes', 'Ventas netas', 'Compras', 'Otros egresos', 'Resultado']}>
         {(r.data ?? []).map((f) => (
@@ -239,6 +256,7 @@ function Resultado() {
 function CashReal() {
   const r = useCashFlowReal();
   if (r.isLoading) return <Skeleton h={200} />;
+  if (r.isError) return <ErrorDeCarga error={r.error} />;
   return (
     <Stack gap="md">
       <Nota>
@@ -270,6 +288,7 @@ function CashReal() {
 function CashProyectado() {
   const r = useCashFlowProyectado();
   if (r.isLoading) return <Skeleton h={200} />;
+  if (r.isError) return <ErrorDeCarga error={r.error} />;
   const filas = r.data ?? [];
   const conFecha = filas.filter((f) => f.fecha);
   const sinFecha = filas.filter((f) => !f.fecha);
@@ -283,7 +302,7 @@ function CashProyectado() {
       <Nota>
         Compromisos con fecha: vencimientos de proveedores y solicitudes de pago. Las
         cobranzas pendientes van aparte porque las facturas no tienen vencimiento cargado.
-        Sueldos e impuestos esperan su módulo (D-34).
+        Sueldos e impuestos no están incluidos.
       </Nota>
       <Tabla cabeza={['Fecha · concepto', 'Importe']} ancho={520}>
         {conFecha.map((f) => (
@@ -301,8 +320,13 @@ function CashProyectado() {
       {sinFecha.length > 0 ? (
         <>
           <Text fw={600}>
-            Sin fecha: {pesos(sinFecha.reduce((a, f) => a + Number(f.importe), 0))} a
-            cobrar y{' '}
+            Sin fecha:{' '}
+            {pesos(
+              sinFecha
+                .filter((f) => Number(f.importe) > 0)
+                .reduce((a, f) => a + Number(f.importe), 0),
+            )}{' '}
+            a cobrar y{' '}
             {pesos(
               -sinFecha
                 .filter((f) => Number(f.importe) < 0)
@@ -339,6 +363,7 @@ const SITUACION: Record<string, { texto: string; color: string }> = {
 function Compras() {
   const c = useComprasTrazadas();
   if (c.isLoading) return <Skeleton h={200} />;
+  if (c.isError) return <ErrorDeCarga error={c.error} />;
   return (
     <Stack gap="md">
       <Nota>

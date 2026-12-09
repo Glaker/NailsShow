@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Alert,
   Button,
   Checkbox,
   Group,
@@ -25,7 +26,7 @@ import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { TarjetaIndicador } from '@/components/TarjetaIndicador';
 import { Vacio } from '@/components/Vacio';
 import { useSesion, useTieneRol } from '@/features/auth/sesion';
-import { useInsumos, useProveedores } from '@/lib/consultas';
+import { mensajeError, useInsumos, useProveedores } from '@/lib/consultas';
 import { diasHasta, fecha, fechaHora, numero } from '@/lib/formato';
 import {
   ROLES_ESCRIBEN_AVISOS,
@@ -167,6 +168,10 @@ export function PaginaComprasPendientes() {
 
       {avisos.isLoading ? (
         <Skeleton h={240} />
+      ) : avisos.isError ? (
+        <Alert color="red" variant="light" radius="md">
+          No se pudieron leer las compras pendientes: {mensajeError(avisos.error)}
+        </Alert>
       ) : (
         <Stack gap="md">
           <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
@@ -438,7 +443,10 @@ export function PaginaComprasPendientes() {
 
       <Modal
         opened={descartando !== null}
-        onClose={() => setDescartando(null)}
+        onClose={() => {
+          setDescartando(null);
+          setMotivo('');
+        }}
         title={
           descartando && descartando.length > 1
             ? `Descartar ${descartando.length} compras`
@@ -455,6 +463,7 @@ export function PaginaComprasPendientes() {
           </Text>
           <Textarea
             label="Motivo"
+            description="Al menos 5 letras."
             withAsterisk
             autosize
             minRows={2}
@@ -463,7 +472,14 @@ export function PaginaComprasPendientes() {
             onChange={(e) => setMotivo(e.currentTarget.value)}
           />
           <Group justify="flex-end">
-            <Button variant="subtle" color="gray" onClick={() => setDescartando(null)}>
+            <Button
+              variant="subtle"
+              color="gray"
+              onClick={() => {
+                setDescartando(null);
+                setMotivo('');
+              }}
+            >
               Volver
             </Button>
             <Button

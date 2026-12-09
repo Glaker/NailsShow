@@ -55,6 +55,8 @@ export async function preguntar(
       resto = lineas.pop() ?? '';
       for (const l of lineas) if (l.trim()) alEvento(JSON.parse(l) as Evento);
     }
+    // Una última línea sin salto de línea también es un evento.
+    if (resto.trim()) alEvento(JSON.parse(resto) as Evento);
   } catch {
     if (!signal.aborted) alEvento({ t: 'aviso', v: AVISO_ERROR });
   }

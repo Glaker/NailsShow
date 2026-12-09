@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Group, NumberInput, Stack, Text, Textarea } from '@mantine/core';
 import { IconAlertTriangle, IconCheck, IconX } from '@tabler/icons-react';
+import { modals } from '@mantine/modals';
 import { useControlRapidoMP } from '@/lib/consultasAnalisis';
 
 export interface LoteAControlar {
@@ -77,7 +78,8 @@ export function ControlRapidoMP({
   const marcar = (k: string) => (v: boolean) => setR((x) => ({ ...x, [k]: v }));
 
   const respondido =
-    Object.values(r).every((v) => v !== null) && typeof contenedores === 'number';
+    Object.values(r).every((v) => v !== null) && typeof contenedores === 'number' &&
+    contenedores >= 1;
   // RN-10: con el contenedor, el rótulo o el protocolo mal no se muestrea
   // (gmp.registrar_muestreo). No es un rechazo, es una no conformidad de DT.
   const noSeMuestrea =
@@ -85,6 +87,20 @@ export function ControlRapidoMP({
   const puedeAprobar = respondido && !noSeMuestrea && r.protocolo && r.aspecto && r.olor;
 
   const enviar = (aprobado: boolean) =>
+    modals.openConfirmModal({
+      title: aprobado ? 'Aprobar el lote' : 'Rechazar el lote',
+      children: (
+        <Text>
+          {aprobado
+            ? 'El lote queda aprobado con tu nombre y no se puede deshacer.'
+            : 'El lote queda rechazado con tu nombre y no se puede deshacer.'}
+        </Text>
+      ),
+      labels: { confirm: aprobado ? 'Aprobar' : 'Rechazar', cancel: 'Volver' },
+      confirmProps: { color: aprobado ? 'estadoAprobado' : 'estadoRechazado' },
+      onConfirm: () => enviarYa(aprobado),
+    });
+  const enviarYa = (aprobado: boolean) =>
     controlar.mutate(
       {
         loteId: lote.id,
@@ -111,7 +127,7 @@ export function ControlRapidoMP({
         <NumberInput
           w={176}
           size="md"
-          min={0}
+          min={1}
           allowDecimal={false}
           value={contenedores}
           onChange={setContenedores}
@@ -153,7 +169,7 @@ export function ControlRapidoMP({
       />
       {noSeMuestrea ? (
         <Alert color="estadoCuarentena" icon={<IconAlertTriangle size={18} />}>
-          Con el contenedor, el rótulo o el protocolo mal no se muestrea (RN-10). Dejalo
+          Con el contenedor, el rótulo o el protocolo mal no se muestrea. Dejalo
           en cuarentena y avisá a Dirección Técnica: corresponde una no conformidad.
         </Alert>
       ) : null}
@@ -166,7 +182,7 @@ export function ControlRapidoMP({
             size="md"
             color="estadoRechazado"
             leftSection={<IconX size={18} />}
-            disabled={!respondido || noSeMuestrea}
+            disabled={!respondido || noSeMuestrea || controlar.isPending}
             loading={controlar.isPending && controlar.variables.aprobado === false}
             onClick={() => enviar(false)}
           >
@@ -176,7 +192,7 @@ export function ControlRapidoMP({
             size="md"
             color="estadoAprobado"
             leftSection={<IconCheck size={18} />}
-            disabled={!puedeAprobar}
+            disabled={!puedeAprobar || controlar.isPending}
             loading={controlar.isPending && controlar.variables.aprobado === true}
             onClick={() => enviar(true)}
           >

@@ -38,8 +38,8 @@ import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { TarjetaIndicador } from '@/components/TarjetaIndicador';
 import { Vacio } from '@/components/Vacio';
 import { useTieneRol } from '@/features/auth/sesion';
-import { useInsumos, useProductos } from '@/lib/consultas';
-import { fechaHora, numero } from '@/lib/formato';
+import { mensajeError, useInsumos, useProductos } from '@/lib/consultas';
+import { etiquetaEnum, fechaHora, numero } from '@/lib/formato';
 import {
   ROLES_ESCRIBEN_AVISOS,
   ROLES_ESCRIBEN_PEDIDOS,
@@ -237,6 +237,13 @@ export function PaginaPedido() {
   );
 
   if (pedido.isLoading) return <Skeleton h={320} />;
+  if (pedido.isError && !pedido.data) {
+    return (
+      <Alert color="red" variant="light" radius="md" title="No se pudo leer el pedido">
+        {mensajeError(pedido.error)}
+      </Alert>
+    );
+  }
   if (!pedido.data) {
     return (
       <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
@@ -495,7 +502,7 @@ export function PaginaPedido() {
                   <Table.Tbody>
                     {lista.map((r) => (
                       <FilaRenglon
-                        key={r.id}
+                        key={`${r.id}-${r.cantidad}`}
                         renglon={r}
                         producto={productoPorId.get(r.producto_id)}
                         sinLista={sinLista.some((s) => s.id === r.id)}
@@ -538,6 +545,10 @@ export function PaginaPedido() {
         ) : p.estado === 'CANCELADO' || sinRenglones ? null : faltantes.isLoading ||
           conLista.isLoading ? (
           <Skeleton h={160} />
+        ) : faltantes.isError ? (
+          <Alert color="red" variant="light" radius="md" title="No se pudo calcular qué falta">
+            {mensajeError(faltantes.error)}
+          </Alert>
         ) : (
           <Stack gap="md">
             {sinLista.length > 0 ? (
@@ -898,7 +909,7 @@ function FaltantesDePedido({
         />
         <TarjetaIndicador
           etiqueta="Anotados para comprar"
-          valor={`${filas.length - porAnotar.length} de ${filas.length}`}
+          valor={`${filas.filter((f) => deEste.has(f.insumo_id)).length} de ${filas.length}`}
           icono={IconChecks}
           detalle="Quedan en Compras pendientes."
         />
@@ -996,10 +1007,10 @@ function FaltantesDePedido({
                           <Text size="sm">{f.proveedor}</Text>
                           {f.proveedor_estado && f.proveedor_estado !== 'APROBADO' ? (
                             <Tooltip
-                              label={`Proveedor ${f.proveedor_estado.toLowerCase()}`}
+                              label={`Proveedor ${etiquetaEnum(f.proveedor_estado).toLowerCase()}`}
                             >
                               <Badge color="estadoEnAnalisis" variant="light" radius="sm">
-                                {f.proveedor_estado}
+                                {etiquetaEnum(f.proveedor_estado)}
                               </Badge>
                             </Tooltip>
                           ) : null}

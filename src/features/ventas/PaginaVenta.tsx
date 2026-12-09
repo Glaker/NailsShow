@@ -149,6 +149,7 @@ function PrecioManual({
             </Button>
             <Button
               size="compact-sm"
+              disabled={borrador === ''}
               onClick={() => {
                 onCambiar(Number(borrador) || 0);
                 setAbierto(false);
@@ -515,6 +516,19 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
     g && g.descuento_pct !== null ? 'fijo' : 'escala',
   );
   const [descFijo, setDescFijo] = useState<number | string>(g?.descuento_pct ?? 30);
+  // Un solo envío a la vez: guardar + aprobar/reservar son varios pasos seguidos.
+  const [ocupado, setOcupado] = useState(false);
+  const correr = async (paso: () => Promise<unknown>) => {
+    if (ocupado) return;
+    setOcupado(true);
+    try {
+      await paso();
+    } catch {
+      // El error ya se avisó desde la mutación (avisarError).
+    } finally {
+      setOcupado(false);
+    }
+  };
   const [cant, setCant] = useState(
     () => new Map((datos?.renglones ?? []).map((r) => [r.producto_id, r.cantidad])),
   );
@@ -694,15 +708,20 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
       lineas: lineas(),
       previos: venta.data?.renglones ?? [],
     });
-    if (agregados.size > 0) {
-      await resolverFaltantes.mutateAsync({
-        faltantes: [...agregados.values()],
-        accion: 'AGREGADO',
-        destino: nuevoId,
-      });
-      setAgregados(new Map());
+    try {
+      if (agregados.size > 0) {
+        await resolverFaltantes.mutateAsync({
+          faltantes: [...agregados.values()],
+          accion: 'AGREGADO',
+          destino: nuevoId,
+        });
+        setAgregados(new Map());
+      }
+    } finally {
+      // Con el pedido ya guardado hay que pasar a su dirección aunque falle lo de
+      // los faltantes: si no, otro «Guardar» crearía un pedido duplicado.
+      if (nuevo) void navigate(`/ventas/${nuevoId}`, { replace: true });
     }
-    if (nuevo) void navigate(`/ventas/${nuevoId}`, { replace: true });
     return nuevoId;
   };
 
@@ -800,10 +819,10 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
             <Button
               color="teal"
               leftSection={<IconBookmark size={18} />}
-              loading={reservarTodo.isPending}
+              loading={reservarTodo.isPending || ocupado}
               disabled={!puedeReservarAlgo}
               onClick={() =>
-                void (async () => {
+                void correr(async () => {
                   const pid = editable ? await guardarBorrador() : id;
                   await reservarTodo.mutateAsync({
                     pedidoId: pid,
@@ -818,7 +837,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
                       }))
                       .filter((r) => r.cantidad > 0),
                   });
-                })()
+                })
               }
             >
               Reservar todo
@@ -830,11 +849,11 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
               leftSection={<IconBookmark size={18} />}
               loading={editable && guardar.isPending && !pedirFecha.isPending}
               onClick={() =>
-                void (async () => {
+                void correr(async () => {
                   // Sin aprobar: se guarda antes, para reservar sobre lo que pide de verdad.
                   if (editable) await guardarBorrador();
                   setReservando(true);
-                })()
+                })
               }
             >
               Reservar stock de {nombreOrigen}
@@ -882,7 +901,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
                 variant="default"
                 loading={guardar.isPending && !pedirFecha.isPending}
                 disabled={!cliente.trim()}
-                onClick={() => void guardarBorrador()}
+                onClick={() => void correr(guardarBorrador)}
               >
                 {etapa === 'BORRADOR' ? 'Guardar borrador' : 'Guardar cambios'}
               </Button>
@@ -894,12 +913,12 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
                   color="estadoAprobado"
                   leftSection={<IconCircleCheck size={18} />}
                   disabled={!cliente.trim()}
-                  loading={aprobarReservada.isPending}
+                  loading={aprobarReservada.isPending || ocupado}
                   onClick={() =>
-                    void (async () => {
+                    void correr(async () => {
                       const pid = await guardarBorrador();
                       await aprobarReservada.mutateAsync(pid);
-                    })()
+                    })
                   }
                 >
                   Aprobar: está todo reservado
@@ -910,10 +929,10 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
                   disabled={!cliente.trim() || pedidos.length === 0}
                   loading={pedirFecha.isPending}
                   onClick={() =>
-                    void (async () => {
+                    void correr(async () => {
                       const pid = await guardarBorrador();
                       await pedirFecha.mutateAsync(pid);
-                    })()
+                    })
                   }
                 >
                   {sinStock.length
@@ -930,10 +949,10 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
                   disabled={!cliente.trim()}
                   loading={guardar.isPending && conFaltantes}
                   onClick={() =>
-                    void (async () => {
+                    void correr(async () => {
                       await guardarBorrador();
                       setConFaltantes(true);
-                    })()
+                    })
                   }
                 >
                   Aprobar con faltantes
@@ -1346,8 +1365,8 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           onChange={(e) => setSoloPedido(e.currentTarget.checked)}
         />
         <Text size="xs" c="dimmed">
-          Lista {filas[0]?.numero_lista ?? ''} · precios con IVA · los pack se cargan en
-          packs
+          Lista {filas[0]?.numero_lista ?? ''} · precios con IVA incluido · en los packs,
+          la cantidad es de packs
         </Text>
       </Group>
 
@@ -1556,7 +1575,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
                           </Stack>
                         ) : r ? (
                           <Text size="xs" ff="monospace">
-                            {numero(r.de_calle5 ?? 0)} de C5
+                            {numero(r.de_calle5 ?? 0)} de {nombreOrigen}
                             {(r.a_producir ?? 0) > 0
                               ? ` · ${numero(r.a_producir ?? 0)} a producir`
                               : ''}
@@ -1742,14 +1761,15 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
             </Table.Tbody>
           </Table>
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setConfirmando(false)}>
+            <Button variant="default" size="md" onClick={() => setConfirmando(false)}>
               Volver
             </Button>
             <Button
+              size="md"
               leftSection={<IconCircleCheck size={18} />}
               loading={guardar.isPending || enviar.isPending}
               onClick={() =>
-                void (async () => {
+                void correr(async () => {
                   const pid = await guardarBorrador();
                   await enviar.mutateAsync({
                     id: pid,
@@ -1762,7 +1782,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
                     }),
                   });
                   setConfirmando(false);
-                })()
+                })
               }
             >
               Aprobar
@@ -1792,10 +1812,11 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
             onChange={(e) => setMotivoFinal(e.currentTarget.value)}
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setFinalizando(false)}>
+            <Button variant="default" size="md" onClick={() => setFinalizando(false)}>
               Volver
             </Button>
             <Button
+              size="md"
               color="teal"
               loading={finalizar.isPending}
               onClick={() =>
@@ -1840,10 +1861,11 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
             onChange={(e) => setNotaFaltantes(e.currentTarget.value)}
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setConFaltantes(false)}>
+            <Button variant="default" size="md" onClick={() => setConFaltantes(false)}>
               Volver
             </Button>
             <Button
+              size="md"
               color="estadoAprobado"
               disabled={!notaFaltantes.trim()}
               loading={aprobarFaltantes.isPending}
@@ -1897,10 +1919,11 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
             onChange={(e) => setBajarStock(e.currentTarget.checked)}
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setDespachando(false)}>
+            <Button variant="default" size="md" onClick={() => setDespachando(false)}>
               Volver
             </Button>
             <Button
+              size="md"
               color="teal"
               loading={despachar.isPending}
               onClick={() =>
@@ -1940,10 +1963,11 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
             data-autofocus
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setEditRes(null)}>
+            <Button variant="default" size="md" onClick={() => setEditRes(null)}>
               Volver
             </Button>
             <Button
+              size="md"
               loading={cambiarReserva.isPending}
               disabled={editRes === null || editRes.cantidad === ''}
               onClick={() =>
@@ -1985,10 +2009,11 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
             onChange={(e) => setMotivoDescarte(e.currentTarget.value)}
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setDescartando(false)}>
+            <Button variant="default" size="md" onClick={() => setDescartando(false)}>
               Volver
             </Button>
             <Button
+              size="md"
               color="estadoRechazado"
               loading={descartar.isPending}
               onClick={() =>

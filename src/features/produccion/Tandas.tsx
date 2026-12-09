@@ -202,11 +202,15 @@ export function ModalEnvasado({
     (f) => f.falta > 0 || f.necesita === null,
   );
   const hoy = reparto.reduce((a, r) => a + r.unidades, 0);
+  /* Hasta que la cuenta de insumos no responda por lo escrito, no se carga. */
+  const calculando =
+    JSON.stringify(reparto) !== JSON.stringify(repartoQuieto) || faltantes.isFetching;
   const nombre = (id: string) => familia.find((p) => p.id === id)?.nombre ?? 'Producto';
   const listo =
     granelAprobado &&
     dia !== null &&
     (hoy > 0 || finaliza) &&
+    !calculando &&
     lista_falta.length === 0 &&
     (!finaliza || (obtenida !== '' && Number(obtenida) >= 0));
 

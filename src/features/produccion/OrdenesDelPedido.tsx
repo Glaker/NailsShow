@@ -31,7 +31,7 @@ export function OrdenesDelPedido({
           <Text fw={600}>Órdenes de producción</Text>
         </Group>
         {puede && abierto ? (
-          <Button size="compact-md" variant="light" onClick={() => setAbriendo(true)}>
+          <Button size="md" variant="light" onClick={() => setAbriendo(true)}>
             Abrir orden
           </Button>
         ) : null}

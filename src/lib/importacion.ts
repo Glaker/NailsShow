@@ -48,30 +48,45 @@ export type ResultadoLectura =
 
 /** Serie de fecha de Excel (días desde 1899-12-30) a 'AAAA-MM-DD'. */
 export function fechaDeExcel(v: Celda): string | null {
-  if (typeof v === 'number' && v > 0 && v < 2958466) {
-    const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000);
+  // Día, mes y año que existan de verdad: 31/02 o el mes 13 no pasan a la base.
+  const valida = (a: number, m: number, d: number) => {
+    const x = new Date(Date.UTC(a, m - 1, d));
+    return x.getUTCFullYear() === a && x.getUTCMonth() === m - 1 && x.getUTCDate() === d;
+  };
+  if (typeof v === 'number' && v >= 1 && v < 2958466) {
+    // floor: 46296,9 es el 1/10 a las 21:36, no el 2/10.
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000);
     return d.toISOString().slice(0, 10);
   }
   if (typeof v === 'string') {
     const s = v.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const i = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (i) return valida(+i[1]!, +i[2]!, +i[3]!) ? s : null;
     const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
-    if (m) return `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`;
+    if (m && valida(+m[3]!, +m[2]!, +m[1]!))
+      return `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`;
   }
   return null;
 }
 
-/** Número de una celda: acepta 1234,56 y 1.234,56 escritos como texto. */
+/**
+ * Número de una celda: acepta 1234,56 y 1.234,56 escritos como texto. «1.500»
+ * sin coma es ambiguo (¿uno con cinco o mil quinientos?) y se rechaza.
+ */
 function numeroDe(v: Celda): number | null {
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
   if (typeof v !== 'string' || !v.trim()) return null;
   const s = v.trim().replace(/\s/g, '');
+  if (!s.includes(',') && /^-?\d{1,3}(\.\d{3})+$/.test(s)) return null;
   const normal = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
+  if (!/^-?\d+(\.\d+)?$/.test(normal)) return null; // sin «1e3», «0x10» ni «Infinity»
   const n = Number(normal);
   return Number.isFinite(n) ? n : null;
 }
 
 const vacio = (v: Celda) => v === null || (typeof v === 'string' && v.trim() === '');
+
+const MAX_RENGLONES = 5000;
 
 export function leerPlantilla<C>(
   filas: Celda[][],
@@ -97,6 +112,11 @@ export function leerPlantilla<C>(
       error: `La planilla no respeta la plantilla «${plantilla.titulo}»: ${partes.join('; ')}. Descargá la plantilla desde «Más información».`,
     };
   }
+  if (filas.length > MAX_RENGLONES + 1)
+    return {
+      ok: false,
+      error: `La planilla tiene más de ${MAX_RENGLONES} renglones: dividila en partes.`,
+    };
   const indice = new Map(encabezado.map((h, i) => [h, i]));
   const renglones: RenglonLeido[] = [];
   filas.slice(1).forEach((f, i) => {
@@ -162,7 +182,7 @@ export const PLANTILLA_COSTOS_MP: Plantilla<ContextoCostos> = {
   titulo: 'Costos de materias primas',
   archivo: 'plantilla_costos_materias_primas.xlsx',
   descripcion:
-    'Un precio de referencia por renglón, con o sin IVA (la base guarda el neto). Carga un precio nuevo para cada insumo (el anterior queda en el historial); no cambia lo que se pagó en cada lote. En líquidos y polvos, cantidad y unidad son las de la presentación de compra (D-42).',
+    'Un precio de referencia por renglón, con o sin IVA (la base guarda el neto). Carga un precio nuevo para cada insumo (el anterior queda en el historial); no cambia lo que se pagó en cada lote. En líquidos y polvos, cantidad y unidad son las de la presentación de compra.',
   columnas: [
     {
       clave: 'codigo_insumo',
@@ -190,7 +210,7 @@ export const PLANTILLA_COSTOS_MP: Plantilla<ContextoCostos> = {
       clave: 'alicuota',
       tipo: 'numero',
       requerida: false,
-      descripcion: 'Alícuota de IVA; sólo si incluye_iva es SI',
+      descripcion: 'Alícuota de IVA; solo si incluye_iva es SI',
       ejemplo: null,
     },
     {
@@ -220,7 +240,7 @@ export const PLANTILLA_COSTOS_MP: Plantilla<ContextoCostos> = {
       clave: 'tipo_cambio',
       tipo: 'numero',
       requerida: false,
-      descripcion: 'Pesos por dólar; sólo si la moneda es USD',
+      descripcion: 'Pesos por dólar; solo si la moneda es USD',
       ejemplo: null,
     },
     {
@@ -248,7 +268,7 @@ export const PLANTILLA_COSTOS_MP: Plantilla<ContextoCostos> = {
     if (f.incluye_iva === 'SI' && ![10.5, 21, 27].includes(f.alicuota as number))
       errores.push('con IVA incluido va la alícuota (10,5, 21 o 27)');
     if (f.incluye_iva !== 'SI' && f.alicuota !== null)
-      errores.push('la alícuota va sólo si incluye_iva es SI');
+      errores.push('la alícuota va solo si incluye_iva es SI');
     if (typeof f.cantidad === 'number' && f.cantidad <= 0)
       errores.push('la cantidad tiene que ser mayor que cero');
     if (f.moneda === 'USD' && !(typeof f.tipo_cambio === 'number' && f.tipo_cambio > 0))

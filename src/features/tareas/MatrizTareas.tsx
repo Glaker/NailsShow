@@ -10,6 +10,7 @@ import {
   TextInput,
   Textarea,
 } from '@mantine/core';
+import { modals } from '@mantine/modals';
 import { IconPlus } from '@tabler/icons-react';
 import { useSesion } from '@/features/auth/sesion';
 import { useNomina } from '@/lib/consultasComercial';
@@ -235,6 +236,7 @@ export function MatrizTareas() {
                   onPointerDown={(e) => agarrar(e, t)}
                   onPointerMove={arrastrar}
                   onPointerUp={soltar}
+                  onPointerCancel={() => setArrastre(null)}
                   role="button"
                   tabIndex={0}
                   aria-label={`${t.titulo}, de ${autor}`}
@@ -286,6 +288,7 @@ export function MatrizTareas() {
                       <Button
                         size="compact-md"
                         color="estadoAprobado"
+                        loading={cerrar.isPending}
                         onClick={() => cerrar.mutate({ id: t.id, como: 'hecha' })}
                       >
                         Hecha
@@ -304,7 +307,21 @@ export function MatrizTareas() {
                             size="compact-md"
                             variant="subtle"
                             color="gray"
-                            onClick={() => cerrar.mutate({ id: t.id, como: 'archivada' })}
+                            disabled={cerrar.isPending}
+                            onClick={() =>
+                              modals.openConfirmModal({
+                                title: 'Sacar la tarea',
+                                children: (
+                                  <Text size="sm">
+                                    «{t.titulo}» deja de verse en la matriz.
+                                  </Text>
+                                ),
+                                labels: { confirm: 'Sacar', cancel: 'No sacar' },
+                                confirmProps: { color: 'red' },
+                                onConfirm: () =>
+                                  cerrar.mutate({ id: t.id, como: 'archivada' }),
+                              })
+                            }
                           >
                             Sacar
                           </Button>
@@ -335,6 +352,10 @@ export function MatrizTareas() {
             </Group>
           ))}
         </Group>
+      ) : tareas.isError ? (
+        <Text size="sm" c="red" role="alert">
+          No pudimos cargar las tareas. Cerrá y volvé a abrir para probar de nuevo.
+        </Text>
       ) : (
         <Text size="sm" c="dimmed">
           Todavía no hay tareas. Tocá «Nueva tarea» y después arrastrá el pin donde va.
@@ -346,7 +367,11 @@ export function MatrizTareas() {
 
 /** «Creado por … el 21/10»: sin hora (pedido del 2026-10-21). */
 const diaMes = (iso: string) =>
-  new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+  new Date(iso).toLocaleDateString('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'America/Argentina/Buenos_Aires',
+  });
 
 /** Cambiar el texto, el detalle o si es común. Solo quien la cargó. */
 function EditarTarea({ t, onListo }: { t: TareaEquipo; onListo: () => void }) {

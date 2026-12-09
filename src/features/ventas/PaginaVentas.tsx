@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  Alert,
   Anchor,
   Badge,
   Button,
@@ -34,11 +35,11 @@ import { useEnviadosPorCliente } from '@/lib/consultasClientesUsuarios';
 const pesos = (n: number) => `$${numero(n, 0)}`;
 type Filtro = 'abiertos' | 'entregados' | 'todos' | 'faltantes';
 
-/** Color de la fila, como en la planilla: verde entregado y pago, naranja con algo pendiente. */
 /** Todavía no se aprobó: no reservó nada ni mandó nada a Producción (20261019120100). */
 const sinAprobar = (v: FilaVenta) =>
   (ESTADOS_SIN_APROBAR as readonly string[]).includes(v.estado);
 
+/** Color de la fila, como en la planilla: verde entregado y pago, naranja con algo pendiente. */
 function tono(v: FilaVenta): string | undefined {
   if (sinAprobar(v)) return undefined;
   if (v.entregado_en && v.estado_pago === 'PAGO')
@@ -127,6 +128,7 @@ export function PaginaVentas() {
           <Button
             component={Link}
             to="/ventas/nuevo"
+            size="md"
             leftSection={<IconPlus size={18} />}
           >
             Nuevo pedido
@@ -174,12 +176,28 @@ export function PaginaVentas() {
         <PanelFaltantes vista="ventas" />
       ) : ventas.isLoading ? (
         <Skeleton h={320} radius="lg" />
+      ) : ventas.isError ? (
+        <Alert color="red" variant="light" title="No se pudieron cargar los pedidos">
+          Recargá la página. Si sigue igual, avisale a Administración.
+        </Alert>
       ) : filas.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio
             icono={IconShoppingCart}
-            titulo={texto ? 'Nada coincide con la búsqueda' : 'Todavía no hay pedidos'}
-            descripcion="Cargá el primero con «Nuevo pedido»: es la lista de precios con una columna de cantidad."
+            titulo={
+              texto
+                ? 'Nada coincide con la búsqueda'
+                : filtro === 'abiertos'
+                  ? 'No hay pedidos abiertos'
+                  : filtro === 'entregados'
+                    ? 'Todavía no se entregó ningún pedido'
+                    : 'Todavía no hay pedidos'
+            }
+            descripcion={
+              texto
+                ? 'Probá con otro cliente, número o destino.'
+                : 'Cargá uno con «Nuevo pedido».'
+            }
           />
         </Paper>
       ) : (

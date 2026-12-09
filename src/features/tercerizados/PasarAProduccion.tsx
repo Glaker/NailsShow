@@ -42,6 +42,21 @@ export function PasarAProduccion({
   const [elegido, setElegido] = useState<Record<string, Origen>>({});
 
   if (insumos.isLoading) return <Skeleton h={200} />;
+  if (insumos.isError) {
+    // Sin la lista no se puede elegir nada: pasar igual mandaría cero orígenes.
+    return (
+      <Stack gap="md">
+        <Alert color="red" variant="light" radius="md" role="alert">
+          No pudimos cargar los insumos del pedido. Cerrá esta ventana y probá de nuevo.
+        </Alert>
+        <Group justify="flex-end">
+          <Button variant="subtle" color="gray" onClick={onListo}>
+            Volver
+          </Button>
+        </Group>
+      </Stack>
+    );
+  }
   const filas = insumos.data ?? [];
   const origen = (i: (typeof filas)[number]): Origen =>
     i.propio_tercero ? 'TERCERO' : (elegido[i.insumo_id] ?? (i.origen as Origen));
@@ -93,7 +108,7 @@ export function PasarAProduccion({
                     </Table.Td>
                     <Table.Td ta="right">
                       <Text size="sm" ff="monospace" fw={600}>
-                        {numero(Number(i.necesario), 2)} {u(i.unidad)}
+                        {numero(Number(i.necesario), 3)} {u(i.unidad)}
                       </Text>
                     </Table.Td>
                     <Table.Td ta="right">
@@ -104,12 +119,12 @@ export function PasarAProduccion({
                       >
                         {i.propio_tercero
                           ? '—'
-                          : numero(Number(i.disponible_nailshow), 2)}
+                          : numero(Number(i.disponible_nailshow), 3)}
                       </Text>
                     </Table.Td>
                     <Table.Td ta="right">
                       <Text size="sm" ff="monospace">
-                        {numero(Number(i.disponible_tercero), 2)}
+                        {numero(Number(i.disponible_tercero), 3)}
                       </Text>
                     </Table.Td>
                     <Table.Td>

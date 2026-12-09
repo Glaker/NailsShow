@@ -192,12 +192,14 @@ export function useCopiarComponentes() {
         });
         if (p.error) throw p.error;
       }
-      return Number(r.data);
+      return Number(r.data ?? 0);
     },
     onSuccess: (n) => {
       invalidar(qc);
       void qc.invalidateQueries({ queryKey: ['formula-completa'] });
-      avisarExito(`Se pegaron ${n} componentes. Revisalos y ajustá lo que haga falta.`);
+      avisarExito(
+        `${n === 1 ? 'Se pegó 1 componente' : `Se pegaron ${n} componentes`}. Revisalos y ajustá lo que haga falta.`,
+      );
     },
     onError: avisarError,
   });

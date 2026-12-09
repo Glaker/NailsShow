@@ -56,8 +56,8 @@ function Corregir({ f, onListo }: { f: FaltaEtiquetar; onListo: () => void }) {
             <Button
               color="estadoRechazado"
               variant="light"
-              disabled={!motivo.trim()}
-              loading={anular.isPending}
+              disabled={!motivo.trim() || anular.isPending}
+              loading={anular.isPending && anular.variables?.etiquetadoId === e.etiquetado_id}
               onClick={() =>
                 anular.mutate(
                   { etiquetadoId: e.etiquetado_id, motivo },

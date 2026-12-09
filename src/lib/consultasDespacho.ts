@@ -9,6 +9,7 @@ import { comercial, gmp } from './supabase';
 import type { FacturaX } from './facturaX';
 import type { Json } from './database.types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { traerTodo } from './traerTodo';
 
 export interface RenglonPedidoDespacho {
   producto_id: string;
@@ -92,14 +93,18 @@ export function useFacturasX() {
   return useQuery({
     queryKey: ['facturas-x'],
     queryFn: async (): Promise<FacturaXCargada[]> => {
-      const { data, error } = await comercial()
-        .from('facturas_x')
-        .select(
-          'id, numero, tipo, canal, fecha, cliente, total, pedido_id, cargada_en, anulada_en, motivo_anulacion',
-        )
-        .order('cargada_en', { ascending: false });
-      if (error) throw error;
-      return (data ?? []).map((f) => ({
+      // Más de 1000 facturas pasan el tope de PostgREST.
+      const data = await traerTodo((d, h) =>
+        comercial()
+          .from('facturas_x')
+          .select(
+            'id, numero, tipo, canal, fecha, cliente, total, pedido_id, cargada_en, anulada_en, motivo_anulacion',
+          )
+          .order('cargada_en', { ascending: false })
+          .order('id')
+          .range(d, h),
+      );
+      return data.map((f) => ({
         ...f,
         canal: f.canal as Canal,
         total: f.total === null ? null : Number(f.total),
@@ -133,6 +138,15 @@ const invalidar = (qc: ReturnType<typeof useQueryClient>) => {
     'disponible-pt',
     'stock-pt',
     'faltantes-pedido',
+    // La factura mueve el stock de producto terminado y su historial.
+    'calle5',
+    'stock-punto-venta',
+    'stock-pt-lotes',
+    'movimientos-pt',
+    'movimientos-pt-producto',
+    'stock-seguridad',
+    'pedidos',
+    'pedido',
   ])
     void qc.invalidateQueries({ queryKey: [k] });
 };

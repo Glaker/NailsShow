@@ -57,14 +57,12 @@ import {
   type ResultadoBucle,
   type RespuestaModelo,
 } from '../_shared/giorgio.ts';
+import { corsPara, leerCuerpoAcotado } from '../_shared/http.ts';
 
 const catalogo = catalogoJson as Catalogo;
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// 12 turnos de 4000 caracteres, con margen para el escapado y el contexto.
+const MAX_BYTES = 256 * 1024;
 
 const MAX_FILAS = 10;
 
@@ -200,26 +198,38 @@ async function consultarDatos(
 function json(cuerpo: unknown, status = 200) {
   return new Response(JSON.stringify(cuerpo), {
     status,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
   });
 }
 
+/** CORS acotado a los orígenes de la app (_shared/http.ts), sobre cualquier respuesta. */
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const r = await manejar(req);
+  for (const [k, v] of Object.entries(
+    corsPara(req.headers.get('Origin'), Deno.env.get('APP_ORIGENES')),
+  ))
+    r.headers.set(k, v);
+  return r;
+});
+
+async function manejar(req: Request): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok');
   if (req.method !== 'POST') return json({ error: 'Usá POST.' }, 405);
 
   const authorization = req.headers.get('Authorization');
   if (!authorization) return json({ aviso: AVISOS.SIN_SESION }, 401);
 
   let entrada: { historial?: unknown; ruta?: unknown; ids?: unknown } = {};
+  const texto = await leerCuerpoAcotado(req, MAX_BYTES);
+  if (texto === null) return json({ error: 'La pregunta es demasiado larga.' }, 413);
   try {
-    entrada = (await req.json()) ?? {};
+    entrada = JSON.parse(texto) ?? {};
   } catch {
     /* cuerpo inválido */
   }
   const historial = sanearHistorial(entrada.historial);
   if (!historial) return json({ error: 'Falta la pregunta.' }, 400);
-  const ruta = typeof entrada.ruta === 'string' ? entrada.ruta : '';
+  const ruta = typeof entrada.ruta === 'string' ? entrada.ruta.slice(0, 300) : '';
   const ids = sanearIds(entrada.ids);
 
   // Cliente con el token del usuario: RLS y límites a su nombre.
@@ -433,9 +443,8 @@ Deno.serve(async (req) => {
 
   return new Response(readable, {
     headers: {
-      ...CORS,
       'Content-Type': 'application/x-ndjson',
       'Cache-Control': 'no-cache',
     },
   });
-});
+}

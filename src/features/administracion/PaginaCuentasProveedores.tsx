@@ -30,6 +30,7 @@ import { useProveedores } from '@/lib/consultas';
 import { fecha, fechaISO, desdeCalendario } from '@/lib/formato';
 import {
   discriminaIva,
+  numeroComprobante,
   useComprobantesProveedor,
   useRegistrarComprobanteProveedor,
   type TipoComprobanteProveedor,
@@ -52,6 +53,8 @@ import {
   ModalPagoProveedor,
   aNumero,
   ModalHistorial,
+  ErrorDeCarga,
+  r2,
 } from './compartidos';
 
 /**
@@ -108,6 +111,8 @@ export function PaginaCuentasProveedores() {
       <Stack gap="lg">
         {saldos.isLoading ? (
           <Skeleton h={200} />
+        ) : saldos.isError ? (
+          <ErrorDeCarga error={saldos.error} />
         ) : filas.length === 0 ? (
           <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
             <Vacio
@@ -253,6 +258,8 @@ function FichaProveedor({
       />
       {cc.isLoading ? (
         <Skeleton h={160} />
+      ) : cc.isError ? (
+        <ErrorDeCarga error={cc.error} />
       ) : filas.length === 0 ? (
         <Text size="sm" c="dimmed">
           Sin movimientos.
@@ -441,7 +448,9 @@ export function ModalComprobante({
   const conIva = discriminaIva(tipo);
   const esNc = tipo.startsWith('NOTA_CREDITO');
   const sinFactura = tipo === 'SIN_FACTURA';
-  const importe = conIva ? aNumero(neto) + aNumero(iva) + aNumero(otros) : aNumero(total);
+  const importe = r2(
+    conIva ? aNumero(neto) + aNumero(iva) + aNumero(otros) : aNumero(total),
+  );
   const facturasMismaClase = (comprobantes.data ?? []).filter(
     (c) => !c.anulado_en && c.tipo === `FACTURA_${tipo.slice(-1)}`,
   );
@@ -462,7 +471,11 @@ export function ModalComprobante({
         <SegmentedControl
           fullWidth
           value={tipo}
-          onChange={(v) => setTipo(v as TipoComprobanteProveedor)}
+          onChange={(v) => {
+            setTipo(v as TipoComprobanteProveedor);
+            // La factura que corrige es de la misma letra: al cambiar de letra ya no vale.
+            setAsociada(null);
+          }}
           data={TIPOS}
         />
         {sinFactura ? null : (
@@ -518,7 +531,7 @@ export function ModalComprobante({
             withAsterisk
             data={facturasMismaClase.map((c) => ({
               value: c.id,
-              label: `${c.punto_venta}-${c.numero} · ${fecha(c.fecha)} · ${pesos(c.importe_total)}`,
+              label: `${numeroComprobante(c)} · ${fecha(c.fecha)} · ${pesos(c.importe_total)}`,
             }))}
             value={asociada}
             onChange={setAsociada}
@@ -553,7 +566,22 @@ export function ModalComprobante({
                   comprobante_asociado_id: esNc ? asociada : null,
                   observacion: obs.trim() || null,
                 },
-                { onSuccess: onCerrar },
+                {
+                  onSuccess: () => {
+                    // El modal queda montado: sin limpiar, el próximo comprobante
+                    // arranca con los datos de este.
+                    setPv('');
+                    setNum('');
+                    setNeto('');
+                    setIva('');
+                    setOtros('');
+                    setTotal('');
+                    setVence(null);
+                    setAsociada(null);
+                    setObs('');
+                    onCerrar();
+                  },
+                },
               );
             }}
           >
@@ -580,7 +608,7 @@ function ModalConciliarProveedor({
   const [dia, setDia] = useState<Date | null>(new Date());
   const [informado, setInformado] = useState<number | string>('');
   const [obs, setObs] = useState('');
-  const dif = aNumero(informado) - saldo;
+  const dif = r2(aNumero(informado) - saldo);
   return (
     <Modal
       opened={abierto}
@@ -590,7 +618,7 @@ function ModalConciliarProveedor({
     >
       <Stack gap="md">
         <Text size="sm">
-          Poné el saldo que te informa el proveedor. Hoy la cuenta corriente dice{' '}
+          Poné el saldo que te informa el proveedor. La cuenta corriente dice{' '}
           <b>{pesos(saldo)}</b>.
         </Text>
         <Group grow>
@@ -630,7 +658,13 @@ function ModalConciliarProveedor({
                   saldo_informado: aNumero(informado),
                   observacion: obs.trim() || null,
                 },
-                { onSuccess: onCerrar },
+                {
+                  onSuccess: () => {
+                    setInformado('');
+                    setObs('');
+                    onCerrar();
+                  },
+                },
               )
             }
           >

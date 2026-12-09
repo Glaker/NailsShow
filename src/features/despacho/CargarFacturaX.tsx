@@ -136,6 +136,9 @@ export function CargarFacturaX({
     return [...filas.values()];
   }, [factura, renglones.data, catalogo.data, catalogo.isLoading]);
 
+  // Mientras se guarda no se cierra: si no, la respuesta llegaría con el modal ya reiniciado.
+  const ocupado =
+    cargar.isPending || vender.isPending || actualizar.isPending || contar.isPending;
   const salir = () => {
     setFactura(null);
     setErrorPdf(null);
@@ -175,7 +178,18 @@ export function CargarFacturaX({
   const negativos = resultado?.negativos ?? [];
 
   return (
-    <Modal opened={abierto} onClose={salir} title="Cargar factura" size="xl" centered>
+    <Modal
+      opened={abierto}
+      onClose={() => {
+        if (!ocupado) salir();
+      }}
+      closeOnClickOutside={!ocupado}
+      closeOnEscape={!ocupado}
+      withCloseButton={!ocupado}
+      title="Cargar factura"
+      size="xl"
+      centered
+    >
       {resultado ? (
         <Stack gap="md">
           <Alert color="estadoAprobado" variant="light" title="Factura cargada">
@@ -236,7 +250,7 @@ export function CargarFacturaX({
                 </Table.Tbody>
               </Table>
               <Group justify="flex-end">
-                <Button variant="default" size="md" onClick={salir}>
+                <Button variant="default" size="md" disabled={ocupado} onClick={salir}>
                   Contar después
                 </Button>
                 <Button
@@ -296,7 +310,7 @@ export function CargarFacturaX({
                 Factura {factura.tipo} <b>{factura.numero}</b>
                 {factura.fecha ? ` del ${fecha(factura.fecha)}` : ''} ·{' '}
                 {factura.cliente ?? ''}
-                {factura.total !== null ? ` · total $${numero(factura.total, 0)}` : ''}
+                {factura.total !== null ? ` · total $${numero(factura.total, 2)}` : ''}
               </Text>
               {repetida ? (
                 <Alert
@@ -350,7 +364,9 @@ export function CargarFacturaX({
                   (lo de más baja, lo de menos vuelve al stock).
                 </Text>
               ) : null}
-              {pedidoId || !mayorista ? (
+              {mayorista && pedidoId && renglones.isLoading ? (
+                <Text size="sm">Leyendo el pedido…</Text>
+              ) : pedidoId || !mayorista ? (
                 <Table verticalSpacing="xs" striped>
                   <Table.Thead>
                     <Table.Tr>
@@ -405,14 +421,14 @@ export function CargarFacturaX({
                 </Table>
               ) : null}
               <Group justify="flex-end">
-                <Button variant="default" size="md" onClick={salir}>
+                <Button variant="default" size="md" disabled={ocupado} onClick={salir}>
                   {repetida ? 'Ignorar' : 'Cancelar'}
                 </Button>
                 {actualizable ? (
                   <Button
                     size="md"
                     color="orange"
-                    disabled={mayorista && (!pedidoId || renglones.isLoading)}
+                    disabled={mayorista && (!pedidoId || renglones.isLoading || renglones.isError)}
                     loading={actualizar.isPending}
                     onClick={() =>
                       actualizar.mutate(
@@ -430,7 +446,7 @@ export function CargarFacturaX({
                   disabled={
                     !!repetida ||
                     yaCargada.isLoading ||
-                    (mayorista && (!pedidoId || renglones.isLoading))
+                    (mayorista && (!pedidoId || renglones.isLoading || renglones.isError))
                   }
                   loading={cargar.isPending || vender.isPending}
                   onClick={() =>

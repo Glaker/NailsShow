@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   Checkbox,
@@ -128,6 +129,7 @@ export function PaginaDespacho() {
 
       {vista === 'facturas' ? (
         <TablaFacturas
+          error={facturas.isError}
           facturas={(facturas.data ?? []).filter(
             (f) =>
               !q ||
@@ -140,6 +142,10 @@ export function PaginaDespacho() {
         />
       ) : ventas.isLoading ? (
         <Skeleton h={240} />
+      ) : ventas.isError ? (
+        <Alert color="red" variant="light" title="No se pudieron cargar los pedidos">
+          Recargá la página. Si sigue igual, avisale a Administración.
+        </Alert>
       ) : filas.length === 0 ? (
         <Vacio
           icono={IconTruckDelivery}
@@ -239,7 +245,7 @@ export function PaginaDespacho() {
       <Modal
         opened={despachando !== null}
         onClose={() => setDespachando(null)}
-        title={`Marcar ${despachando?.numero ?? ''} despachado`}
+        title={despachando ? `Marcar ${despachando.numero} despachado` : 'Marcar despachado'}
         centered
       >
         <Stack gap="md">
@@ -290,10 +296,12 @@ function TablaFacturas({
   facturas,
   pedidoDe,
   cargando,
+  error,
 }: {
   facturas: FacturaXCargada[];
   pedidoDe: Map<string, string>;
   cargando: boolean;
+  error: boolean;
 }) {
   // Anula quien puede cargar facturas (20261127150000).
   const anula = useTieneRol(
@@ -306,6 +314,12 @@ function TablaFacturas({
   const [anulando, setAnulando] = useState<FacturaXCargada | null>(null);
   const [motivo, setMotivo] = useState('');
   if (cargando) return <Skeleton h={240} />;
+  if (error)
+    return (
+      <Alert color="red" variant="light" title="No se pudieron cargar las facturas">
+        Recargá la página. Si sigue igual, avisale a Administración.
+      </Alert>
+    );
   if (facturas.length === 0)
     return (
       <Vacio
@@ -348,7 +362,7 @@ function TablaFacturas({
                   {f.pedido_id ? (pedidoDe.get(f.pedido_id) ?? '—') : '—'}
                 </Table.Td>
                 <Table.Td ta="right">
-                  {f.total === null ? '—' : `$${numero(f.total, 0)}`}
+                  {f.total === null ? '—' : `$${numero(f.total, 2)}`}
                 </Table.Td>
                 <Table.Td>{fechaHora(f.cargada_en)}</Table.Td>
                 <Table.Td>
@@ -360,6 +374,7 @@ function TablaFacturas({
                     <Button
                       variant="subtle"
                       color="red"
+                      size="sm"
                       onClick={() => {
                         setMotivo('');
                         setAnulando(f);
@@ -378,11 +393,13 @@ function TablaFacturas({
         opened={!!anulando}
         onClose={() => setAnulando(null)}
         title={anulando ? `Anular la factura ${anulando.tipo} ${anulando.numero}` : ''}
+        centered
       >
         <Stack>
           <Text size="sm">
-            Lo que bajó del stock vuelve al depósito y la factura queda anulada (no se
-            borra: queda quién, cuándo y por qué). Después la podés cargar de nuevo, bien.
+            Lo que bajó del stock vuelve al depósito y la factura queda anulada: no se
+            borra, queda quién, cuándo y por qué. Después la podés cargar de nuevo,
+            corregida.
           </Text>
           <Textarea
             label="Por qué se anula"
@@ -394,10 +411,11 @@ function TablaFacturas({
             data-autofocus
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setAnulando(null)}>
+            <Button variant="default" size="md" onClick={() => setAnulando(null)}>
               Cancelar
             </Button>
             <Button
+              size="md"
               color="red"
               disabled={!motivo.trim()}
               loading={anular.isPending}

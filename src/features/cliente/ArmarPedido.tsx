@@ -212,6 +212,28 @@ export function ArmarPedido({
       return n;
     });
 
+  if ((lista.isError && !lista.data) || (escala.isError && !escala.data)) {
+    // Sin lista o sin escala los precios y el descuento serían falsos: no se muestra nada a medias.
+    return (
+      <Center py={60} px="md">
+        <Stack align="center" gap="md" ta="center">
+          <Text fw={700}>No pudimos cargar la lista de precios.</Text>
+          <Button
+            size="lg"
+            radius="xl"
+            color="grape"
+            onClick={() => {
+              void lista.refetch();
+              void escala.refetch();
+            }}
+          >
+            Probar de nuevo
+          </Button>
+        </Stack>
+      </Center>
+    );
+  }
+
   if (lista.isLoading || escala.isLoading || consultaCajas.isLoading) {
     return (
       <Stack p="md" gap="sm">
@@ -693,9 +715,11 @@ function ResumenPedido({
   // Una caja que ya no está en la lista no se descarta en silencio: se muestra y frena el envío.
   const faltantes = cajasError ? [] : delCarrito.filter((x) => !porCaja.has(x.caja_id));
   const sinCajas = cajasError && delCarrito.length > 0;
-  const bloqueado = sinCajas || faltantes.length > 0;
+  // Lo mismo con un producto que salió de la lista: no se descarta en silencio al enviar.
+  const productosFaltantes = [...carrito].filter(([pid, c]) => c > 0 && !porId.has(pid));
+  const bloqueado = sinCajas || faltantes.length > 0 || productosFaltantes.length > 0;
 
-  if (items.length === 0 && delCarrito.length === 0) {
+  if (items.length === 0 && delCarrito.length === 0 && productosFaltantes.length === 0) {
     return (
       <Center py={60}>
         <Text c="dimmed">Tu pedido está vacío.</Text>
@@ -711,6 +735,28 @@ function ResumenPedido({
             No pudimos cargar las cajas. Probá de nuevo en un rato.
           </Text>
         ) : null}
+        {productosFaltantes.map(([pid, c]) => (
+          <Group key={pid} gap={4} wrap="nowrap" justify="space-between">
+            <div style={{ minWidth: 0 }}>
+              <Text fw={600} size="sm" c="red" lh={1.25}>
+                Producto que ya no está en la lista
+              </Text>
+              <Text size="xs" c="dimmed">
+                {numero(c, 0)} u. Sacalo para poder enviar el pedido.
+              </Text>
+            </div>
+            <ActionIcon
+              style={PX44}
+              radius="xl"
+              variant="subtle"
+              color="red"
+              onClick={() => onCambiar(pid, 0)}
+              aria-label="Sacar producto que ya no está en la lista"
+            >
+              <IconTrash size={18} />
+            </ActionIcon>
+          </Group>
+        ))}
         {faltantes.map(({ clave, c, opcion }) => (
           <Group key={clave} gap={4} wrap="nowrap" justify="space-between">
             <div style={{ minWidth: 0 }}>

@@ -30,6 +30,7 @@ import {
   type Conciliacion,
 } from '@/lib/consultasCostos';
 import { CamposCosto, COSTO_VACIO, type ValorCosto } from './CamposCosto';
+import { ErrorCarga } from './ErrorCarga';
 import { formaCosto, pesos, reglasCosto } from './comun';
 
 const CONCEPTOS: { value: Accesorio['concepto']; label: string }[] = [
@@ -47,6 +48,8 @@ export function PestaniaRecepciones() {
   const [recepcion, setRecepcion] = useState<Conciliacion | null>(null);
 
   if (conciliacion.isLoading) return <Skeleton h={300} />;
+  if (conciliacion.isError)
+    return <ErrorCarga onReintentar={() => void conciliacion.refetch()} />;
   const filas = conciliacion.data ?? [];
 
   return (
@@ -142,6 +145,8 @@ function ContenidoAccesorios({ recepcionId }: { recepcionId: string }) {
   const [quitando, setQuitando] = useState<Accesorio | null>(null);
 
   if (accesorios.isLoading) return <Skeleton h={160} />;
+  if (accesorios.isError)
+    return <ErrorCarga onReintentar={() => void accesorios.refetch()} />;
   const filas = accesorios.data ?? [];
 
   return (
@@ -218,6 +223,7 @@ function ContenidoAccesorios({ recepcionId }: { recepcionId: string }) {
 
       {quitando ? (
         <FormularioQuitar
+          key={quitando.id}
           accesorio={quitando}
           onCancelar={() => setQuitando(null)}
           onListo={() => setQuitando(null)}

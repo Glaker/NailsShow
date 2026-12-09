@@ -39,6 +39,7 @@ import { useSesion } from '@/features/auth/sesion';
 import { fecha, numero } from '@/lib/formato';
 import { useClientes } from '@/lib/consultasFacturacion';
 import {
+  ALICUOTAS,
   UNIDADES_COSTO,
   useCostosReferencia,
   useParametrosCosto,
@@ -48,6 +49,7 @@ import {
   margenes,
   precioCotizacion,
   precioPorUnidadBase,
+  unidadBase,
   type LineaCotizacion,
 } from '@/lib/cotizador';
 import {
@@ -93,6 +95,8 @@ export function PaginaCotizacion() {
 
   const c = cot.data;
   if (cot.isLoading || lineas.isLoading) return <Skeleton h={480} />;
+  if (cot.isError)
+    return <Text c="red">No se pudo cargar la cotización. Probá recargar la página.</Text>;
   if (!c) return <Text>La cotización no existe o no la podés ver.</Text>;
 
   const borrador = c.estado === 'BORRADOR';
@@ -206,6 +210,7 @@ export function PaginaCotizacion() {
         costoHora={parametros.data?.costo_hora ?? null}
         margenMinimo={parametros.data?.margen_minimo ?? 0.25}
         onCambiar={cambiar}
+        guardando={guardar.isPending}
       />
 
       <ImagenesCotizacion c={c} />
@@ -230,6 +235,8 @@ function Cabecera({
   // CLIENTE y POTENCIAL se guardan recién con el id elegido: el CHECK
   // cotizaciones_destino rechaza el destino sin su cliente.
   const [destino, setDestino] = useState(c.destino);
+  // La unidad se elige aunque todavía no haya cantidad: se guarda con ella.
+  const [unidadContenido, setUnidadContenido] = useState(c.contenido_unidad ?? 'g');
   return (
     <Paper withBorder p="md" style={{ borderColor: 'var(--superficie-borde)' }}>
       <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
@@ -245,6 +252,7 @@ function Cabecera({
           <NumberInput
             label="Contenido por unidad"
             min={0}
+            allowNegative={false}
             decimalScale={3}
             decimalSeparator=","
             defaultValue={c.contenido_cantidad ?? ''}
@@ -252,19 +260,20 @@ function Cabecera({
               const v = n(e.currentTarget.value.replace(',', '.'));
               onCambiar({
                 contenido_cantidad: v,
-                contenido_unidad: v ? (c.contenido_unidad ?? 'g') : null,
+                contenido_unidad: v ? unidadContenido : null,
               });
             }}
             style={{ flex: 1 }}
           />
           <Select
             data={['g', 'mL', 'unidades']}
-            value={c.contenido_unidad ?? 'g'}
-            onChange={(v) =>
-              v &&
-              c.contenido_cantidad &&
-              onCambiar({ contenido_unidad: v as Cotizacion['contenido_unidad'] })
-            }
+            value={unidadContenido}
+            onChange={(v) => {
+              if (!v) return;
+              setUnidadContenido(v as NonNullable<Cotizacion['contenido_unidad']>);
+              if (c.contenido_cantidad)
+                onCambiar({ contenido_unidad: v as Cotizacion['contenido_unidad'] });
+            }}
             w={110}
             allowDeselect={false}
           />
@@ -433,6 +442,7 @@ function Composicion({
   costoHora,
   margenMinimo,
   onCambiar,
+  guardando,
 }: {
   c: Cotizacion;
   lineas: LineaGuardada[];
@@ -440,6 +450,8 @@ function Composicion({
   costoHora: number | null;
   margenMinimo: number;
   onCambiar: (x: Partial<Cotizacion>) => void;
+  /** Hay un cambio viajando a la base: no se emite hasta que llegue. */
+  guardando: boolean;
 }) {
   const borrador = c.estado === 'BORRADOR';
   const guardarLinea = useGuardarLinea();
@@ -525,7 +537,7 @@ function Composicion({
               <Table.Tr>
                 <Table.Th>Componente</Table.Th>
                 <Table.Th ta="right">Cantidad</Table.Th>
-                <Table.Th ta="right">Precio normalizado</Table.Th>
+                <Table.Th ta="right">Precio base</Table.Th>
                 <Table.Th ta="right">Merma</Table.Th>
                 <Table.Th ta="right">Subtotal</Table.Th>
                 <Table.Th ta="right">%</Table.Th>
@@ -575,6 +587,7 @@ function Composicion({
                             size="xs"
                             w={100}
                             min={0}
+                            allowNegative={false}
                             decimalScale={6}
                             decimalSeparator=","
                             defaultValue={l.cantidad}
@@ -664,6 +677,7 @@ function Composicion({
                             size="xs"
                             w={110}
                             min={0}
+                            allowNegative={false}
                             decimalScale={2}
                             decimalSeparator=","
                             suffix=" min"
@@ -758,13 +772,17 @@ function Composicion({
                       decimalScale={2}
                       decimalSeparator=","
                       min={0}
+                      allowNegative={false}
                       max={c.modo_margen === 'SOBRE_PRECIO' ? 99 : 1000}
                       defaultValue={(c.margen_objetivo ?? 0.3) * 100}
                       onBlur={(e) => {
                         const v = n(
                           e.currentTarget.value.replace(' %', '').replace(',', '.'),
                         );
-                        if (v !== null) onCambiar({ margen_objetivo: v / 100 });
+                        // Tope de la base: sobre el precio no llega a 100 %.
+                        const tope = c.modo_margen === 'SOBRE_PRECIO' ? 99 : 1000;
+                        if (v !== null)
+                          onCambiar({ margen_objetivo: Math.min(Math.max(v, 0), tope) / 100 });
                       }}
                     />
                     <Select
@@ -798,6 +816,7 @@ function Composicion({
                     decimalSeparator=","
                     decimalScale={2}
                     min={0}
+                    allowNegative={false}
                     defaultValue={c.precio_objetivo ?? ''}
                     onBlur={(e) => {
                       const v = n(
@@ -917,6 +936,7 @@ function Composicion({
                         faltan.length > 0 ||
                         precio <= 0 ||
                         (bajoMinimo && !justificacion.trim()) ||
+                        guardando ||
                         !claims
                       }
                       loading={emitir.isPending}
@@ -996,6 +1016,8 @@ function AgregarLinea({
   const listo =
     !!v.cantidad &&
     v.cantidad > 0 &&
+    v.merma < 1 &&
+    (v.tipo !== 'NUEVO' || (v.cantidad_presentacion ?? 0) > 0) &&
     (v.tipo === 'CATALOGO' ? !!v.insumo_id : !!v.nombre.trim() && v.precio !== null);
   return (
     <Modal
@@ -1036,7 +1058,10 @@ function AgregarLinea({
                 set({
                   insumo_id: x,
                   nombre: r?.nombre ?? '',
-                  unidad: r?.unidad_medida?.toLowerCase() === 'unidad' ? 'UNIDAD' : 'g',
+                  // Unidad base del catálogo: pasar masa a volumen pide densidad.
+                  unidad: ((b) => (b === 'unidad' ? 'UNIDAD' : b))(
+                    unidadBase(r?.unidad_medida),
+                  ),
                 });
               }}
             />
@@ -1065,6 +1090,7 @@ function AgregarLinea({
             <NumberInput
               label="Cantidad por unidad de producto"
               min={0}
+              allowNegative={false}
               decimalScale={6}
               decimalSeparator=","
               value={v.cantidad ?? ''}
@@ -1089,6 +1115,7 @@ function AgregarLinea({
                 decimalSeparator=","
                 decimalScale={4}
                 min={0}
+                allowNegative={false}
                 value={v.precio ?? ''}
                 onChange={(x) =>
                   set({ precio: n(x), ...(v.tipo === 'LIBRE' ? { cantidad: 1 } : {}) })
@@ -1099,6 +1126,7 @@ function AgregarLinea({
                   <NumberInput
                     label="por"
                     min={0}
+                    allowNegative={false}
                     decimalScale={4}
                     decimalSeparator=","
                     value={v.cantidad_presentacion ?? ''}
@@ -1124,10 +1152,14 @@ function AgregarLinea({
               />
               {v.incluye_iva ? (
                 <Select
-                  data={['21', '10.5', '27', '0']}
+                  aria-label="Alícuota de IVA"
+                  data={ALICUOTAS.map((a) => ({
+                    value: a,
+                    label: a === '0' ? 'Exento' : `${a.replace('.', ',')} %`,
+                  }))}
                   value={String(v.alicuota_iva)}
                   onChange={(x) => x && set({ alicuota_iva: Number(x) })}
-                  w={100}
+                  w={120}
                   allowDeselect={false}
                 />
               ) : null}
@@ -1154,6 +1186,7 @@ function AgregarLinea({
               decimalScale={5}
               decimalSeparator=","
               min={0}
+              allowNegative={false}
               value={v.densidad ?? ''}
               onChange={(x) => set({ densidad: n(x) })}
             />
@@ -1161,6 +1194,7 @@ function AgregarLinea({
               label="Merma"
               suffix=" %"
               min={0}
+              allowNegative={false}
               max={99}
               decimalScale={2}
               decimalSeparator=","
@@ -1173,6 +1207,7 @@ function AgregarLinea({
             label="Merma"
             suffix=" %"
             min={0}
+            allowNegative={false}
             max={99}
             decimalScale={2}
             decimalSeparator=","
@@ -1210,7 +1245,7 @@ function AgregarLinea({
                   incluye_iva: v.tipo === 'CATALOGO' ? null : v.incluye_iva,
                   alicuota_iva:
                     v.tipo !== 'CATALOGO' && v.incluye_iva ? v.alicuota_iva : null,
-                  densidad: v.densidad,
+                  densidad: v.densidad || null,
                   merma: v.merma,
                 },
                 {
@@ -1367,6 +1402,7 @@ function CostoTotal({ onUsar }: { onUsar: (importe: number) => void }) {
             label="Costo total por unidad, sin IVA"
             prefix="$ "
             min={0}
+            allowNegative={false}
             decimalScale={2}
             thousandSeparator="."
             decimalSeparator=","

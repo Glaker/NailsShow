@@ -21,6 +21,7 @@ import { useActualizarUsuario, useUsuarios, type Usuario } from '@/lib/consultas
 import { useClientes } from '@/lib/consultasFacturacion';
 import { useVincularCliente, useVinculosClientes } from '@/lib/consultasClientesUsuarios';
 import { etiquetaEnum, fecha, fechaISO } from '@/lib/formato';
+import { NOMBRE_ROL } from '@/app/ayuda/BotonAyuda';
 import { useSesion, type Rol, type Sector } from '@/features/auth/sesion';
 
 const ROLES: Rol[] = [
@@ -31,6 +32,8 @@ const ROLES: Rol[] = [
   'ADMINISTRACION',
   'GERENCIA_PRODUCCION',
   'GERENCIA',
+  /* Sin esta opción, editar a la persona de Finanzas mostraba el rol vacío. */
+  'FINANZAS',
   'ADMINISTRADOR_SISTEMA',
   'ENCARGADA_STOCK',
   'VENTAS',
@@ -53,8 +56,21 @@ const SECTORES: Sector[] = [
   'GERENCIA',
 ];
 
-const etiquetaRol = (r: string) =>
-  r === 'CLIENTE' ? 'Cliente (portal de pedidos)' : etiquetaEnum(r);
+/* etiquetaEnum no pone tildes: Dirección Técnica, Administración, etc. */
+const etiquetaRol = (r: string) => NOMBRE_ROL[r as Rol] ?? etiquetaEnum(r);
+
+const ETIQUETA_SECTOR: Record<Sector, string> = {
+  ADMINISTRACION: 'Administración',
+  RECEPCION_EXPEDICION: 'Recepción y expedición',
+  DEPOSITO: 'Depósito',
+  PRODUCCION: 'Producción',
+  CONTROL_CALIDAD: 'Control de Calidad',
+  GARANTIA_CALIDAD: 'Garantía de Calidad',
+  MANTENIMIENTO: 'Mantenimiento',
+  DIRECCION_TECNICA: 'Dirección Técnica',
+  GERENCIA: 'Gerencia',
+};
+const etiquetaSector = (s: string) => ETIQUETA_SECTOR[s as Sector] ?? etiquetaEnum(s);
 
 function ModalUsuario({
   usuario,
@@ -87,6 +103,8 @@ function ModalUsuario({
   const clienteActual = vinculos.data?.get(usuario.id) ?? null;
   const cliente = clienteElegido === undefined ? clienteActual : clienteElegido;
   const sinCliente = esCliente && !cliente;
+  /* Desactivarse a uno mismo deja a la cuenta afuera sin forma de volver a entrar. */
+  const autoBaja = esUnoMismo && !activo;
 
   const guardar = async () => {
     try {
@@ -102,7 +120,11 @@ function ModalUsuario({
           activo,
           /* El CHECK `usuarios_baja_consistente` exige que la baja lógica lleve
              fecha: activo y fecha_baja se mueven juntos. */
-          fecha_baja: activo ? null : (fechaISO(new Date()) ?? null),
+          fecha_baja: activo
+            ? null
+            : usuario.activo
+              ? (fechaISO(new Date()) ?? null)
+              : usuario.fecha_baja,
         },
       });
       /* El rol va primero: la base exige que la cuenta sea CLIENTE para vincularla. */
@@ -150,7 +172,7 @@ function ModalUsuario({
         ) : (
           <MultiSelect
             label="Roles adicionales"
-            description="En esta planta una persona ocupa más de un puesto (§4.1). Los permisos son la unión de todos."
+            description="Para quien ocupa más de un puesto. Los permisos son la suma de todos los roles."
             data={ROLES.filter((r) => r !== rol && r !== 'CLIENTE').map((r) => ({
               value: r,
               label: etiquetaRol(r),
@@ -163,7 +185,7 @@ function ModalUsuario({
 
         <Select
           label="Sector"
-          data={SECTORES.map((s) => ({ value: s, label: etiquetaEnum(s) }))}
+          data={SECTORES.map((s) => ({ value: s, label: etiquetaSector(s) }))}
           value={sector}
           onChange={(v) => setSector((v as Sector) ?? 'DEPOSITO')}
           allowDeselect={false}
@@ -171,7 +193,7 @@ function ModalUsuario({
 
         <Switch
           label="Cuenta habilitada"
-          description="RN-49: un usuario no se elimina, se desactiva. La ficha y su historial quedan."
+          description="Un usuario no se elimina, se desactiva: la ficha y su historial quedan."
           checked={activo}
           onChange={(e) => setActivo(e.currentTarget.checked)}
         />
@@ -193,6 +215,13 @@ function ModalUsuario({
           </Alert>
         ) : null}
 
+        {autoBaja ? (
+          <Text size="sm" c="red.8" fw={600}>
+            No podés desactivar tu propia cuenta: te quedarías sin acceso. Pedíselo a otra
+            persona administradora.
+          </Text>
+        ) : null}
+
         {sinCliente ? (
           <Text size="sm" c="orange.8" fw={600}>
             Una cuenta Cliente tiene que estar vinculada a su cliente para guardarla.
@@ -206,7 +235,7 @@ function ModalUsuario({
           </Button>
           <Button
             loading={actualizar.isPending || vincular.isPending}
-            disabled={sinCliente}
+            disabled={sinCliente || autoBaja}
             onClick={() => void guardar()}
           >
             Guardar
@@ -242,7 +271,7 @@ function ClienteVinculado({
  * Usuarios.
  *
  * Alta, baja y cambio de rol son competencia exclusiva del administrador del
- * sistema (§3.3). La baja es lógica: RN-49 y la ausencia de política de DELETE
+ * sistema. La baja es lógica: RN-49 y la ausencia de política de DELETE
  * hacen que un usuario no se pueda borrar ni desde acá ni desde ningún lado.
  */
 export function PaginaUsuarios() {
@@ -260,7 +289,7 @@ export function PaginaUsuarios() {
     <>
       <EncabezadoPagina
         titulo="Usuarios"
-        descripcion="Nómina del sistema. Un usuario nunca se elimina: se desactiva y su historial queda (RN-49)."
+        descripcion="Quién tiene cuenta y con qué rol. Un usuario nunca se elimina: se desactiva y su historial queda."
       />
 
       <Paper
@@ -269,6 +298,11 @@ export function PaginaUsuarios() {
       >
         {usuarios.isLoading ? (
           <Skeleton h={240} />
+        ) : usuarios.isError ? (
+          <Alert color="red" m="md">
+            No se pudo cargar la lista de usuarios. Recargá la página; si sigue igual,
+            avisale al administrador.
+          </Alert>
         ) : (usuarios.data ?? []).length === 0 ? (
           <Vacio icono={IconUsers} titulo="Sin usuarios" />
         ) : (
@@ -322,7 +356,7 @@ export function PaginaUsuarios() {
                       </Stack>
                     </Table.Td>
                     <Table.Td>
-                      <Text size="sm">{etiquetaEnum(u.sector)}</Text>
+                      <Text size="sm">{etiquetaSector(u.sector)}</Text>
                     </Table.Td>
                     <Table.Td>
                       <Text size="sm">{fecha(u.fecha_alta)}</Text>
@@ -338,9 +372,9 @@ export function PaginaUsuarios() {
                     </Table.Td>
                     <Table.Td>
                       <Button
-                        size="xs"
+                        size="sm"
                         variant="light"
-                        leftSection={<IconUserCog size={15} />}
+                        leftSection={<IconUserCog size={16} />}
                         onClick={() => setEditando(u)}
                       >
                         Editar

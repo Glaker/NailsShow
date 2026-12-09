@@ -19,6 +19,7 @@ import {
   Stack,
   Tabs,
   Text,
+  TextInput,
   Title,
   Tooltip,
 } from '@mantine/core';
@@ -234,7 +235,9 @@ export function Gantt({
   const columnas = Array.from({ length: dias }, (_, i) => sumarDias(desde, i));
   const plantilla = `minmax(170px, 1.4fr) repeat(${dias}, minmax(26px, 1fr))`;
 
+  /* Con un cambio en camino no se acepta otro: se calcularía sobre el plan viejo. */
   const mover = (p: PedidoConConteoRow, inicio: number, largo: number) =>
+    !planificar.isPending &&
     planificar.mutate({
       id: p.id,
       inicio: sumarDias(p.plan_inicio!, inicio),
@@ -599,6 +602,7 @@ function ModalPlanificar({
   const [inicio, setInicio] = useState<Date | null>(null);
   const [dias, setDias] = useState<number | string>(1);
   const [para, setPara] = useState<string | null>(null);
+  const [motivoDescarte, setMotivoDescarte] = useState<string | null>(null);
   const inicial = pedido?.plan_inicio ? aFecha(pedido.plan_inicio) : new Date();
   const valorInicio = inicio ?? inicial;
   const n = typeof dias === 'number' ? dias : Number(dias || 0);
@@ -613,6 +617,7 @@ function ModalPlanificar({
     setInicio(null);
     setDias(1);
     setPara(null);
+    setMotivoDescarte(null);
     onCerrar();
   };
   return (
@@ -667,6 +672,35 @@ function ModalPlanificar({
               setDias(d);
             }}
           />
+          {motivoDescarte !== null ? (
+            <Stack gap="sm">
+              <TextInput
+                label="Motivo del descarte"
+                description="Queda registrado: la producción se cancela, no se borra."
+                data-autofocus
+                value={motivoDescarte}
+                onChange={(e) => setMotivoDescarte(e.currentTarget.value)}
+              />
+              <Group justify="flex-end">
+                <Button variant="subtle" color="gray" onClick={() => setMotivoDescarte(null)}>
+                  Volver
+                </Button>
+                <Button
+                  color="estadoRechazado"
+                  loading={descartar.isPending}
+                  disabled={motivoDescarte.trim().length < 3}
+                  onClick={() =>
+                    descartar.mutate(
+                      { id: pedido.id, motivo: motivoDescarte.trim() },
+                      { onSuccess: cerrar },
+                    )
+                  }
+                >
+                  Descartar producción
+                </Button>
+              </Group>
+            </Stack>
+          ) : (
           <Group justify="space-between">
             {pedido.plan_inicio ? (
               <Button
@@ -688,15 +722,7 @@ function ModalPlanificar({
             <Button
               variant="subtle"
               color="estadoRechazado"
-              loading={descartar.isPending}
-              onClick={() => {
-                const motivo = window.prompt('¿Por qué se descarta esta producción?');
-                if (motivo !== null)
-                  descartar.mutate(
-                    { id: pedido.id, motivo: motivo.trim() || 'Descartada' },
-                    { onSuccess: cerrar },
-                  );
-              }}
+              onClick={() => setMotivoDescarte('')}
             >
               Descartar producción
             </Button>
@@ -727,6 +753,7 @@ function ModalPlanificar({
               Guardar
             </Button>
           </Group>
+          )}
         </Stack>
       ) : null}
     </Modal>
@@ -1010,6 +1037,7 @@ export function PaginaPlanificacion() {
             <ActionIcon
               size="lg"
               variant="default"
+              aria-label={vista === 'mes' ? 'Mes anterior' : 'Semana anterior'}
               onClick={() => setDesde(sumarDias(desde, vista === 'mes' ? -28 : -7))}
             >
               <IconChevronLeft size={18} />
@@ -1020,6 +1048,7 @@ export function PaginaPlanificacion() {
             <ActionIcon
               size="lg"
               variant="default"
+              aria-label={vista === 'mes' ? 'Mes siguiente' : 'Semana siguiente'}
               onClick={() => setDesde(sumarDias(desde, vista === 'mes' ? 28 : 7))}
             >
               <IconChevronRight size={18} />
@@ -1168,7 +1197,7 @@ export function InicioPedidos({
           {descripcion ??
             (lista.length === 0
               ? 'No hay pedidos pendientes.'
-              : `Tenés ${lista.length} pedidos por delante.`)}
+              : `Tenés ${lista.length} ${lista.length === 1 ? 'pedido' : 'pedidos'} por delante.`)}
         </Text>
       </div>
 

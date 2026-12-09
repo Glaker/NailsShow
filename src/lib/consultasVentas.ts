@@ -167,7 +167,7 @@ export function useReservarParaPedido() {
       invalidar(qc);
       void qc.invalidateQueries({ queryKey: ['reservas-pt'] });
       const total = a.renglones.reduce((s, r) => s + r.cantidad, 0);
-      avisarExito(`Reservadas ${total} unidades.`);
+      avisarExito(`Reserva registrada: ${unidades(total)}.`);
     },
     onError: avisarError,
   });
@@ -354,7 +354,7 @@ export function useReservarProductoVenta() {
       avisarExito(
         d.aprobado
           ? 'Reservado. Estaba todo en stock: el pedido quedó aprobado para hoy.'
-          : `Reservadas ${n(d.reservado)} unidades.`,
+          : `Reserva registrada: ${unidades(n(d.reservado))}.`,
       );
     },
     onError: avisarError,
@@ -445,6 +445,8 @@ const aEstadoPago = (x: string | null): EstadoPago =>
   ESTADOS_PAGO.includes(x as EstadoPago) ? (x as EstadoPago) : 'NO_PAGO';
 
 const n = (x: unknown) => Number(x ?? 0);
+
+const unidades = (k: number) => (k === 1 ? '1 unidad' : `${k} unidades`);
 
 /* ------------------------------ La cuenta ------------------------------ */
 
@@ -697,6 +699,11 @@ const invalidar = (qc: ReturnType<typeof useQueryClient>) => {
     'propuesta-fecha',
     'pedido-cajas',
     'surtidos-sin-asignar',
+    // Reservar, despachar y armar mueven producto terminado.
+    'reservas-pt',
+    'stock-pt-lotes',
+    'stock-punto-venta',
+    'movimientos-pt',
   ])
     void qc.invalidateQueries({ queryKey: [k] });
 };
@@ -871,7 +878,14 @@ export function useGuardarVenta() {
     }) => {
       let id = d.id;
       if (!id) {
-        const previos = await comercial().from('pedidos').select('numero');
+        // Solo los V-: sin filtro, PostgREST corta en 1000 filas y el número se repetiría.
+        const previos = await comercial()
+          .from('pedidos')
+          .select('numero')
+          .like('numero', 'V-%')
+          .order('numero', { ascending: false })
+          .limit(20);
+        if (previos.error) throw previos.error;
         const max = (previos.data ?? []).reduce((m, r) => {
           const x = /^V-(\d+)$/.exec(r.numero);
           return x ? Math.max(m, Number(x[1])) : m;
@@ -888,11 +902,15 @@ export function useGuardarVenta() {
         if (error) throw error;
         id = data.id;
       } else {
-        const { error } = await comercial()
+        const { data: act, error } = await comercial()
           .from('pedidos')
           .update(d.cabecera)
-          .eq('id', id);
+          .eq('id', id)
+          .select('id');
         if (error) throw error;
+        // Un UPDATE que RLS filtra no falla: afecta cero filas.
+        if (!act?.length)
+          throw new Error('No se pudo guardar: tu usuario no edita este pedido.');
       }
       const porProducto = new Map(d.previos.map((r) => [r.producto_id, r]));
       for (const l of d.lineas) {
@@ -1102,11 +1120,14 @@ export function useActualizarVenta() {
         'estado_pago' | 'forma_pago' | 'destino_envio' | 'observaciones'
       >;
     }) => {
-      const { error } = await comercial()
+      const { data, error } = await comercial()
         .from('pedidos')
         .update(d.cambios)
-        .eq('id', d.id);
+        .eq('id', d.id)
+        .select('id');
       if (error) throw error;
+      if (!data?.length)
+        throw new Error('No se pudo guardar: tu usuario no edita este pedido.');
     },
     onSuccess: () => invalidar(qc),
     onError: avisarError,

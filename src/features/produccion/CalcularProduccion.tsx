@@ -20,8 +20,19 @@ import {
   tiempoDe,
 } from '@/lib/envasado';
 import { etiquetaUnidad, numero } from '@/lib/formato';
+import { cantidadConMerma, unidadLegible } from './cantidadProduccion';
 
 const pesos = (n: number) => `$ ${numero(n, 2)}`;
+
+function textoCantidad(
+  cantidad: number,
+  merma: number | null,
+  n: number,
+  unidad: string | null,
+) {
+  const c = unidadLegible(cantidadConMerma(cantidad, merma, n), unidad ?? '');
+  return `${numero(c.cantidad, 3)} ${etiquetaUnidad(c.unidad)}`;
+}
 
 /**
  * «Calcular producción» (pedido del 2026-10-22): para N unidades de un
@@ -87,6 +98,10 @@ export function CalcularProduccion({
           </Text>
         ) : desglose.isLoading ? (
           <Skeleton h={160} />
+        ) : desglose.isError ? (
+          <Alert color="estadoRechazado" variant="light">
+            No se pudo calcular el desglose de este producto. Probá de nuevo en un rato.
+          </Alert>
         ) : (
           <>
             <Group gap="xl" wrap="wrap">
@@ -163,7 +178,7 @@ export function CalcularProduccion({
                         <Table.Td ta="right" ff="monospace">
                           {f.cantidad === null
                             ? '—'
-                            : `${numero(f.cantidad * (1 + (f.merma ?? 0)) * n, 3)} ${etiquetaUnidad(f.unidad ?? '')}`}
+                            : textoCantidad(f.cantidad, f.merma, n, f.unidad)}
                         </Table.Td>
                         <Table.Td ta="right" ff="monospace">
                           {f.subtotal === null ? '—' : pesos(f.subtotal * n)}

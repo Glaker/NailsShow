@@ -12,6 +12,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core';
+import { modals } from '@mantine/modals';
 import { IconBell, IconChecklist, IconPlus } from '@tabler/icons-react';
 import { Vacio } from '@/components/Vacio';
 import { useSesion } from '@/features/auth/sesion';
@@ -278,7 +279,20 @@ export function TareasProduccion({ titulo = true }: { titulo?: boolean }) {
                     <Button
                       variant="subtle"
                       color="gray"
-                      onClick={() => quitarTarea.mutate(t.id)}
+                      loading={quitarTarea.isPending && quitarTarea.variables === t.id}
+                      onClick={() =>
+                        modals.openConfirmModal({
+                          title: <Text fw={700}>Quitar la tarea</Text>,
+                          children: (
+                            <Text size="sm">
+                              ¿Quitar «{t.descripcion}» de la lista? Nadie más la va a ver.
+                            </Text>
+                          ),
+                          labels: { confirm: 'Quitar', cancel: 'Volver' },
+                          confirmProps: { color: 'red' },
+                          onConfirm: () => quitarTarea.mutate(t.id),
+                        })
+                      }
                     >
                       Quitar
                     </Button>
@@ -287,6 +301,7 @@ export function TareasProduccion({ titulo = true }: { titulo?: boolean }) {
                     <Button
                       size="lg"
                       variant="light"
+                      loading={empezarTarea.isPending && empezarTarea.variables === t.id}
                       onClick={() => empezarTarea.mutate(t.id)}
                     >
                       Empezar

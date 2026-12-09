@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comprobanteDeRecepcion, convertirCantidad, netoArs } from './consultasCostos';
+import { aContenido, comprobanteDeRecepcion, convertirCantidad, netoArs } from './consultasCostos';
 
 // Mismos casos que supabase/tests/pglite/probar_costos.mjs: la regla de la
 // pantalla tiene que dar lo mismo que la de la base.
@@ -68,5 +68,12 @@ describe('punto de equilibrio', () => {
       174333.3333 / tc,
       6,
     );
+  });
+});
+
+describe('contenido neto en la unidad de la base', () => {
+  it('no arrastra error de coma flotante al pasar kg a g', () => {
+    expect(aContenido(1.1, 'kg').contenido_neto).toBe(1100);
+    expect(aContenido(0.3, 'L').contenido_neto).toBe(300);
   });
 });

@@ -14,7 +14,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { IconAlertTriangle, IconChecks, IconPlus, IconTrash } from '@tabler/icons-react';
-import { useDepositos, useInsumos, useProductos } from '@/lib/consultas';
+import { mensajeError, useDepositos, useInsumos, useProductos } from '@/lib/consultas';
 import { numero } from '@/lib/formato';
 import {
   useFaltantesPedido,
@@ -189,6 +189,17 @@ export function TerminarPedido({
     (esTercero && origenes.isLoading)
   )
     return <Skeleton h={240} />;
+
+  // Un error de lectura no es «sin receta» ni «sin productos»: confirmar así
+  // terminaría el pedido sin descontar ni ingresar nada.
+  const fallo = necesidad.error ?? renglonesPedido.error ?? insumos.error;
+  if (fallo) {
+    return (
+      <Alert color="red" variant="light" radius="md" title="No se pudo leer el pedido">
+        {mensajeError(fallo)} Cerrá esta ventana y probá de nuevo.
+      </Alert>
+    );
+  }
 
   const opcionesAgregar = (insumos.data ?? [])
     .filter((i) => i.activo && !lista.some((r) => r.insumoId === i.id))

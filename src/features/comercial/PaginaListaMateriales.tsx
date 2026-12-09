@@ -14,10 +14,11 @@ import {
   Text,
   Tooltip,
 } from '@mantine/core';
+import { modals } from '@mantine/modals';
 import { IconInfoCircle, IconPackage, IconPlus, IconTrash } from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { Vacio } from '@/components/Vacio';
-import { useInsumos, useProductos } from '@/lib/consultas';
+import { mensajeError, useInsumos, useProductos } from '@/lib/consultas';
 import { numero } from '@/lib/formato';
 import {
   useAgregarMaterial,
@@ -71,7 +72,10 @@ export function PaginaListaMateriales() {
               productos.isLoading ? 'Cargando productos…' : 'Elegí un producto terminado'
             }
             nothingFoundMessage="Sin coincidencias"
-            data={(productos.data ?? []).map((p) => ({ value: p.id, label: p.nombre }))}
+            data={(productos.data ?? []).map((p) => ({
+              value: p.id,
+              label: `${p.codigo_interno} · ${p.nombre}`,
+            }))}
             value={productoId}
             onChange={setProductoId}
           />
@@ -87,6 +91,10 @@ export function PaginaListaMateriales() {
           </Paper>
         ) : materiales.isLoading ? (
           <Skeleton h={200} />
+        ) : materiales.isError ? (
+          <Alert color="red" variant="light" radius="md">
+            No se pudo leer la lista de materiales: {mensajeError(materiales.error)}
+          </Alert>
         ) : (
           <>
             {filas.length === 0 ? (
@@ -152,7 +160,23 @@ export function PaginaListaMateriales() {
                               variant="subtle"
                               color="estadoRechazado"
                               aria-label="Quitar material"
-                              onClick={() => quitar.mutate({ id: m.id, productoId })}
+                              size="lg"
+                              onClick={() =>
+                                modals.openConfirmModal({
+                                  title: 'Quitar de la lista',
+                                  children: (
+                                    <Text size="sm">
+                                      ¿Quitar <b>{m.insumo?.nombre ?? 'este insumo'}</b>{' '}
+                                      de la lista de este producto? Los pedidos nuevos
+                                      dejan de contarlo.
+                                    </Text>
+                                  ),
+                                  labels: { confirm: 'Quitar', cancel: 'Volver' },
+                                  confirmProps: { color: 'estadoRechazado' },
+                                  onConfirm: () =>
+                                    quitar.mutate({ id: m.id, productoId }),
+                                })
+                              }
                             >
                               <IconTrash size={16} />
                             </ActionIcon>

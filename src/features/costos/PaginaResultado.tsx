@@ -27,6 +27,8 @@ import {
   useResultadoGestion,
   type ResultadoMes,
 } from '@/lib/consultasCostos';
+
+import { ErrorCarga } from './ErrorCarga';
 import { useVistaMoneda } from './vistaMoneda';
 import { Exportar } from '@/components/Exportar';
 
@@ -81,6 +83,8 @@ export function PaginaResultado() {
     vista === 'USD' ? `U$D ${numero(v, 0)}` : `$ ${numero(v, 0)}`;
 
   if (resultado.isLoading) return <Skeleton h={420} />;
+  if (resultado.isError)
+    return <ErrorCarga onReintentar={() => void resultado.refetch()} />;
   const filas = (resultado.data ?? []).slice(-12);
   const conDatos = filas.filter((r) => r.facturacion !== 0 || r.costos_totales !== 0);
   if (conDatos.length === 0) {
@@ -203,7 +207,7 @@ export function PaginaResultado() {
           etiqueta="Punto de equilibrio"
           icono={IconScale}
           valor={u.equilibrio === null ? '—' : dinero(u.equilibrio)}
-          detalle="(Fijos + nómina + gastos + amortizaciones) / margen sin mano de obra %"
+          detalle="Lo que hay que facturar para cubrir fijos, nómina, gastos y amortizaciones"
         />
         <TarjetaIndicador
           etiqueta={
@@ -262,9 +266,9 @@ export function PaginaResultado() {
                 <Table.Th>Mes</Table.Th>
                 <Table.Th ta="right">Facturación</Table.Th>
                 <Table.Th ta="right">Costo de lo vendido</Table.Th>
-                <Table.Th ta="right">MC %</Table.Th>
+                <Table.Th ta="right">Margen de contribución</Table.Th>
                 <Table.Th ta="right">Fijos</Table.Th>
-                <Table.Th ta="right">MO no absorbida</Table.Th>
+                <Table.Th ta="right">Mano de obra no absorbida</Table.Th>
                 <Table.Th ta="right">Operativos</Table.Th>
                 <Table.Th ta="right">Amortizaciones</Table.Th>
                 <Table.Th ta="right">Resultado</Table.Th>
@@ -311,8 +315,9 @@ export function PaginaResultado() {
                       fw={700}
                       c={r.resultado < 0 ? 'red.7' : 'green.7'}
                     >
-                      {r.resultado < 0 ? '−' : ''}
-                      {m(Math.abs(r.resultado))}
+                      {c(r.resultado) === null
+                        ? '—'
+                        : `${r.resultado < 0 ? '−' : ''}${m(Math.abs(r.resultado))}`}
                     </Table.Td>
                     <Table.Td ta="right" ff="monospace">
                       {e === null ? '—' : dinero(e)}

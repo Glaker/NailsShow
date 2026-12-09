@@ -178,7 +178,7 @@ export function useRegistrarConteoPt() {
         p_deposito_numero: c.deposito,
       });
       if (error) throw error;
-      return Number(data);
+      return Number(data ?? 0);
     },
     onSuccess: (dif) => {
       invalidar(qc);

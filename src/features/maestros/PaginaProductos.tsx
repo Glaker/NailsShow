@@ -196,7 +196,11 @@ export function FormularioProducto({
               placeholder="Opcional"
               min={1}
               hideControls
+              allowDecimal={false}
               {...form.getInputProps('vida_util_meses')}
+              onChange={(n) =>
+                form.setFieldValue('vida_util_meses', typeof n === 'number' ? n : null)
+              }
             />
           </Grid.Col>
         </Grid>
@@ -465,6 +469,10 @@ export function PaginaProductos() {
       >
         {productos.isLoading ? (
           <Skeleton h={260} />
+        ) : productos.isError ? (
+          <Text c="red" p="md">
+            No se pudo cargar el catálogo. Recargá la página.
+          </Text>
         ) : (productos.data ?? []).length === 0 ? (
           <Vacio
             icono={IconPackage}

@@ -167,6 +167,12 @@ export function PaginaConteo() {
 
         {cargando ? (
           <Skeleton h={300} />
+        ) : insumos.isError || stock.isError || conteos.isError ? (
+          /* Sin el saldo del sistema el conteo mostraría 0 y un ajuste falso. */
+          <Alert color="estadoRechazado" variant="light" radius="md">
+            No se pudo leer el inventario. Recargá la página; si sigue igual, avisá a
+            Dirección Técnica.
+          </Alert>
         ) : (
           <Paper
             withBorder
@@ -239,7 +245,7 @@ export function PaginaConteo() {
           </thead>
           <tbody>
             {filas.map((i) => (
-              <tr key={i.id}>
+              <tr key={i.id} style={{ breakInside: 'avoid' }}>
                 <td style={{ borderBottom: '1px solid #999', padding: 6 }}>
                   {i.codigo_interno}
                 </td>
@@ -279,9 +285,11 @@ function FilaConteo({
   const [cantidad, setCantidad] = useState<number | string>('');
   const [observacion, setObservacion] = useState('');
   const u = unidadCorta(unidad);
-  const dec = u === 'u' ? 0 : 2;
+  // 3 decimales como el saldo de la base: con 2, una diferencia de 0,004 se veía como «0,00».
+  const dec = u === 'u' ? 0 : 3;
   const n = typeof cantidad === 'number' ? cantidad : Number.NaN;
   const valido = Number.isFinite(n) && n >= 0;
+  const difiere = valido && Math.abs(n - saldo) >= 0.0005;
 
   return (
     <Table.Tr>
@@ -340,19 +348,15 @@ function FilaConteo({
             {/* Con diferencia, el ajuste lleva su porqué (pedido del 2026-10-22). */}
             <TextInput
               aria-label="Motivo"
-              placeholder={
-                valido && n !== saldo
-                  ? 'Motivo de la diferencia'
-                  : 'Observación (opcional)'
-              }
+              placeholder={difiere ? 'Motivo de la diferencia' : 'Observación (opcional)'}
               value={observacion}
               onChange={(e) => setObservacion(e.currentTarget.value)}
-              error={valido && n !== saldo && observacion.trim().length < 3}
+              error={difiere && observacion.trim().length < 3}
               w={200}
             />
             <Button
               size="sm"
-              disabled={!valido || (n !== saldo && observacion.trim().length < 3)}
+              disabled={!valido || (difiere && observacion.trim().length < 3)}
               loading={registrar.isPending}
               onClick={() =>
                 registrar.mutate(
@@ -369,7 +373,7 @@ function FilaConteo({
               Registrar
             </Button>
           </Group>
-          {valido && n !== saldo ? (
+          {difiere ? (
             <Text size="xs" c="dimmed" mt={4}>
               {n > saldo ? 'Entra' : 'Sale'} {numero(Math.abs(n - saldo), dec)} {u} por
               ajuste.

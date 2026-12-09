@@ -53,7 +53,11 @@ export function DensidadPropia({ onListo }: { onListo: (id: string) => void }) {
     : tipo === 'VALOR'
       ? !(Number(densidad) > 0)
         ? 'La densidad tiene que ser mayor que cero.'
-        : fuente === 'CERTIFICADO_PROVEEDOR' && !documento.trim()
+        : Number(densidad) > 10
+          ? 'La densidad va en g/mL (el agua es 1): ¿la cargaste en kg/m³?'
+          : tempC === '' || !Number.isFinite(Number(tempC))
+            ? 'Indicá a qué temperatura se midió.'
+            : fuente === 'CERTIFICADO_PROVEEDOR' && !documento.trim()
           ? 'Con certificado, indicá cuál.'
           : null
       : ids.length !== partes.length || partes.some((p) => !(Number(p.pct) > 0))
@@ -120,7 +124,7 @@ export function DensidadPropia({ onListo }: { onListo: (id: string) => void }) {
               onChange={setDensidad}
             />
             <NumberInput
-              label="A (°C)"
+              label="Temperatura de la medición (°C)"
               decimalScale={2}
               hideControls
               value={tempC}
@@ -150,8 +154,8 @@ export function DensidadPropia({ onListo }: { onListo: (id: string) => void }) {
             />
           ) : null}
           <Text size="sm" c="dimmed">
-            Sin coeficiente de dilatación: la calculadora usa este valor a cualquier
-            temperatura.
+            La calculadora usa este valor a cualquier temperatura, sin corregir por
+            dilatación.
           </Text>
         </>
       ) : (
@@ -184,7 +188,7 @@ export function DensidadPropia({ onListo }: { onListo: (id: string) => void }) {
                 size="input-sm"
                 variant="subtle"
                 color="red"
-                aria-label="Quitar"
+                aria-label="Quitar esta densidad"
                 disabled={partes.length <= 2}
                 onClick={() => setPartes(partes.filter((_, j) => j !== i))}
               >
@@ -205,8 +209,8 @@ export function DensidadPropia({ onListo }: { onListo: (id: string) => void }) {
             </Text>
           </Group>
           <Text size="sm" c="dimmed">
-            Se calcula como la calculadora calcula una mezcla (con volumen de exceso donde
-            hay datos), a 20 °C, y la variación entre 20 y 30 °C queda como dilatación.
+            La densidad se calcula a 20 °C con el modelo de mezcla, contracción incluida.
+            La dilatación se toma de la diferencia entre 20 y 30 °C.
           </Text>
         </>
       )}

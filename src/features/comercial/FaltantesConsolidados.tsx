@@ -11,6 +11,7 @@ import {
   Text,
 } from '@mantine/core';
 import { IconCheck, IconShoppingCart } from '@tabler/icons-react';
+import { mensajeError } from '@/lib/consultas';
 import { numero } from '@/lib/formato';
 import { useFaltantesEnCurso } from '@/lib/consultasComercial';
 
@@ -28,6 +29,14 @@ export function FaltantesConsolidados({ hayEnCurso }: { hayEnCurso: boolean }) {
 
   if (!hayEnCurso) return null;
   if (faltantes.isLoading) return <Skeleton h={120} />;
+  // Sin esto, un error de lectura se veía como «alcanza para todos».
+  if (faltantes.isError) {
+    return (
+      <Alert color="red" variant="light" radius="md">
+        No se pudo calcular lo que falta comprar: {mensajeError(faltantes.error)}
+      </Alert>
+    );
+  }
 
   const filas = faltantes.data ?? [];
   if (filas.length === 0) {
@@ -58,8 +67,8 @@ export function FaltantesConsolidados({ hayEnCurso }: { hayEnCurso: boolean }) {
           </Text>
         </Group>
         <Text size="xs" c="dimmed" px="md" pb="sm">
-          Suma de todos los pedidos enviados y en producción. Debajo de cada insumo,
-          cuánto pide cada pedido. Para anotarlo en compras, abrí el pedido.
+          Debajo de cada insumo, cuánto pide cada pedido. Para anotarlo en compras, abrí
+          el pedido.
         </Text>
         <Table.ScrollContainer minWidth={820}>
           <Table verticalSpacing="sm" highlightOnHover>

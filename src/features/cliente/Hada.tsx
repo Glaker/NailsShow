@@ -189,6 +189,8 @@ export function Hada({
       else reaccionar('hablando', 700);
     },
     onError: (_e, { mensaje }) => {
+      // Si falla, el cliente no tiene que volver a escribir todo.
+      setTexto((t) => t || mensaje);
       setUltima({ mensaje, r: { tipo: 'aviso', textos: [TEXTO_HADA_NO_DISPONIBLE] } });
       reaccionar('error', 900);
     },
@@ -220,8 +222,12 @@ export function Hada({
     const ids = new Set(productos.map((p) => p.producto_id));
     const cajas = new Set(catalogo.map((c) => c.caja_id));
     const v = {
-      renglones: b.renglones.filter((r) => ids.has(r.producto_id)),
-      cajas: b.cajas.filter((c) => cajas.has(c.caja_id)),
+      renglones: b.renglones.filter(
+        (r) => ids.has(r.producto_id) && Number.isInteger(r.cantidad) && r.cantidad > 0,
+      ),
+      cajas: b.cajas.filter(
+        (c) => cajas.has(c.caja_id) && Number.isInteger(c.cajas) && c.cajas > 0,
+      ),
     };
     return v.renglones.length + v.cajas.length > 0 ? v : null;
   }, [vigente, productos, catalogo]);

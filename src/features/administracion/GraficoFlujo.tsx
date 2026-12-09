@@ -300,6 +300,9 @@ function Lienzo({ datos }: { datos: DiaFlujo[] }) {
     setLineaActiva(null);
   };
 
+  // Si el día abierto ya no está en el período (se refrescaron los datos), no hay panel.
+  const diaAbierto = abierto ? datos.find((d) => d.fecha === abierto.fecha) : undefined;
+
   if (datos.length === 0) {
     return (
       <Text size="sm" c="dimmed" py="xl" ta="center">
@@ -462,12 +465,8 @@ function Lienzo({ datos }: { datos: DiaFlujo[] }) {
         </div>
       ) : null}
 
-      {abierto ? (
-        <Panel
-          abierto={abierto}
-          alCerrar={() => setAbierto(null)}
-          dia={datos.find((d) => d.fecha === abierto.fecha)!}
-        />
+      {abierto && diaAbierto ? (
+        <Panel abierto={abierto} alCerrar={() => setAbierto(null)} dia={diaAbierto} />
       ) : null}
     </div>
   );

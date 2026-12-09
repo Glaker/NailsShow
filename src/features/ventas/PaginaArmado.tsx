@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   Group,
@@ -53,11 +54,13 @@ function ModalEnviado({
   // Primero se elige: el pedido va completo o con faltantes (pedido del 2026-10-01).
   const [modo, setModo] = useState<'completo' | 'faltantes'>('completo');
   const renglones = (pedido?.renglones ?? []).filter((r) => Number(r.pendiente) > 0);
+  // Nunca sale más de lo pendiente, aunque se escriba de más.
   const valor = (pid: string, pend: number) =>
-    modo === 'faltantes' && pid in cant ? Number(cant[pid]) || 0 : pend;
+    modo === 'faltantes' && pid in cant ? Math.min(Number(cant[pid]) || 0, pend) : pend;
   const distinto = renglones.some(
     (r) => valor(r.producto_id ?? '', Number(r.pendiente)) !== Number(r.pendiente),
   );
+  const sale = renglones.filter((r) => valor(r.producto_id ?? '', Number(r.pendiente)) > 0);
   const cerrar = () => {
     setCant({});
     setMotivo('');
@@ -112,6 +115,7 @@ function ModalEnviado({
                   <Table.Td>
                     <NumberInput
                       min={0}
+                      max={pend}
                       allowDecimal={false}
                       disabled={modo === 'completo'}
                       value={valor(pid, pend)}
@@ -137,13 +141,14 @@ function ModalEnviado({
           />
         ) : null}
         <Group justify="flex-end">
-          <Button variant="default" onClick={cerrar}>
+          <Button variant="default" size="md" onClick={cerrar}>
             Volver
           </Button>
           <Button
+            size="md"
             leftSection={<IconTruckDelivery size={18} />}
             loading={enviar.isPending}
-            disabled={distinto && !motivo.trim()}
+            disabled={sale.length === 0 || (distinto && !motivo.trim())}
             onClick={() =>
               pedido &&
               enviar.mutate(
@@ -197,10 +202,11 @@ function ModalFalta({
           data-autofocus
         />
         <Group justify="flex-end">
-          <Button variant="default" onClick={onCerrar}>
+          <Button variant="default" size="md" onClick={onCerrar}>
             Volver
           </Button>
           <Button
+            size="md"
             color="orange"
             disabled={!nota.trim()}
             loading={verificar.isPending}
@@ -234,6 +240,13 @@ function PedidosAArmar() {
   const [falta, setFalta] = useState<PedidoADespachar | null>(null);
 
   if (pendientes.isLoading || ventas.isLoading) return <Skeleton h={320} radius="lg" />;
+  // Sin esto, un error de carga se vería como «no hay pedidos para armar».
+  if (pendientes.isError)
+    return (
+      <Alert color="red" variant="light" title="No se pudieron cargar los pedidos">
+        Recargá la página. Si sigue igual, avisale a Administración.
+      </Alert>
+    );
   const pedidos = agruparPorPedido(pendientes.data ?? []);
   const venta = new Map((ventas.data ?? []).map((v) => [v.id, v]));
   const enC5 = new Map(
@@ -333,7 +346,7 @@ function PedidosAArmar() {
                               hay >= Number(r.pendiente) ? 'estadoAprobado.8' : 'orange.8'
                             }
                           >
-                            {numero(hay)}
+                            {calle5.isLoading ? '…' : numero(hay)}
                           </Table.Td>
                         </Table.Tr>
                       );
@@ -347,7 +360,8 @@ function PedidosAArmar() {
                       variant="light"
                       color="estadoAprobado"
                       leftSection={<IconCheck size={18} />}
-                      loading={verificar.isPending}
+                      size="md"
+                      loading={verificar.isPending && verificar.variables?.id === p.pedido_id}
                       onClick={() =>
                         verificar.mutate({ id: p.pedido_id, ok: true, nota: null })
                       }
@@ -357,6 +371,7 @@ function PedidosAArmar() {
                     <Button
                       variant="light"
                       color="orange"
+                      size="md"
                       leftSection={<IconX size={18} />}
                       onClick={() => setFalta(p)}
                     >
@@ -365,6 +380,7 @@ function PedidosAArmar() {
                   </>
                 ) : null}
                 <Button
+                  size="md"
                   leftSection={<IconTruckDelivery size={18} />}
                   onClick={() => setDespachando(p)}
                 >
@@ -385,8 +401,9 @@ function PedidosAArmar() {
  * Pedidos a armar (pedido del 2026-10-01): lo único que ve la encargada de
  * Calle 5. Cada pedido con el código y la cantidad a preparar, el visto bueno
  * de stock («Hay» / «Falta») y «Enviado», que despacha, descuenta el stock y
- * registra el lote de cada unidad (se puede cambiar qué y cuánto sale, con motivo). La otra pestaña es el stock de Calle 5,
- * para contar, sumar lo que entra o sacar lo fallado.
+ * registra el lote de cada unidad (se puede cambiar qué y cuánto sale, con
+ * motivo). La otra pestaña es el stock de Calle 5, para contar, sumar lo que
+ * entra o sacar lo fallado.
  */
 export function PaginaArmado() {
   const { claims } = useSesion();
@@ -396,9 +413,6 @@ export function PaginaArmado() {
     <>
       <div className="saludo" style={{ marginBottom: 'var(--mantine-spacing-lg)' }}>
         <Title order={1}>Hola{nombre ? `, ${nombre}` : ''}</Title>
-        <Text c="dimmed" size="lg">
-          Estos son los pedidos para armar.
-        </Text>
       </div>
       <Tabs value={pestania} onChange={setPestania} color="azul" keepMounted={false}>
         <Tabs.List mb="lg">

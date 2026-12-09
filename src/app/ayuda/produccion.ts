@@ -16,6 +16,12 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
         'Al terminar tocá «Listo»: poné cuántas hicieron entre todas y elegí «Listo por hoy» (queda pendiente para mañana) o «Completamos la tarea».',
       ],
       DIRECCION_TECNICA: [
+        'Primero está «Mi jornada». Elegí «Presencial» o «Home office» y tocá el botón grande de play para marcar que empezás. Para parar (almuerzo, salida) tocá pausa.',
+        'Debajo del botón ves cuánto llevás hoy y de cuántas horas es tu día. Si te pasás, aparecen las horas extra.',
+        '«Mi sueldo de…» muestra lo acumulado del mes hasta hoy: días pagos, horas extra, feriados, bono y aumento. Con el selector de mes mirás los anteriores.',
+        'Si un día no usaste play, cargalo a mano: tocá «Agregar un tramo a mano» y completá fecha, desde y hasta.',
+        'Si un día quedó corto, aparece «Faltan». Tocá «Recuperar horas» para compensarlo con horas extra de otro día.',
+        'Para un día de vacaciones o un día pedido, tocá «Vacaciones» o «Día pedido» en ese día.',
         'Arriba ves dos contadores grandes: «Insumos sin aprobar» (lotes de insumo en cuarentena o en análisis) y «Lotes de producto por liberar» (órdenes terminadas que esperan tu firma).',
         'Tocá «Insumos sin aprobar» para ir a la lista de lotes en cuarentena. Ahí registrás el muestreo, mandás a análisis y aprobás o rechazás.',
         'Tocá «Lotes de producto por liberar» para ir a Liberación y firmar los lotes terminados.',
@@ -119,7 +125,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
       ],
     },
     aTener: [
-      'El circuito es: recibido, cuarentena, muestreado, en análisis y finalmente aprobado o rechazado (POE I.20.1). Aprobado y rechazado son finales.',
+      'El circuito es: recibido, cuarentena, muestreado, en análisis y finalmente aprobado o rechazado. Aprobado y rechazado son finales.',
     ],
   },
 
@@ -163,14 +169,12 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
     aTener: [
       'Aprobar y rechazar quedan registrados a tu nombre y no se deshacen. Si un estado fue un error, se corrige con una no conformidad, no revirtiendo.',
       'El rótulo anterior queda no vigente cada vez que cambia el estado, pero queda guardado.',
-      'Un lote bloqueado no se puede despachar aunque esté aprobado. Un motivo de bloqueo vigente no se puede repetir.',
-      'POE: I.20.1 (recepción), I.20.2 (rótulos), I.50.4 (muestreo).',
-    ],
+      'Un lote bloqueado no se puede despachar aunque esté aprobado. Un motivo de bloqueo vigente no se puede repetir.',    ],
   },
 
   '/stock': {
     queEs:
-      'Todo lo de existencias, en pestañas: «Insumos», «Recepciones», «Stock de seguridad», «En fábrica» y «Conteo». Cada rol ve solo las pestañas que le tocan (se configuran en «Quién ve qué»). La pestaña elegida queda en el enlace. Los datos salen de los lotes recibidos, los movimientos de stock y los pedidos.',
+      'Todo lo de existencias, en pestañas: «Insumos», «Recepciones», «Stock de seguridad», «Punto de pedido», «Depósitos», «Conteo» y «Etiquetados». Cada rol ve solo las pestañas que le tocan (se configuran en «Quién ve qué»). La pestaña elegida queda en el enlace. Los datos salen de los lotes recibidos, los movimientos de stock y los pedidos.',
     porRol: {
       OPERARIO: [
         'En «Insumos» ves cuánto hay de cada artículo: «Hay», «Despachable», «Mínimo», cantidad de lotes y qué vence primero. Usá el buscador («Insumo, código o SKU») o los filtros «Con existencia», «Bajo el mínimo», «Con material retenido» y «Todos». Tocá la flecha de una fila para ver el desglose por lote y depósito.',
@@ -179,7 +183,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
         'Si hay compras pendientes de esos insumos aparece «¿Es de alguna compra pendiente?»: marcá las que llegaron con este remito y «Llegó todo» si vino completa.',
         'Dejá tildado «Emitir rótulo de cuarentena al guardar» para que el material quede rotulado en amarillo (si no, se puede hacer después desde el lote). Tocá «Registrar recepción».',
         'La sección «Comprobante del proveedor» (la factura) es opcional: con «Cargar la factura ahora» la completás. Si no la cargás, le queda a Administración en «Facturas por cargar». El costo de cada lote no lo cargás vos.',
-        'En «Stock de seguridad» y «En fábrica» solo mirás.',
+        'En «Stock de seguridad» y «Depósitos» solo mirás.',
         'No cargás recepciones a stock ni dás de baja.',
       ],
       GERENCIA_PRODUCCION: [
@@ -188,7 +192,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
         'En «Recepciones» tocá «Nueva recepción» al llegar mercadería (proveedor, remito opcional y un renglón por lote con «Agregar lote»). Cuando la recepción figura «Pendiente», tocá «Cargar a stock» en esa fila y confirmá: se registra una entrada por cada lote, en el depósito que tiene asignado. Si querés, anotá la estiba de cada lote (letra-número, por ejemplo B-12); no sale en el rótulo.',
         'En «Stock de seguridad» ves por producto (SKU) qué hay en fábrica y qué falta producir o comprar. Tildá los productos y tocá «Producir para stock» para mandar un pedido a producción; con el lápiz de «SS (meta)» fijás la meta de un producto.',
         'En «Conteo» imprimís la planilla, contás en el depósito y cargás lo contado: el saldo pasa a lo que contaste.',
-        'En «En fábrica» ves el producto terminado, unidad por producto, y tenés los botones «Contar» (conteo inicial), «Entró», «Salió» y «Enviar a Calle 5».',
+        'En «Depósitos» ves el producto terminado de Fábrica, Calle 5 y Berna, y tenés los botones para contar, registrar entradas y salidas y mover entre depósitos.',
       ],
       DIRECCION_TECNICA: [
         'En «Recepciones» mirás lo que llegó para aprobar calidad y cantidad. Podés tocar «Nueva recepción» y «Cargar a stock» en las que figuran «Pendiente».',
@@ -203,7 +207,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
         'Las recepciones con comprobante «sin cargar» aparecen en «Facturas por cargar» de tu inicio. Ahí completás el comprobante del proveedor.',
         'En «Insumos» podés reservar stock con «Reservar» y dar de baja todo el stock de un artículo desde su desglose (pide el motivo).',
         'En «Conteo» cargás lo contado: escribís la cantidad, una observación opcional y tocás «Registrar».',
-        'En «En fábrica» ves el producto terminado.',
+        'En «Depósitos» ves el producto terminado.',
         'No registrás recepciones nuevas ni tocás calidad.',
       ],
       CONTROL_CALIDAD: [
@@ -212,7 +216,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
         'Para muestrear, aprobar o rechazar lotes andá a la ficha del lote, desde «Lotes».',
       ],
       GERENCIA: [
-        'Ves «Insumos», «Recepciones», «Stock de seguridad», «En fábrica» y «Conteo». En «Stock de seguridad» podés fijar la meta de un producto con el lápiz y tocar «Producir para stock».',
+        'Ves «Insumos», «Recepciones», «Stock de seguridad», «Punto de pedido», «Depósitos» y «Conteo». En «Stock de seguridad» podés fijar la meta de un producto con el lápiz y tocar «Producir para stock».',
         'En el resto no registrás ni cargás nada: es consulta.',
       ],
     },
@@ -325,9 +329,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
     },
     aTener: [
       'Una etapa controlada no se modifica. Liberar y rechazar son firmas y no se deshacen.',
-      'Al terminar, la cantidad obtenida y las unidades quedan registradas con tu nombre.',
-      'POE: I.40.16 (pesada), I.50.5 (control de producto terminado).',
-    ],
+      'Al terminar, la cantidad obtenida y las unidades quedan registradas con tu nombre.',    ],
   },
 
   '/ordenes/:id/batch-record': {
@@ -367,7 +369,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
       'Los requisitos de cada producto (documentos I-E.50.xx): composición, almacenamiento, vida útil y los límites que tiene que cumplir. La lista muestra código, denominación, estado y desde cuándo está vigente; al tocar una fila se abre su ficha. Las órdenes controlan el producto terminado contra estas especificaciones.',
     porRol: {
       GERENCIA_PRODUCCION: [
-        'Tocá «Nueva especificación» y cargá los datos del documento: código del POE, variedad, denominación del producto, composición (INCI), condiciones de almacenamiento, instrucciones de muestreo, reanálisis (meses) y vida útil (meses). Para guardar hacen falta el código, la denominación y la vida útil.',
+        'Tocá «Nueva especificación» y completá: código del documento, variedad, denominación del producto, composición (INCI), condiciones de almacenamiento, instrucciones de muestreo, reanálisis (meses) y vida útil (meses). Para guardar hacen falta el código, la denominación y la vida útil.',
         'Abrí la especificación y, mientras sea borrador, cargá en la fórmula cuali-cuantitativa cada componente con su % mín y % máx (botón «Agregar»), y los requisitos con «Agregar requisito»: nombre, grupo, criterio, mínimo, máximo, unidad, norma o referencia, condición de ensayo y método.',
         'Tocá «Datos generales» para editar la cabecera mientras es borrador.',
         'La aprueba Dirección Técnica. Vos no.',
@@ -389,9 +391,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
       ],
     },
     aTener: [
-      'Una especificación vigente no se edita: se emite una versión nueva y queda el historial.',
-      'POE: I-E.50.xx (especificaciones de producto).',
-    ],
+      'Una especificación vigente no se edita: se emite una versión nueva y queda el historial.',    ],
   },
 
   '/formulas': {
@@ -426,9 +426,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
       ],
     },
     aTener: [
-      'Una fórmula vigente no se edita: la corrección es una versión nueva. Solo Dirección Técnica las crea y edita.',
-      'POE: PG.60.8 (fórmula maestra).',
-    ],
+      'Una fórmula vigente no se edita: la corrección es una versión nueva. Solo Dirección Técnica las crea y edita.',    ],
   },
 
   '/formulas/:id': {

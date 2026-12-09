@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Box, Button, Center, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { IconClockPause, IconLogout, IconRefresh } from '@tabler/icons-react';
 import { Marca } from '@/components/Marca';
+import { avisarError } from '@/lib/consultas';
 import { useSesion } from './sesion';
 
 /**
@@ -14,6 +16,18 @@ import { useSesion } from './sesion';
  */
 export function PantallaSinHabilitar() {
   const { salir, refrescar, session } = useSesion();
+  const [actualizando, setActualizando] = useState(false);
+
+  const actualizar = async () => {
+    setActualizando(true);
+    try {
+      await refrescar();
+    } catch (e) {
+      avisarError(e);
+    } finally {
+      setActualizando(false);
+    }
+  };
 
   return (
     <Box
@@ -55,7 +69,7 @@ export function PantallaSinHabilitar() {
             </Text>
 
             <Paper withBorder p="sm" bg="var(--superficie-tenue)">
-              <Text size="xs" c="dimmed">
+              <Text size="sm" c="dimmed">
                 Correo de la cuenta
               </Text>
               <Text size="sm" fw={600}>
@@ -67,7 +81,8 @@ export function PantallaSinHabilitar() {
               <Button
                 variant="light"
                 leftSection={<IconRefresh size={18} />}
-                onClick={() => void refrescar()}
+                loading={actualizando}
+                onClick={() => void actualizar()}
               >
                 Actualizar permisos
               </Button>

@@ -39,6 +39,7 @@ import {
   useTomarFotoCostos,
   type Banda,
 } from '@/lib/consultasCostos';
+import { ErrorCarga } from './ErrorCarga';
 import { useVistaMoneda } from './vistaMoneda';
 import { ORIGEN_PRECIO } from './comun';
 
@@ -214,6 +215,8 @@ export function PanelProducto() {
       : null;
 
   if (desglose.isLoading) return <Skeleton h={400} />;
+  if (desglose.isError)
+    return <ErrorCarga onReintentar={() => void desglose.refetch()} />;
   if (!id || filas.length === 0) {
     return (
       <Vacio
@@ -239,7 +242,8 @@ export function PanelProducto() {
       <Group gap="xs">
         {producto?.contenido_neto ? (
           <Badge variant="light">
-            {numero(producto.contenido_neto, 0)} {producto.unidad_contenido}
+            {numero(producto.contenido_neto, producto.contenido_neto % 1 === 0 ? 0 : 2)}{' '}
+            {producto.unidad_contenido}
           </Badge>
         ) : (
           <Badge color="orange" variant="light">
@@ -259,8 +263,8 @@ export function PanelProducto() {
         ) : null}
         {faltantes.length ? (
           <Badge color="orange" variant="light">
-            costo incompleto: {faltantes.length}{' '}
-            {faltantes.length === 1 ? 'dato falta' : 'datos faltan'}
+            costo incompleto:{' '}
+            {faltantes.length === 1 ? 'falta 1 dato' : `faltan ${faltantes.length} datos`}
           </Badge>
         ) : null}
       </Group>
@@ -346,7 +350,7 @@ export function PanelProducto() {
         </Title>
         <Group align="flex-end" gap="lg" wrap="wrap">
           <Select
-            label="Si sube el componente"
+            label="Si cambia el costo de"
             placeholder="Elegí un componente"
             data={filas
               .filter((f) => (f.subtotal ?? 0) > 0)
@@ -358,7 +362,7 @@ export function PanelProducto() {
           />
           <Stack gap={4} style={{ flex: 1, minWidth: 220 }}>
             <Text size="sm" fw={500}>
-              un {variacion} %
+              en un {variacion} %
             </Text>
             <Slider
               min={-50}
@@ -373,7 +377,7 @@ export function PanelProducto() {
         </Group>
         {impacto !== null && elegido ? (
           <Text mt="md">
-            el costo del producto {impacto >= 0 ? 'sube' : 'baja'}{' '}
+            El costo del producto {impacto >= 0 ? 'sube' : 'baja'}{' '}
             <b>{pct(Math.abs(impacto))}</b> (pesa {pct((elegido.subtotal ?? 0) / total)}{' '}
             del costo).
           </Text>

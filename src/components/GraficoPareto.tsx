@@ -15,6 +15,13 @@ const M = { arriba: 16, derecha: 40, abajo: 22, izquierda: 34 };
 export const COLOR_CLASE: Record<'A' | 'B' | 'C', 1 | 2 | 4> = { A: 1, B: 2, C: 4 };
 
 /**
+ * Porcentaje con un decimal si hace falta: «0,4 %» y no «0 %» para un producto
+ * que pesa menos de medio punto.
+ */
+export const pctFino = (v: number) =>
+  `${(Math.round(v * 1000) / 10).toLocaleString('es-AR')} %`;
+
+/**
  * Curva de Pareto sobre UN eje en porcentaje (0 a 100 %): barras con la
  * participación de cada producto, ordenadas de mayor a menor y coloreadas por
  * clase, y la curva del acumulado. Los cortes A y B se marcan con líneas
@@ -164,8 +171,8 @@ export function GraficoPareto({
               {b.nombre}
             </Text>
             <Text size="xs" c="dimmed">
-              Clase {b.clase} · {pct(b.participacion)} de la facturación · acumulado{' '}
-              {pct(b.acumulado)}
+              Clase {b.clase} · {pctFino(b.participacion)} de la facturación · acumulado{' '}
+              {pctFino(b.acumulado)}
             </Text>
             {b.detalle ? <Text size="xs">{b.detalle}</Text> : null}
           </Paper>
@@ -174,12 +181,12 @@ export function GraficoPareto({
       <table className="solo-lector">
         <caption>{titulo}</caption>
         <tbody>
-          {barras.map((br) => (
-            <tr key={br.nombre}>
+          {barras.map((br, i) => (
+            <tr key={br.nombre + i}>
               <th>{br.nombre}</th>
               <td>Clase {br.clase}</td>
-              <td>{pct(br.participacion)}</td>
-              <td>acumulado {pct(br.acumulado)}</td>
+              <td>{pctFino(br.participacion)}</td>
+              <td>acumulado {pctFino(br.acumulado)}</td>
             </tr>
           ))}
         </tbody>

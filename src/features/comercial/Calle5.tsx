@@ -25,6 +25,7 @@ import {
   IconTruckDelivery,
 } from '@tabler/icons-react';
 import { Vacio } from '@/components/Vacio';
+import { mensajeError } from '@/lib/consultas';
 import { useTieneRol } from '@/features/auth/sesion';
 import { useDepositos } from '@/lib/consultas';
 import { fecha, numero } from '@/lib/formato';
@@ -87,6 +88,15 @@ export function PanelCalle5() {
   );
 }
 
+/** Sin esto, un error de lectura se veía como «no hay nada». */
+function ErrorLectura({ error }: { error: unknown }) {
+  return (
+    <Alert color="red" variant="light" radius="md" icon={<IconAlertTriangle size={18} />}>
+      No se pudo leer la información: {mensajeError(error)}
+    </Alert>
+  );
+}
+
 function PedidosADespachar() {
   const pendientes = usePendientesDespacho();
   const puede = useTieneRol(...ROLES_STOCK_PT);
@@ -94,6 +104,7 @@ function PedidosADespachar() {
   const [reservando, setReservando] = useState<string | null>(null);
 
   if (pendientes.isLoading) return <Skeleton h={200} />;
+  if (pendientes.isError) return <ErrorLectura error={pendientes.error} />;
   const pedidos = agruparPorPedido(pendientes.data ?? []);
   if (pedidos.length === 0) {
     return (
@@ -458,6 +469,7 @@ function PorProducto() {
   const [produciendo, setProduciendo] = useState(false);
 
   if (calle5.isLoading) return <Skeleton h={200} />;
+  if (calle5.isError) return <ErrorLectura error={calle5.error} />;
   const filas = calle5.data ?? [];
   const faltan = filas.filter((f) => Number(f.falta_producir) > 0);
   if (filas.length === 0) {
@@ -793,7 +805,9 @@ export function ModalReserva({
           onChange={setCantidad}
           error={
             productoId && n > tope
-              ? `No hay más de ${numero(tope, 0)} para reservar`
+              ? tope <= 0
+                ? `No hay stock libre en ${etiqueta}`
+                : `No hay más de ${numero(tope, 0)} para reservar`
               : null
           }
         />
@@ -945,6 +959,7 @@ function Reservas() {
   const [motivo, setMotivo] = useState('');
 
   if (reservas.isLoading) return <Skeleton h={160} />;
+  if (reservas.isError) return <ErrorLectura error={reservas.error} />;
   const filas = reservas.data ?? [];
   const producto = (id: string) =>
     (calle5.data ?? []).find((f) => f.producto_id === id)?.producto ?? '(producto)';
@@ -1031,7 +1046,10 @@ function Reservas() {
       </Paper>
       <Modal
         opened={liberando !== null}
-        onClose={() => setLiberando(null)}
+        onClose={() => {
+          setLiberando(null);
+          setMotivo('');
+        }}
         title="Liberar la reserva"
         centered
         radius="md"
@@ -1043,12 +1061,20 @@ function Reservas() {
           </Text>
           <TextInput
             label="Motivo"
+            description="Al menos 3 letras."
             placeholder="Por ejemplo: el cliente canceló"
             value={motivo}
             onChange={(e) => setMotivo(e.currentTarget.value)}
           />
           <Group justify="flex-end">
-            <Button variant="subtle" color="gray" onClick={() => setLiberando(null)}>
+            <Button
+              variant="subtle"
+              color="gray"
+              onClick={() => {
+                setLiberando(null);
+                setMotivo('');
+              }}
+            >
               Volver
             </Button>
             <Button

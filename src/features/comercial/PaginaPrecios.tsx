@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   Group,
@@ -20,7 +21,7 @@ import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { CambiarEscala, TablaEscala } from '@/features/ventas/TablaEscala';
 import { Vacio } from '@/components/Vacio';
 import { useTieneRol } from '@/features/auth/sesion';
-import { useProductos } from '@/lib/consultas';
+import { mensajeError, useProductos } from '@/lib/consultas';
 import { fecha, numero } from '@/lib/formato';
 import { useClientes } from '@/lib/consultasFacturacion';
 import {
@@ -117,6 +118,13 @@ function Precios() {
   ).length;
 
   if (precios.isLoading || productos.isLoading) return <Skeleton h={300} />;
+  const falla = precios.error ?? productos.error;
+  if (falla)
+    return (
+      <Alert color="red" variant="light" radius="md" title="No se pudieron leer los precios">
+        {mensajeError(falla)}
+      </Alert>
+    );
 
   return (
     <Stack gap="md">
@@ -208,7 +216,11 @@ function Precios() {
           </Text>
         ) : null}
       </Paper>
-      <ModalPrecio editando={editando} onCerrar={() => setEditando(null)} />
+      <ModalPrecio
+        key={editando?.id ?? 'ninguno'}
+        editando={editando}
+        onCerrar={() => setEditando(null)}
+      />
     </Stack>
   );
 }
@@ -372,8 +384,7 @@ function Descuentos() {
               </Button>
             </Group>
             <Text size="xs" c="dimmed">
-              El descuento de un producto gana sobre el general. El mayorista con factura
-              de la planilla es un general del 35 %.
+              El descuento de un producto gana sobre el general del cliente.
             </Text>
           </Stack>
         </Paper>
@@ -381,6 +392,10 @@ function Descuentos() {
 
       {descuentos.isLoading ? (
         <Skeleton h={160} />
+      ) : descuentos.isError ? (
+        <Alert color="red" variant="light" radius="md" title="No se pudieron leer los descuentos">
+          {mensajeError(descuentos.error)}
+        </Alert>
       ) : filas.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio

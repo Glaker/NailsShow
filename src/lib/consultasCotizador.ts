@@ -265,7 +265,8 @@ export function useCrearCotizacion() {
       }
       return id;
     },
-    onSuccess: () => invalidar(qc),
+    // También si falla a mitad: el borrador pudo haberse creado sin sus líneas.
+    onSettled: () => invalidar(qc),
     onError: avisarError,
   });
 }
@@ -527,7 +528,9 @@ export function useProduccionPeriodo(desde: string) {
           .select(
             'id, numero, producto_id, terminada_en, unidades_obtenidas, cantidad_obtenida, unidad, terminada_por',
           )
-          .gte('terminada_en', desde)
+          // Una fecha sola («2026-12-01») la base la toma como medianoche UTC: son
+          // las 21 h del día anterior en Argentina. Se pide la medianoche local.
+          .gte('terminada_en', desde.length === 10 ? `${desde}T00:00:00-03:00` : desde)
           .order('terminada_en', { ascending: false }),
         (f) => ({
           ...(f as unknown as OrdenTerminada),

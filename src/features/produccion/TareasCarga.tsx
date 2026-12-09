@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { modals } from '@mantine/modals';
 import {
   Accordion,
   ActionIcon,
@@ -350,7 +351,20 @@ function FilaMaterial({
             color="gray"
             size="lg"
             aria-label={`Quitar ${m.insumo?.nombre ?? ''}`}
-            onClick={() => quitar.mutate({ productoId, insumoId: m.insumo_id })}
+            loading={quitar.isPending}
+            onClick={() =>
+              modals.openConfirmModal({
+                title: <Text fw={700}>Quitar del producto</Text>,
+                children: (
+                  <Text size="sm">
+                    ¿Quitar «{m.insumo?.nombre ?? ''}» de lo que lleva el producto?
+                  </Text>
+                ),
+                labels: { confirm: 'Quitar', cancel: 'Volver' },
+                confirmProps: { color: 'red' },
+                onConfirm: () => quitar.mutate({ productoId, insumoId: m.insumo_id }),
+              })
+            }
           >
             <IconX size={18} />
           </ActionIcon>
@@ -656,10 +670,22 @@ function DetalleProducto({
             <Button
               variant="default"
               loading={reventa.isPending}
-              onClick={() => {
-                onTocar({ solo_reventa: true });
-                reventa.mutate({ productoId: t.producto_id, reventa: true });
-              }}
+              onClick={() =>
+                modals.openConfirmModal({
+                  title: <Text fw={700}>Producto de reventa</Text>,
+                  children: (
+                    <Text size="sm">
+                      «{t.nombre}» deja de pedir envase, etiqueta y fórmula, y sale de esta
+                      lista. ¿Confirmás?
+                    </Text>
+                  ),
+                  labels: { confirm: 'Sí, es de reventa', cancel: 'Volver' },
+                  onConfirm: () => {
+                    onTocar({ solo_reventa: true });
+                    reventa.mutate({ productoId: t.producto_id, reventa: true });
+                  },
+                })
+              }
             >
               No corresponde: es de reventa
             </Button>

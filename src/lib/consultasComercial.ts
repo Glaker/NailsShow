@@ -21,6 +21,7 @@ import {
   invalidarStock,
   type ConsultaTabla,
 } from './consultas';
+import { traerTodo } from './traerTodo';
 
 /* ------------------------------------------------------------------------- *
  * Tipos de fila (puente temporal)
@@ -689,13 +690,16 @@ export function useProductosConListaCargada() {
   return useQuery({
     queryKey: ['productos-con-lista', 'todos'],
     queryFn: async () => {
-      const { data, error } = await tablaGmp<{ producto_id: string }[]>(
-        'materiales_acondicionamiento',
-      )
-        .select('producto_id')
-        .eq('activo', true);
-      if (error) throw error;
-      return new Set((data ?? []).map((m) => m.producto_id));
+      // Una fila por material: pasa las 1000 de PostgREST antes que los productos.
+      const data = await traerTodo((d, h) =>
+        gmp()
+          .from('materiales_acondicionamiento')
+          .select('producto_id')
+          .eq('activo', true)
+          .order('id')
+          .range(d, h),
+      );
+      return new Set(data.map((m) => m.producto_id));
     },
   });
 }
@@ -807,6 +811,7 @@ export function useTerminarPedido() {
         'stock-punto-venta',
         'stock-pt-lotes',
         'movimientos-pt',
+        'movimientos-pt-producto',
         'stock-seguridad',
         'calle5',
         'pendientes-despacho',
@@ -978,6 +983,14 @@ export function useCambiarEstadoAviso() {
  * cubre envase, tapa y etiqueta. Es lo que carga Gerencia de Producción.
  * ------------------------------------------------------------------------- */
 
+/** La lista de materiales se lee desde varias pantallas: todas se refrescan. */
+function invalidarMateriales(qc: ReturnType<typeof useQueryClient>, productoId: string) {
+  void qc.invalidateQueries({ queryKey: ['materiales-acondicionamiento', productoId] });
+  void qc.invalidateQueries({ queryKey: ['materiales', 'producto', productoId] });
+  void qc.invalidateQueries({ queryKey: ['productos-con-lista'] });
+  void qc.invalidateQueries({ queryKey: ['etiquetado'] });
+}
+
 export function useMaterialesDeProducto(productoId: string | undefined) {
   return useQuery({
     queryKey: ['materiales-acondicionamiento', productoId],
@@ -1016,9 +1029,7 @@ export function useAgregarMaterial() {
       if (error) throw error;
     },
     onSuccess: (_d, v) => {
-      void qc.invalidateQueries({
-        queryKey: ['materiales-acondicionamiento', v.productoId],
-      });
+      invalidarMateriales(qc, v.productoId);
       avisarExito('Material agregado a la lista.');
     },
     onError: avisarError,
@@ -1036,9 +1047,7 @@ export function useQuitarMaterial() {
       if (error) throw error;
     },
     onSuccess: (_d, v) => {
-      void qc.invalidateQueries({
-        queryKey: ['materiales-acondicionamiento', v.productoId],
-      });
+      invalidarMateriales(qc, v.productoId);
       avisarExito('Material quitado.');
     },
     onError: avisarError,
@@ -1240,6 +1249,25 @@ export function useReferenciasMovimientosPt(filas: MovimientoPtRow[] | undefined
 }
 
 /**
+ * Todo lo que muestra stock de producto terminado. El historial «Movimientos»
+ * de un producto tiene su propia clave (`movimientos-pt-producto`): invalidar
+ * solo `movimientos-pt` no lo refrescaba.
+ */
+function invalidarStockPt(qc: ReturnType<typeof useQueryClient>) {
+  for (const k of [
+    'stock-punto-venta',
+    'stock-pt-lotes',
+    'movimientos-pt',
+    'movimientos-pt-producto',
+    'calle5',
+    'stock-seguridad',
+    'pendientes-despacho',
+    'reservas-pt',
+  ])
+    void qc.invalidateQueries({ queryKey: [k] });
+}
+
+/**
  * Registra un movimiento en el punto de venta.
  *
  * El signo lo pone esta función según el tipo, no el formulario: la base exige
@@ -1270,9 +1298,7 @@ export function useRegistrarMovimientoPt() {
       if (error) throw error;
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['stock-punto-venta'] });
-      void qc.invalidateQueries({ queryKey: ['stock-pt-lotes'] });
-      void qc.invalidateQueries({ queryKey: ['movimientos-pt'] });
+      invalidarStockPt(qc);
       avisarExito('Movimiento registrado.');
     },
     onError: avisarError,
@@ -1322,9 +1348,7 @@ export function useArmarPack() {
       if (error) throw error;
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['stock-punto-venta'] });
-      void qc.invalidateQueries({ queryKey: ['stock-pt-lotes'] });
-      void qc.invalidateQueries({ queryKey: ['movimientos-pt'] });
+      invalidarStockPt(qc);
       avisarExito('Packs armados.');
     },
     onError: avisarError,
@@ -1470,6 +1494,7 @@ export function useCrearProduccion() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['pedidos'] });
+      void qc.invalidateQueries({ queryKey: ['faltantes-en-curso'] });
       avisarExito('Producción cargada.');
     },
     onError: avisarError,

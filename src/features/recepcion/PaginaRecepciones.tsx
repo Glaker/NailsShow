@@ -163,7 +163,7 @@ export function PaginaRecepciones() {
     <>
       <EncabezadoPagina
         titulo="Recepciones"
-        descripcion="Ingreso de mercadería según I.20.1. Cada recepción agrupa los lotes que llegaron con un remito."
+        descripcion="Ingreso de mercadería. Cada recepción agrupa los lotes que llegaron con un remito."
         acciones={
           puedeRegistrar ? (
             <Button leftSection={<IconPlus size={18} />} onClick={modal.open}>
@@ -243,7 +243,7 @@ export function PaginaRecepciones() {
                           <Group gap={6} wrap="nowrap">
                             <Text size="sm">{r.numero_remito ?? 'Sin remito'}</Text>
                             {!r.coincide_con_pedido ? (
-                              <Tooltip label="No coincide con lo pedido (I.20.1 paso 2)">
+                              <Tooltip label="No coincide con lo pedido">
                                 <IconAlertTriangle
                                   size={15}
                                   color="var(--mantine-color-estadoCuarentena-7)"
@@ -458,9 +458,9 @@ export function PaginaRecepciones() {
         {aCompletar ? (
           <Stack gap="md">
             <Text size="sm">
-              I.20.1 pide los contenedores limpios antes de pasar a cuarentena, y estos
-              lotes quedaron sin la casilla. Tildala si se limpiaron: queda registrado a
-              tu nombre, con la hora.
+              Los contenedores tienen que estar limpios antes de pasar a cuarentena, y
+              estos lotes quedaron sin la casilla. Tildala si se limpiaron: queda
+              registrado a tu nombre, con la hora.
             </Text>
             {aCompletar.lotes.map((l) => (
               <Switch
@@ -484,10 +484,15 @@ export function PaginaRecepciones() {
                 loading={completar.isPending || aprobarEnvases.isPending}
                 onClick={() => {
                   const r = aCompletar.recepcion;
-                  void completar.mutateAsync(tildados).then(() => {
-                    setACompletar(null);
-                    aprobarEnvases.mutate(envasesPendientes(r).map((l) => l.id));
-                  });
+                  void completar
+                    .mutateAsync(tildados)
+                    .then(() => {
+                      setACompletar(null);
+                      aprobarEnvases.mutate(envasesPendientes(r).map((l) => l.id));
+                    })
+                    .catch(() => {
+                      /* El error ya lo muestra el onError de la mutación. */
+                    });
                 }}
               >
                 Guardar y dar por controlados
@@ -511,8 +516,11 @@ export function PaginaRecepciones() {
             onCancelar={() => setACargar(null)}
             onConfirmar={(depositos, envasesOk, estibas, envasesA) => {
               const recepcion = aCargar;
-              void aprobarEnvases
-                .mutateAsync(envasesOk)
+              // Sin envases que aprobar no se llama: avisaría «0 envases dados por controlados».
+              void (envasesOk.length > 0
+                ? aprobarEnvases.mutateAsync(envasesOk)
+                : Promise.resolve()
+              )
                 .then(() =>
                   cargar.mutate(
                     { recepcionId: recepcion.id, depositos, estibas, envasesA },

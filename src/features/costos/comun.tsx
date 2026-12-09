@@ -8,6 +8,12 @@ import {
 } from '@/lib/consultasCostos';
 import type { ValorCosto } from './CamposCosto';
 
+/** Mes en curso, 'AAAA-MM', en hora local: toISOString() usa UTC y de noche, a fin de mes, daría el mes siguiente. */
+export const mesEnCurso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+
 export const pesos = (v: number) => `$ ${numero(v, 2)}`;
 /** Precios unitarios: un gramo cuesta centavos, con dos decimales se pierde el dato. */
 export const pesosUnitario = (v: number) => `$ ${numero(v, 4)}`;
@@ -83,3 +89,24 @@ export function camposParaGuardar(v: ValorCosto) {
 
 /** Input numérico de Mantine: vacío es null, no ''. */
 export const numOrNull = (v: number | string) => (v === '' ? null : Number(v));
+
+/**
+ * Importe para precargar al rectificar un costo de lote. La vista no dice si el
+ * importe original incluía IVA, así que en Factura A se precarga el neto
+ * (sin IVA, en la moneda original) y el formulario arranca con «no incluye IVA»:
+ * si no, un importe con IVA se volvería a descontar y el costo saldría más bajo.
+ */
+export function importeParaRectificar(f: {
+  tipo_comprobante: string | null;
+  importe: number;
+  tipo_cambio: number;
+  precio_neto_ars: number | null;
+}): number {
+  if (
+    f.tipo_comprobante !== 'FACTURA_A' ||
+    f.precio_neto_ars === null ||
+    !(f.tipo_cambio > 0)
+  )
+    return f.importe;
+  return Number((f.precio_neto_ars / f.tipo_cambio).toFixed(4));
+}

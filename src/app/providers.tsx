@@ -1,12 +1,30 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import { ModalsProvider } from '@mantine/modals';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { resolverVariables, theme } from './theme';
-import { ProveedorSesion } from '@/features/auth/sesion';
+import { ProveedorSesion, useSesion } from '@/features/auth/sesion';
 import { ProveedorVistaMoneda } from '@/features/costos/vistaMoneda';
+
+/**
+ * Al salir se vacía la caché de consultas: en una tablet compartida, lo que
+ * trajo la persona anterior no tiene que verse (ni siquiera un instante) con
+ * la sesión de la siguiente. La sesión vencida conserva los claims, así que
+ * reingresar con la misma cuenta no la vacía.
+ */
+function VaciarCacheAlSalir() {
+  const { claims } = useSesion();
+  const queryClient = useQueryClient();
+  const id = claims?.usuario_id ?? null;
+  const previo = useRef(id);
+  useEffect(() => {
+    if (previo.current && !id) queryClient.clear();
+    previo.current = id;
+  }, [id, queryClient]);
+  return null;
+}
 
 /**
  * Proveedores de la aplicación.
@@ -43,6 +61,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ModalsProvider>
         <ProveedorSesion>
           <QueryClientProvider client={queryClient}>
+            <VaciarCacheAlSalir />
             <ProveedorVistaMoneda>
               <BrowserRouter>{children}</BrowserRouter>
             </ProveedorVistaMoneda>

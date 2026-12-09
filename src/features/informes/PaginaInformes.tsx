@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   Group,
@@ -46,32 +47,43 @@ function Previa({
 }) {
   const [enc, ...resto] = filas;
   return (
-    <Table.ScrollContainer minWidth={900}>
-      <Table striped verticalSpacing={4} fz="xs">
-        <Table.Thead>
-          <Table.Tr>
-            {(enc ?? []).map((c, i) => (
-              <Table.Th key={i} style={{ whiteSpace: 'nowrap' }}>
-                {String(c)}
-              </Table.Th>
-            ))}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {resto.slice(0, max).map((f, i) => (
-            <Table.Tr key={i}>
-              {f.map((c, j) => (
-                <Table.Td key={j} style={{ whiteSpace: 'nowrap' }}>
-                  {c === null ? '' : String(c)}
-                </Table.Td>
+    <>
+      <Table.ScrollContainer minWidth={900}>
+        <Table striped verticalSpacing={4} fz="sm">
+          <Table.Thead>
+            <Table.Tr>
+              {(enc ?? []).map((c, i) => (
+                <Table.Th key={i} style={{ whiteSpace: 'nowrap' }}>
+                  {String(c)}
+                </Table.Th>
               ))}
             </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Table.ScrollContainer>
+          </Table.Thead>
+          <Table.Tbody>
+            {resto.slice(0, max).map((f, i) => (
+              <Table.Tr key={i}>
+                {f.map((c, j) => (
+                  <Table.Td key={j} style={{ whiteSpace: 'nowrap' }}>
+                    {c === null ? '' : String(c)}
+                  </Table.Td>
+                ))}
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      {resto.length > max ? (
+        <Text size="sm" c="dimmed" mt="xs">
+          Se ven las primeras {max} filas; el Excel trae las {resto.length}.
+        </Text>
+      ) : null}
+    </>
   );
 }
+
+const ErrorCarga = () => (
+  <Alert color="red">No se pudieron cargar los datos. Recargá la página.</Alert>
+);
 
 /** Informe mensual: quién hizo qué, cuándo y con quién. Dos años hacia atrás. */
 function InformeMensual() {
@@ -99,7 +111,7 @@ function InformeMensual() {
             size="lg"
             radius="sm"
           >
-            {enCurso ? 'En curso: se actualiza solo' : 'Cerrado'}
+            {enCurso ? 'Mes en curso' : 'Mes cerrado'}
           </Badge>
         </Group>
         <Button
@@ -112,6 +124,8 @@ function InformeMensual() {
       </Group>
       {trabajo.isLoading ? (
         <Skeleton h={200} />
+      ) : trabajo.isError ? (
+        <ErrorCarga />
       ) : filas.length <= 1 ? (
         <Text c="dimmed">
           No hay tareas registradas en {nombreMes(mes).toLowerCase()}.
@@ -130,7 +144,10 @@ function InformeAnual() {
   const [anio, setAnio] = useState(este);
   const productos = useProductos();
   const semanal = useProduccionSemanal(`${anio}-01-01`, `${anio}-12-31`);
-  const catalogo = (productos.data ?? []).filter((p) => p.activo);
+  /* Un SKU dado de baja que produjo ese año sigue en el informe: si no, el
+     Excel no cierra con lo que se hizo. */
+  const producidos = new Set((semanal.data ?? []).map((s) => s.producto_id));
+  const catalogo = (productos.data ?? []).filter((p) => p.activo || producidos.has(p.id));
   const filas = matrizAnual(anio, catalogo, semanal.data ?? []);
   return (
     <Stack gap="md">
@@ -150,7 +167,7 @@ function InformeAnual() {
             size="lg"
             radius="sm"
           >
-            {anio === este ? 'En curso: cierra el 31 de diciembre' : 'Cerrado'}
+            {anio === este ? 'Año en curso: cierra el 31 de diciembre' : 'Año cerrado'}
           </Badge>
         </Group>
         <Button
@@ -167,6 +184,8 @@ function InformeAnual() {
       </Text>
       {semanal.isLoading || productos.isLoading ? (
         <Skeleton h={200} />
+      ) : semanal.isError || productos.isError ? (
+        <ErrorCarga />
       ) : (
         <Previa filas={filas} max={60} />
       )}
@@ -176,8 +195,8 @@ function InformeAnual() {
 
 /**
  * Informes y estadísticas (D-tareas-1, pedido del 2026-10-23): productividad
- * por operaria, el informe mensual de tareas y el anual por SKU. Se
- * actualizan solos; los meses y años pasados quedan cerrados.
+ * por operaria, el informe mensual de tareas y el anual por SKU. Los meses y
+ * años pasados quedan cerrados.
  */
 export function PaginaInformes() {
   const [vista, setVista] = useState<string | null>('productividad');

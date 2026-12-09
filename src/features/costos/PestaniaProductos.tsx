@@ -35,6 +35,7 @@ import {
   type ComponenteCosto,
   type CostoProducto,
 } from '@/lib/consultasCostos';
+import { ErrorCarga } from './ErrorCarga';
 import { numOrNull, pesos, pesosUnitario } from './comun';
 import { BadgeOrigen } from './BadgeOrigen';
 
@@ -51,11 +52,22 @@ export function PestaniaProductos() {
   const minutos = useMinutosProducto();
   const [texto, setTexto] = useDebouncedState('', 250);
   const [filtro, setFiltro] = useState<Filtro>('todos');
-  const [abierto, setAbierto] = useState<CostoProducto | null>(null);
+  const [abiertoId, setAbiertoId] = useState<string | null>(null);
 
   if (productos.isLoading || minutos.isLoading) return <Skeleton h={300} />;
+  if (productos.isError || minutos.isError)
+    return (
+      <ErrorCarga
+        onReintentar={() => {
+          void productos.refetch();
+          void minutos.refetch();
+        }}
+      />
+    );
 
   const filas = productos.data ?? [];
+  // El producto abierto sale de la lista viva: al guardar y refrescarse, el modal no queda con datos viejos.
+  const abierto = filas.find((p) => p.producto_id === abiertoId) ?? null;
   const busqueda = texto.trim().toLowerCase();
   const visibles = filas
     .filter(
@@ -138,7 +150,7 @@ export function PestaniaProductos() {
                 {visibles.slice(0, 300).map((p) => (
                   <Table.Tr
                     key={p.producto_id}
-                    onClick={() => setAbierto(p)}
+                    onClick={() => setAbiertoId(p.producto_id)}
                     style={{ cursor: 'pointer' }}
                   >
                     <Table.Td>
@@ -200,7 +212,7 @@ export function PestaniaProductos() {
 
       <Modal
         opened={abierto !== null}
-        onClose={() => setAbierto(null)}
+        onClose={() => setAbiertoId(null)}
         title={abierto ? abierto.nombre : ''}
         centered
         size="xl"
@@ -253,6 +265,8 @@ function DesgloseProducto({
   const puedeMinutos = useTieneRol(...ROLES_MINUTOS);
 
   if (desglose.isLoading) return <Skeleton h={200} />;
+  if (desglose.isError)
+    return <ErrorCarga onReintentar={() => void desglose.refetch()} />;
   const filas = desglose.data ?? [];
   const total = filas.reduce((a, c) => a + (c.subtotal ?? 0), 0);
 
@@ -530,6 +544,8 @@ function CostoPlanilla({ producto }: { producto: CostoProducto }) {
                 label="Materiales (C.V.D.)"
                 min={0}
                 decimalScale={2}
+                thousandSeparator="."
+                decimalSeparator=","
                 value={cvd ?? ''}
                 onChange={(v) => setCvd(n(v))}
               />
@@ -537,6 +553,8 @@ function CostoPlanilla({ producto }: { producto: CostoProducto }) {
                 label="Mano de obra (M.O.D.)"
                 min={0}
                 decimalScale={2}
+                thousandSeparator="."
+                decimalSeparator=","
                 value={mod ?? ''}
                 onChange={(v) => setMod(n(v))}
               />
@@ -544,6 +562,8 @@ function CostoPlanilla({ producto }: { producto: CostoProducto }) {
                 label="Indirectos (C.V.I.)"
                 min={0}
                 decimalScale={2}
+                thousandSeparator="."
+                decimalSeparator=","
                 value={cvi ?? ''}
                 onChange={(v) => setCvi(n(v))}
               />

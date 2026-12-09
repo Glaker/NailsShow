@@ -16,7 +16,7 @@ export type VisibilidadRow = Pick<
   'pantalla' | 'rol' | 'visible' | 'motivo' | 'cambiado_en'
 >;
 
-/** Excepciones cargadas. Si la tabla todavía no existe, no hay excepciones. */
+/** Excepciones cargadas. Si la consulta falla se propaga el error; el menú cae a los valores por defecto porque `data` queda vacío. */
 export function useVisibilidad() {
   return useQuery({
     queryKey: ['visibilidad-pantallas'],
@@ -25,7 +25,10 @@ export function useVisibilidad() {
       const { data, error } = await core()
         .from('visibilidad_pantallas')
         .select('pantalla, rol, visible, motivo, cambiado_en');
-      if (error) return [];
+      if (error) {
+        console.error('visibilidad-pantallas', error.message);
+        throw error;
+      }
       return data ?? [];
     },
   });

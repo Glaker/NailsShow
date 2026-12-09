@@ -51,7 +51,7 @@ export function ProductosHermanos({ productoId }: { productoId: string }) {
               radius="sm"
               rightSection={
                 <ActionIcon
-                  size="sm"
+                  size="md"
                   variant="transparent"
                   aria-label={`Quitar ${h.nombre}`}
                   onClick={() => desvincular.mutate(h.id)}
@@ -66,8 +66,8 @@ export function ProductosHermanos({ productoId }: { productoId: string }) {
         </Group>
       ) : (
         <Text size="sm" c="dimmed">
-          Sin hermanos. Si del mismo granel se envasa otro producto (otra presentación),
-          agregalo: al terminar la orden vas a cargar cuántos salieron de cada uno.
+          Sin hermanos. Agregá los productos que se envasan del mismo granel (otra
+          presentación): al terminar la orden se carga cuántos salieron de cada uno.
         </Text>
       )}
       <Select
@@ -159,7 +159,9 @@ export function CorregirReparto({
   const v = valores ?? actual;
   const suma = repartoDe(v).reduce((a, r) => a + r.unidades, 0);
   const dif = suma - total;
-  const listo = suma > 0 && motivo.trim().length >= 3;
+  // Sin cambios no hay nada que ajustar: no se registra un ajuste vacío.
+  const hayCambio = familia.some((p) => (Number(v[p.id]) || 0) !== (actual[p.id] ?? 0));
+  const listo = !lote.isLoading && hayCambio && suma > 0 && motivo.trim().length >= 3;
 
   return (
     <>
@@ -173,6 +175,9 @@ export function CorregirReparto({
         centered
       >
         <Stack gap="md">
+          {lote.isLoading ? (
+            <Text size="sm">Buscando cuánto hay hoy…</Text>
+          ) : null}
           <Text size="sm">
             Hay <b>{numero(total)}</b> {ordenId ? 'de este lote' : 'sin lote'} entre estos
             productos. Poné cuántas hay de cada uno; si salieron de más o de menos, la

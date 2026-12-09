@@ -55,7 +55,7 @@ export function ipcDelMes(ipc: PuntoSerie[], mes: string): Convertido {
   const ultimo = orden.at(-1);
   if (!ultimo || mes < ultimo.mes) return { valor: null, provisorio: false };
   const anterior = orden.at(-2);
-  const variacion = anterior ? ultimo.valor / anterior.valor - 1 : 0;
+  const variacion = anterior && anterior.valor > 0 ? ultimo.valor / anterior.valor - 1 : 0;
   return {
     valor: ultimo.valor * (1 + variacion) ** mesesEntre(ultimo.mes, mes),
     provisorio: true,
@@ -79,13 +79,13 @@ export function convertir(
   if (vista === 'CORRIENTE') return { valor: importe, provisorio: false };
   if (vista === 'USD') {
     const tc = exacto(naturaleza === 'FLUJO' ? series.tcPromedio : series.tcCierre, mes);
-    if (!tc) return { valor: null, provisorio: false };
+    if (!tc || !(tc.valor > 0)) return { valor: null, provisorio: false };
     return { valor: importe / tc.valor, provisorio: tc.provisorio };
   }
   if (!mesBase) return { valor: null, provisorio: false };
   const base = ipcDelMes(series.ipc, mesBase);
   const delMes = ipcDelMes(series.ipc, mes);
-  if (base.valor === null || delMes.valor === null)
+  if (base.valor === null || delMes.valor === null || !(delMes.valor > 0))
     return { valor: null, provisorio: false };
   return {
     valor: (importe * base.valor) / delMes.valor,

@@ -72,8 +72,10 @@ export function costearLinea(l: LineaCotizacion): CostoLinea {
     l.tipo === 'LIBRE'
       ? l.cantidad
       : convertirCantidad(l.cantidad, l.unidad, ub, l.densidad ?? null);
-  const falta =
-    l.tipo === 'CATALOGO' && l.costoCatalogo == null
+  const mermaMala = !(l.merma >= 0 && l.merma < 1);
+  const falta = mermaMala
+    ? 'La merma tiene que ser menor al 100 %'
+    : l.tipo === 'CATALOGO' && l.costoCatalogo == null
       ? 'Insumo sin costo de referencia'
       : pb === null
         ? 'Precio o unidad sin convertir'
@@ -83,7 +85,7 @@ export function costearLinea(l: LineaCotizacion): CostoLinea {
   return {
     precioBase: pb === null ? null : r(pb, 6),
     unidadBase: ub,
-    subtotal: pb !== null && cant !== null ? r((cant * pb) / (1 - l.merma), 4) : null,
+    subtotal: pb !== null && cant !== null && !mermaMala ? r((cant * pb) / (1 - l.merma), 4) : null,
     falta,
   };
 }

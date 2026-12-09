@@ -36,17 +36,12 @@ import {
   type FilaExistente,
   type PuntoSerie,
 } from '../_shared/series_oficiales.ts';
-
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import { corsPara } from '../_shared/http.ts';
 
 function json(cuerpo: unknown, status = 200) {
   return new Response(JSON.stringify(cuerpo), {
     status,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
   });
 }
 
@@ -74,8 +69,18 @@ async function traerIpc(): Promise<PuntoSerie[]> {
   return puntosIpc(await (await bajar(URL_IPC)).json());
 }
 
+/** CORS acotado a los orígenes de la app (_shared/http.ts), sobre cualquier respuesta. */
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const r = await manejar(req);
+  for (const [k, v] of Object.entries(
+    corsPara(req.headers.get('Origin'), Deno.env.get('APP_ORIGENES')),
+  ))
+    r.headers.set(k, v);
+  return r;
+});
+
+async function manejar(req: Request): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok');
   if (req.method !== 'POST') return json({ error: 'Usá POST.' }, 405);
 
   const authorization = req.headers.get('Authorization');
@@ -137,4 +142,4 @@ Deno.serve(async (req) => {
     ipc: ultimo('IPC'),
     errores,
   });
-});
+}

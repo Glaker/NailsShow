@@ -7,7 +7,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Database } from './database.types';
-import { avisarError, avisarExito } from './consultas';
+import { avisarError, avisarExito, invalidarStock } from './consultas';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { comercial, gmp } from './supabase';
 
@@ -43,13 +43,15 @@ export const TEXTO_GRUPO: Record<GrupoParametro, string> = {
 /** «0,9100 – 0,9200 g/ml», «≥ 95 %», el texto o la norma. */
 export function textoCriterio(p: EspecParametro): string {
   const u = p.unidad ? ` ${p.unidad}` : '';
+  // Coma decimal, como se escribe en castellano.
+  const c = (v: number | null) => String(v ?? '').replace('.', ',');
   switch (p.tipo_criterio) {
     case 'RANGO':
-      return `${p.valor_min} – ${p.valor_max}${u}`;
+      return `${c(p.valor_min)} – ${c(p.valor_max)}${u}`;
     case 'MINIMO':
-      return `≥ ${p.valor_min}${u}`;
+      return `≥ ${c(p.valor_min)}${u}`;
     case 'MAXIMO':
-      return `≤ ${p.valor_max}${u}`;
+      return `≤ ${c(p.valor_max)}${u}`;
     case 'REFERENCIA_EXTERNA':
       return p.referencia_norma ?? '';
     case 'BINARIO':
@@ -361,6 +363,18 @@ function useInvalidarOrden() {
   };
 }
 
+/** Producto terminado: lo que cambia al terminar, liberar o anular una orden. */
+function invalidarStockPt(qc: ReturnType<typeof useQueryClient>) {
+  for (const k of [
+    'stock-pt-lotes',
+    'stock-punto-venta',
+    'movimientos-pt',
+    'disponible-pt',
+    'disponible-calle5',
+  ])
+    void qc.invalidateQueries({ queryKey: [k] });
+}
+
 /**
  * Órdenes abiertas con las etapas ya registradas: de acá salen las tareas de
  * planta (la clave cuelga de 'ordenes' para refrescarse al guardar una etapa).
@@ -455,7 +469,7 @@ export function useCrearFormulaEnvasado() {
 
 /** DT completa la especificación de una orden que se abrió sin ella. */
 export function useAsignarEspecificacionOrden() {
-  const qc = useQueryClient();
+  const inv = useInvalidarOrden();
   return useMutation({
     mutationFn: async (a: { ordenId: string; especificacionId: string }) => {
       const { error } = await (gmp() as unknown as SupabaseClient).rpc(
@@ -464,8 +478,9 @@ export function useAsignarEspecificacionOrden() {
       );
       if (error) throw error;
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['ordenes'] });
+    onSuccess: (_d, v) => {
+      // También el detalle de la orden: si no, sigue mostrando «sin especificación».
+      inv(v.ordenId);
       avisarExito('Especificación asignada.');
     },
     onError: avisarError,
@@ -605,6 +620,7 @@ export function useControlarEtapa() {
 
 export function useLiberarOrden() {
   const inv = useInvalidarOrden();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (l: { id: string; aprobado: boolean; motivo: string | null }) => {
       const { error } = await gmp().rpc('liberar_orden', {
@@ -616,6 +632,8 @@ export function useLiberarOrden() {
     },
     onSuccess: (_d, v) => {
       inv(v.id);
+      // Liberar o rechazar cambia lo que se puede vender del lote.
+      invalidarStockPt(qc);
       avisarExito(v.aprobado ? 'Lote liberado: ya se puede vender.' : 'Lote rechazado.');
     },
     onError: avisarError,
@@ -624,6 +642,7 @@ export function useLiberarOrden() {
 
 export function useAnularOrden() {
   const inv = useInvalidarOrden();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (a: { id: string; motivo: string }) => {
       const { error } = await gmp().rpc('anular_orden', {
@@ -634,6 +653,8 @@ export function useAnularOrden() {
     },
     onSuccess: (_d, v) => {
       inv(v.id);
+      invalidarStock(qc);
+      invalidarStockPt(qc);
       avisarExito('Orden anulada.');
     },
     onError: avisarError,
@@ -702,7 +723,8 @@ export function useTrazabilidadOrden(ordenId: string | undefined) {
         .select('*')
         .eq('orden_id', ordenId!)
         .order('momento', { ascending: true });
-      if (error) return [];
+      // Es parte del batch record: un error no puede verse como «sin registros».
+      if (error) throw error;
       return data ?? [];
     },
   });
@@ -766,13 +788,9 @@ export function useRegistrarTanda() {
     },
     onSuccess: (_d, v) => {
       inv(v.ordenId);
-      for (const k of [
-        'stock-pt-lotes',
-        'stock-punto-venta',
-        'stock-articulos',
-        'kardex',
-      ])
-        void qc.invalidateQueries({ queryKey: [k] });
+      // Entra producto terminado y salen insumos del día.
+      invalidarStock(qc);
+      invalidarStockPt(qc);
       avisarExito(
         v.finaliza
           ? 'Orden terminada: lo envasado está en la fábrica, retenido hasta que la DT libere.'

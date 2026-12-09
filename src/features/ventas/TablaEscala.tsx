@@ -15,11 +15,8 @@ import { DateInput } from '@mantine/dates';
 import { IconPencil, IconPlus, IconX } from '@tabler/icons-react';
 import { useTieneRol } from '@/features/auth/sesion';
 import { fechaISO, numero, desdeCalendario } from '@/lib/formato';
-import {
-  descuentoPorMonto,
-  useCargarEscala,
-  useEscalaDescuento,
-} from '@/lib/consultasVentas';
+import { useCargarEscala, useEscalaDescuento } from '@/lib/consultasVentas';
+import { escalaValida, indiceEscalon } from './escala';
 
 const pesos = (n: number) => `$${numero(n, 0)}`;
 
@@ -32,7 +29,7 @@ export function TablaEscala({ monto }: { monto?: number }) {
   const escala = useEscalaDescuento();
   if (escala.isLoading) return <Skeleton h={160} />;
   const filas = [...(escala.data ?? [])].sort((a, b) => a.desde_monto - b.desde_monto);
-  const actual = monto === undefined ? null : descuentoPorMonto(monto, filas);
+  const actual = monto === undefined ? -1 : indiceEscalon(monto, filas);
   return (
     <Table fz="sm" verticalSpacing={6} withRowBorders={false}>
       <Table.Thead>
@@ -44,7 +41,7 @@ export function TablaEscala({ monto }: { monto?: number }) {
       <Table.Tbody>
         {filas.map((e, i) => {
           const hasta = filas[i + 1]?.desde_monto;
-          const esta = actual !== null && actual === e.porcentaje;
+          const esta = actual === i;
           return (
             <Table.Tr
               key={e.desde_monto}
@@ -105,11 +102,7 @@ export function CambiarEscala() {
   };
   const cambiar = (i: number, campo: 'desde' | 'pct', v: number | string) =>
     setFilas((f) => f.map((x, j) => (j === i ? { ...x, [campo]: v } : x)));
-  const valida =
-    filas.length > 0 &&
-    filas.some((f) => Number(f.desde) === 0) &&
-    new Set(filas.map((f) => Number(f.desde))).size === filas.length &&
-    filas.every((f) => Number(f.pct) >= 0 && Number(f.pct) <= 100);
+  const valida = escalaValida(filas);
 
   return (
     <>
@@ -117,7 +110,9 @@ export function CambiarEscala() {
         variant="light"
         leftSection={<IconPencil size={16} />}
         onClick={abrir}
+        disabled={escala.isLoading}
         mt="sm"
+        size="md"
       >
         Cambiar los cortes
       </Button>
@@ -129,8 +124,8 @@ export function CambiarEscala() {
       >
         <Stack gap="sm">
           <Text size="sm" c="dimmed">
-            Desde qué monto del pedido rige cada descuento. El primero va en $0. La escala
-            anterior queda guardada; los pedidos ya enviados no cambian.
+            Desde qué monto del pedido rige cada descuento. El primero va en $0. Los
+            pedidos ya enviados no cambian.
           </Text>
           {filas.map((f, i) => (
             <Group key={i} gap="xs" wrap="nowrap" align="flex-end">
@@ -156,7 +151,7 @@ export function CambiarEscala() {
               <ActionIcon
                 variant="subtle"
                 color="gray"
-                size="lg"
+                size="xl"
                 aria-label="Quitar escalón"
                 onClick={() => setFilas((x) => x.filter((_, j) => j !== i))}
               >
@@ -166,6 +161,7 @@ export function CambiarEscala() {
           ))}
           <Button
             variant="subtle"
+            size="md"
             leftSection={<IconPlus size={16} />}
             onClick={() => setFilas((x) => [...x, { desde: '', pct: '' }])}
             style={{ alignSelf: 'flex-start' }}
@@ -185,10 +181,11 @@ export function CambiarEscala() {
             </Text>
           ) : null}
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setAbierto(false)}>
+            <Button variant="default" size="md" onClick={() => setAbierto(false)}>
               Volver
             </Button>
             <Button
+              size="md"
               loading={cargar.isPending}
               disabled={!valida || !desde}
               onClick={() =>

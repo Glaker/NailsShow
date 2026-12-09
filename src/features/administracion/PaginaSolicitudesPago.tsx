@@ -38,7 +38,13 @@ import {
   type MedioPago,
   type SolicitudPago,
 } from '@/lib/consultasAdministracion';
-import { MONEDA, ModalPagoProveedor, SelectCuenta, aNumero } from './compartidos';
+import {
+  ErrorDeCarga,
+  MONEDA,
+  ModalPagoProveedor,
+  SelectCuenta,
+  aNumero,
+} from './compartidos';
 
 const COLOR: Record<EstadoSolicitud, string> = {
   PENDIENTE: 'estadoCuarentena',
@@ -110,12 +116,18 @@ export function PaginaSolicitudesPago() {
         </Group>
         {solicitudes.isLoading ? (
           <Skeleton h={200} />
+        ) : solicitudes.isError ? (
+          <ErrorDeCarga error={solicitudes.error} />
         ) : filas.length === 0 ? (
           <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
             <Vacio
               icono={IconReceipt}
               titulo="No hay solicitudes"
-              descripcion="Las que cargue cualquier área aparecen acá."
+              descripcion={
+                vista === 'abiertas'
+                  ? 'No hay solicitudes pendientes ni aprobadas. Las pagadas y rechazadas están en «Todas».'
+                  : 'Las que cargue cualquier área aparecen acá.'
+              }
             />
           </Paper>
         ) : (
@@ -251,6 +263,8 @@ export function PaginaSolicitudesPago() {
         onCerrar={() => setComentando(null)}
       />
       <ModalMotivo
+        // Con otra clave se vacía el motivo: no pasa de una solicitud a la siguiente.
+        key={resolviendo ? `${resolviendo.s.id}-${resolviendo.a}` : 'cerrado'}
         abierto={resolviendo !== null}
         titulo={
           resolviendo?.a === 'RECHAZADA' ? 'Rechazar la solicitud' : 'Anular la solicitud'
@@ -281,7 +295,11 @@ export function PaginaSolicitudesPago() {
           onCerrar={() => setPagando(null)}
         />
       ) : (
-        <ModalPagoEgreso solicitud={pagando} onCerrar={() => setPagando(null)} />
+        <ModalPagoEgreso
+          key={pagando?.id ?? 'cerrado'}
+          solicitud={pagando}
+          onCerrar={() => setPagando(null)}
+        />
       )}
     </>
   );
@@ -319,7 +337,7 @@ function ModalNuevaSolicitud({
         />
         <Select
           label="Proveedor"
-          description="Si es un proveedor cargado, el pago baja su cuenta corriente."
+          description="Si está cargado, al pagarse baja su cuenta corriente."
           searchable
           clearable
           data={(proveedores.data ?? [])
@@ -332,6 +350,7 @@ function ModalNuevaSolicitud({
           <TextInput
             label="A quién"
             withAsterisk
+            placeholder="Nombre de quien cobra"
             value={destinatario}
             onChange={(e) => setDestinatario(e.currentTarget.value)}
           />
@@ -359,6 +378,12 @@ function ModalNuevaSolicitud({
           value={medio}
           onChange={(v) => setMedio(v as MedioPago | null)}
         />
+        {claims?.sector ? null : (
+          <Text size="xs" c="red">
+            Tu usuario no tiene un sector asignado: pedile a Administración del sistema
+            que lo cargue para poder pedir pagos.
+          </Text>
+        )}
         <Group justify="flex-end">
           <Button
             loading={crear.isPending}
@@ -378,7 +403,11 @@ function ModalNuevaSolicitud({
                 {
                   onSuccess: () => {
                     setConcepto('');
+                    setProveedor(null);
+                    setDestinatario('');
                     setImporte('');
+                    setVence(null);
+                    setMedio(null);
                     onCerrar();
                   },
                 },
@@ -510,6 +539,7 @@ function ModalPagoEgreso({
           <SelectCuenta value={cuenta} onChange={setCuenta} label="Sale de" />
           <TextInput
             label="Comprobante"
+            placeholder="N° de transferencia o de recibo"
             value={comprobante}
             onChange={(e) => setComprobante(e.currentTarget.value)}
           />
