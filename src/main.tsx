@@ -14,6 +14,21 @@ import './app/global.css';
 
 import { App } from './app/App';
 
+/*
+ * Después de un deploy, una pestaña abierta pide pedazos de la versión anterior
+ * que ya no están (p. ej. el lector de PDF al cargar una factura). Se recarga
+ * una vez para traer la versión nueva; la marca evita recargar en bucle.
+ */
+window.addEventListener('vite:preloadError', (e) => {
+  if (sessionStorage.getItem('recargo-por-version')) return;
+  sessionStorage.setItem('recargo-por-version', '1');
+  e.preventDefault();
+  window.location.reload();
+});
+window.addEventListener('load', () => {
+  setTimeout(() => sessionStorage.removeItem('recargo-por-version'), 10_000);
+});
+
 const contenedor = document.getElementById('root');
 if (!contenedor) {
   throw new Error('No se encontró el elemento #root en index.html');
