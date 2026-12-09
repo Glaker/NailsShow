@@ -167,8 +167,11 @@ export function CargarFacturaX({
           'No se encontró el número ni los renglones: ¿es una factura del sistema?',
         );
       else setFactura({ ...f, pdf_sha256 });
-    } catch {
-      setErrorPdf('No se pudo leer el PDF.');
+    } catch (e) {
+      // El motivo real (tamaño, no es PDF, PDF dañado) ayuda más que un cartel genérico.
+      setErrorPdf(
+        `No se pudo leer el PDF: ${e instanceof Error ? e.message : String(e)}`,
+      );
     } finally {
       setLeyendo(false);
     }

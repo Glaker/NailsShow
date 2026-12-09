@@ -200,7 +200,8 @@ export async function leerPdfFacturaX(archivo: File): Promise<FacturaX> {
     throw new Error('El PDF pesa más de 5 MB: no parece una factura.');
   const bytes = new Uint8Array(await archivo.arrayBuffer());
   // Por contenido y no por nombre o tipo: lo que importa es lo que el lector va a abrir.
-  if (String.fromCharCode(...bytes.subarray(0, 5)) !== '%PDF-')
+  // La norma admite bytes antes del encabezado: se busca en el primer kilobyte.
+  if (!String.fromCharCode(...bytes.subarray(0, 1024)).includes('%PDF-'))
     throw new Error('El archivo no es un PDF.');
   const pdfjs = await import('pdfjs-dist');
   const { default: worker } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
