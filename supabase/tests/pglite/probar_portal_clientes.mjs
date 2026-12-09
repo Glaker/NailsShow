@@ -8,7 +8,9 @@ await usuario('cli1@x', 'CLIENTE', 'ADMINISTRACION');
 await usuario('cli2@x', 'CLIENTE', 'ADMINISTRACION');
 await usuario('cli3@x', 'CLIENTE', 'ADMINISTRACION'); // sin vincular
 const N = (x) => Number(x ?? 0);
-const ids = new Map((await q(`select email, id from core.usuarios`)).map((x) => [x.email, x.id]));
+const ids = new Map(
+  (await q(`select email, id from core.usuarios`)).map((x) => [x.email, x.id]),
+);
 const idDe = async (e) => ids.get(e);
 
 await como('admin@x');
@@ -21,12 +23,10 @@ const cliente = async (r) =>
   ).id;
 const c1 = await cliente('Kiosco Uno');
 const c2 = await cliente('Kiosco Dos');
-await q(`insert into comercial.clientes_usuarios (usuario_id, cliente_id) values ($1,$2), ($3,$4)`, [
-  await idDe('cli1@x'),
-  c1,
-  await idDe('cli2@x'),
-  c2,
-]);
+await q(
+  `insert into comercial.clientes_usuarios (usuario_id, cliente_id) values ($1,$2), ($3,$4)`,
+  [await idDe('cli1@x'), c1, await idDe('cli2@x'), c2],
+);
 await rechaza(
   'solo una cuenta Cliente se vincula',
   `insert into comercial.clientes_usuarios (usuario_id, cliente_id) values ('${await idDe('mati@x')}', '${c1}')`,
@@ -37,7 +37,12 @@ await rechaza(
 const comoCliente = async (email) => {
   await db.exec('reset role');
   await db.query(`select set_config('request.jwt.claims', $1, false)`, [
-    JSON.stringify({ usuario_id: await idDe(email), rol: null, roles: [], es_cliente: true }),
+    JSON.stringify({
+      usuario_id: await idDe(email),
+      rol: null,
+      roles: [],
+      es_cliente: true,
+    }),
   ]);
   await db.exec('set role authenticated');
 };
@@ -47,9 +52,10 @@ await prueba('el hook emite al cliente sin rol', async () => {
   const au = '00000000-0000-0000-0000-00000000c111';
   // El alta en Auth crea la cuenta sin habilitar; se la habilita como Cliente.
   await q(`insert into auth.users (id, email) values ($1, 'hook@x')`, [au]);
-  await q(`update core.usuarios set rol='CLIENTE', activo=true, fecha_baja=null where auth_user_id=$1`, [
-    au,
-  ]);
+  await q(
+    `update core.usuarios set rol='CLIENTE', activo=true, fecha_baja=null where auth_user_id=$1`,
+    [au],
+  );
   const r = await uno(`select core.custom_access_token_hook($1::jsonb) e`, [
     JSON.stringify({ user_id: au, claims: {} }),
   ]);
@@ -89,15 +95,19 @@ await prueba('ve la lista y la escala', async () => {
 let ped;
 await prueba('envía un pedido', async () => {
   ped = (
-    await uno(`select comercial.cliente_enviar_pedido(null, $1::jsonb, 'Para el lunes') id`, [
-      JSON.stringify([
-        { producto_id: pA, cantidad: 12 },
-        { producto_id: pB, cantidad: 3 },
-      ]),
-    ])
+    await uno(
+      `select comercial.cliente_enviar_pedido(null, $1::jsonb, 'Para el lunes') id`,
+      [
+        JSON.stringify([
+          { producto_id: pA, cantidad: 12 },
+          { producto_id: pB, cantidad: 3 },
+        ]),
+      ],
+    )
   ).id;
   const r = await q(`select * from comercial.cliente_pedidos()`);
-  if (r.length !== 1 || !r[0].editable || r[0].renglones.length !== 2) throw new Error(JSON.stringify(r));
+  if (r.length !== 1 || !r[0].editable || r[0].renglones.length !== 2)
+    throw new Error(JSON.stringify(r));
 });
 await rechaza(
   'cantidades raras no',
@@ -114,7 +124,8 @@ await prueba('lo corrige: cambia, saca y agrega', async () => {
   ]);
   const r = (await q(`select * from comercial.cliente_pedidos()`))[0];
   const m = new Map(r.renglones.map((x) => [x.producto_id, N(x.cantidad)]));
-  if (m.size !== 2 || m.get(pA) !== 24 || m.get(pC) !== 1) throw new Error(JSON.stringify(r));
+  if (m.size !== 2 || m.get(pA) !== 24 || m.get(pC) !== 1)
+    throw new Error(JSON.stringify(r));
 });
 
 await comoCliente('cli2@x');
@@ -128,7 +139,11 @@ await rechaza(
   /no es tuyo/,
 );
 await comoCliente('cli3@x');
-await rechaza('sin vincular no entra', `select * from comercial.cliente_lista()`, /vinculada/);
+await rechaza(
+  'sin vincular no entra',
+  `select * from comercial.cliente_lista()`,
+  /vinculada/,
+);
 
 await como('mati@x');
 await prueba('Ventas lo ve, con precio y depósito', async () => {
@@ -136,13 +151,19 @@ await prueba('Ventas lo ve, con precio y depósito', async () => {
     `select numero, estado, enviado_por_cliente_en, deposito_origen_id, cliente_id from comercial.pedidos where id=$1`,
     [ped],
   );
-  if (!p.enviado_por_cliente_en || !p.deposito_origen_id || p.cliente_id !== c1 || p.estado !== 'BORRADOR')
+  if (
+    !p.enviado_por_cliente_en ||
+    !p.deposito_origen_id ||
+    p.cliente_id !== c1 ||
+    p.estado !== 'BORRADOR'
+  )
     throw new Error(JSON.stringify(p));
   const r = await q(
     `select precio_final from comercial.pedido_renglones where pedido_id=$1 and not anulado`,
     [ped],
   );
-  if (r.length !== 2 || r.some((x) => x.precio_final === null)) throw new Error(JSON.stringify(r));
+  if (r.length !== 2 || r.some((x) => x.precio_final === null))
+    throw new Error(JSON.stringify(r));
   await q(`update comercial.pedidos set estado='ESPERANDO_FECHA' where id=$1`, [ped]);
 });
 await comoCliente('cli1@x');
@@ -151,7 +172,11 @@ await rechaza(
   `select comercial.cliente_enviar_pedido('${ped}', '[{"producto_id":"${pA}","cantidad":1}]'::jsonb)`,
   /preparando/,
 );
-await rechaza('ni lo cancela', `select comercial.cliente_cancelar_pedido('${ped}')`, /preparando/);
+await rechaza(
+  'ni lo cancela',
+  `select comercial.cliente_cancelar_pedido('${ped}')`,
+  /preparando/,
+);
 await prueba('cancela uno nuevo', async () => {
   const id = (
     await uno(`select comercial.cliente_enviar_pedido(null, $1::jsonb) id`, [
@@ -159,7 +184,9 @@ await prueba('cancela uno nuevo', async () => {
     ])
   ).id;
   await q(`select comercial.cliente_cancelar_pedido($1)`, [id]);
-  const r = (await q(`select * from comercial.cliente_pedidos()`)).find((x) => x.id === id);
+  const r = (await q(`select * from comercial.cliente_pedidos()`)).find(
+    (x) => x.id === id,
+  );
   if (!r.cancelado || r.editable) throw new Error(JSON.stringify(r));
 });
 
@@ -173,7 +200,8 @@ await q(
 );
 await db.exec('set session_replication_role = origin');
 const estadoCli = async (id) =>
-  (await q(`select * from comercial.cliente_pedidos()`)).find((x) => x.id === id).estado_cliente;
+  (await q(`select * from comercial.cliente_pedidos()`)).find((x) => x.id === id)
+    .estado_cliente;
 await comoCliente('cli1@x');
 const ped2 = (
   await uno(`select comercial.cliente_enviar_pedido(null, $1::jsonb) id`, [
@@ -232,7 +260,8 @@ await prueba('el hook marca la demo', async () => {
   const r = await uno(`select core.custom_access_token_hook($1::jsonb) e`, [
     JSON.stringify({ user_id: au, claims: {} }),
   ]);
-  if (r.e.claims.es_demo !== true || r.e.claims.rol !== null) throw new Error(JSON.stringify(r.e.claims));
+  if (r.e.claims.es_demo !== true || r.e.claims.rol !== null)
+    throw new Error(JSON.stringify(r.e.claims));
 });
 await comoCliente('demo@x');
 await prueba('la demo ve la lista y la escala', async () => {
@@ -247,7 +276,11 @@ await rechaza(
 );
 await rechaza('ni ve pedidos', `select * from comercial.cliente_pedidos()`, /vinculada/);
 await comoCliente('cli3@x');
-await rechaza('un cliente sin vincular y sin demo sigue afuera', `select * from comercial.cliente_lista()`, /vinculada/);
+await rechaza(
+  'un cliente sin vincular y sin demo sigue afuera',
+  `select * from comercial.cliente_lista()`,
+  /vinculada/,
+);
 
 await invariantes();
 await fin();

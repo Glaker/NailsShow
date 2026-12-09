@@ -32,7 +32,9 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, '../..');
 const [xlsx, dir, catalogoTxt] = process.argv.slice(2);
 if (!xlsx || !dir || !catalogoTxt) {
-  console.error('Uso: generar_lista_mayorista_46_15.mjs <planilla.xlsx> <dir_descomprimido> <catalogo.txt>');
+  console.error(
+    'Uso: generar_lista_mayorista_46_15.mjs <planilla.xlsx> <dir_descomprimido> <catalogo.txt>',
+  );
   process.exit(1);
 }
 
@@ -49,8 +51,12 @@ const dec = (s) =>
 const wb = readFileSync(`${dir}/xl/workbook.xml`, 'utf8');
 const rels = readFileSync(`${dir}/xl/_rels/workbook.xml.rels`, 'utf8');
 const shared = [
-  ...readFileSync(`${dir}/xl/sharedStrings.xml`, 'utf8').matchAll(/<si>([\s\S]*?)<\/si>/g),
-].map((m) => dec([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => t[1]).join('')));
+  ...readFileSync(`${dir}/xl/sharedStrings.xml`, 'utf8').matchAll(
+    /<si>([\s\S]*?)<\/si>/g,
+  ),
+].map((m) =>
+  dec([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => t[1]).join('')),
+);
 const hoja = /<sheet name="([^"]+)"(?![^>]*state="hidden")[^>]*r:id="(rId\d+)"/.exec(wb);
 const target = new RegExp(`Id="${hoja[2]}"[^>]*Target="([^"]+)"`)
   .exec(rels)[1]
@@ -92,7 +98,8 @@ const catalogo = new Set(
 const fin = filas.find((f) => /^TOTAL COMPRA$/i.test(f.A ?? ''))?.fila;
 if (!fin) throw new Error('No se encontró la fila «TOTAL COMPRA».');
 
-const num = (s) => (s !== undefined && s !== '' && !Number.isNaN(Number(s)) ? Number(s) : null);
+const num = (s) =>
+  s !== undefined && s !== '' && !Number.isNaN(Number(s)) ? Number(s) : null;
 const r2 = (n) => Math.round(n * 100) / 100;
 let rubro = null;
 const cargar = [];
@@ -135,7 +142,10 @@ for (const f of filas.filter((x) => x.fila >= 7 && x.fila < fin)) {
     continue;
   }
   if (x.promo > x.lista && x.lista > 0) {
-    pendientes.push({ ...x, motivo: `precio con promoción (${x.promo}) mayor que el de lista` });
+    pendientes.push({
+      ...x,
+      motivo: `precio con promoción (${x.promo}) mayor que el de lista`,
+    });
     continue;
   }
   // Un código repetido: vale la primera fila; la otra es una promo del mismo
@@ -220,7 +230,10 @@ const tabla = (l) =>
   [
     '| Fila | Código | Producto (planilla) | Precio con promo | Motivo |',
     '| --- | --- | --- | ---: | --- |',
-    ...l.map((p) => `| ${p.fila} | ${p.orig} | ${p.nombre.replace(/\|/g, '/')} | ${p.promo} | ${p.motivo} |`),
+    ...l.map(
+      (p) =>
+        `| ${p.fila} | ${p.orig} | ${p.nombre.replace(/\|/g, '/')} | ${p.promo} | ${p.motivo} |`,
+    ),
   ].join('\n');
 
 const md = `# Lista mayorista ${NUMERO_LISTA}: filas que no se cargaron
@@ -236,7 +249,9 @@ ${tabla(pendientes)}
 writeFileSync(path.join(AQUI, 'pendientes_mayorista_46_15.md'), md);
 const archivo = path.join(RAIZ, 'supabase/migrations', MIGRACION);
 if (existsSync(archivo)) {
-  console.log(`Ya existe ${archivo}: no se reescribe (una migración escrita no se edita).`);
+  console.log(
+    `Ya existe ${archivo}: no se reescribe (una migración escrita no se edita).`,
+  );
 } else {
   writeFileSync(archivo, sql);
 }

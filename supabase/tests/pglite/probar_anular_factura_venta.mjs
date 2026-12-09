@@ -52,29 +52,46 @@ await rechaza(
   /Despacho, Ventas/,
 );
 await como('johana@x');
-await rechaza('sin motivo, no', `select comercial.anular_factura_venta('${f1}', ' ')`, /por qué/);
+await rechaza(
+  'sin motivo, no',
+  `select comercial.anular_factura_venta('${f1}', ' ')`,
+  /por qué/,
+);
 await rechaza(
   'la factura sigue sin poder editarse',
   `update comercial.facturas_x set cliente = 'otro' where id = '${f1}'`,
   /permission denied|no se modifica/,
 );
 await prueba('anular: el stock vuelve a 20 y queda quién y por qué', async () => {
-  const n = (await uno(`select comercial.anular_factura_venta($1, 'Cantidad mal cargada') n`, [f1])).n;
+  const n = (
+    await uno(`select comercial.anular_factura_venta($1, 'Cantidad mal cargada') n`, [f1])
+  ).n;
   if (n < 1 || (await saldo()) !== 20) throw new Error(`${n} ${await saldo()}`);
   const f = await uno(
     `select motivo_anulacion, anulada_por = core.usuario_actual() as yo from comercial.facturas_x where id = $1`,
     [f1],
   );
-  if (!f.yo || f.motivo_anulacion !== 'Cantidad mal cargada') throw new Error(JSON.stringify(f));
+  if (!f.yo || f.motivo_anulacion !== 'Cantidad mal cargada')
+    throw new Error(JSON.stringify(f));
 });
-await rechaza('no se anula dos veces', `select comercial.anular_factura_venta('${f1}', 'otra vez')`, /ya está anulada/);
-await prueba('la misma factura (mismo número y PDF) se vuelve a cargar bien', async () => {
-  const r = await uno(`select * from comercial.factura_ya_cargada($1, 'X', '27-30958059-7', '00100-00005868')`, [H1]);
-  if (r) throw new Error('avisa como cargada: ' + JSON.stringify(r));
-  await como('diego@x');
-  await q(cargar(2));
-  if ((await saldo()) !== 18) throw new Error(String(await saldo()));
-});
+await rechaza(
+  'no se anula dos veces',
+  `select comercial.anular_factura_venta('${f1}', 'otra vez')`,
+  /ya está anulada/,
+);
+await prueba(
+  'la misma factura (mismo número y PDF) se vuelve a cargar bien',
+  async () => {
+    const r = await uno(
+      `select * from comercial.factura_ya_cargada($1, 'X', '27-30958059-7', '00100-00005868')`,
+      [H1],
+    );
+    if (r) throw new Error('avisa como cargada: ' + JSON.stringify(r));
+    await como('diego@x');
+    await q(cargar(2));
+    if ((await saldo()) !== 18) throw new Error(String(await saldo()));
+  },
+);
 await rechaza('y la correcta ya no se repite', cargar(2), /ya está cargada/);
 
 await invariantes();

@@ -30,7 +30,10 @@ await db.exec('reset role');
 
 await prueba('la carga corre', async () => {
   await db.exec(
-    readFileSync('../../migrations/20261110150100_carga_lista_codigos_pack_a_unidad.sql', 'utf8'),
+    readFileSync(
+      '../../migrations/20261110150100_carga_lista_codigos_pack_a_unidad.sql',
+      'utf8',
+    ),
   );
 });
 await db.exec('reset role');
@@ -41,16 +44,19 @@ await prueba('sin PACK numéricos en la lista vigente', async () => {
   const quedan = r.map((x) => x.codigo_interno).filter((c) => !/^63[23]PACK$/i.test(c));
   if (quedan.length) throw new Error(quedan.join(','));
 });
-await prueba('el 82 entra por unidad con el precio del 82PACK y el pack de mínimo', async () => {
-  const p = antes.find((x) => x.codigo_interno === '82PACK');
-  const u = await uno(
-    `select precio_promo, unidades_pack, minimo from comercial.v_lista_mayorista where codigo_interno='82'`,
-  );
-  if (!u || Number(u.precio_promo) !== Number(p.precio_promo) || u.unidades_pack !== 1)
-    throw new Error(JSON.stringify(u));
-  if (p.unidades_pack > 1 && Number(u.minimo) !== p.unidades_pack)
-    throw new Error(`mínimo ${u.minimo}, pack ${p.unidades_pack}`);
-});
+await prueba(
+  'el 82 entra por unidad con el precio del 82PACK y el pack de mínimo',
+  async () => {
+    const p = antes.find((x) => x.codigo_interno === '82PACK');
+    const u = await uno(
+      `select precio_promo, unidades_pack, minimo from comercial.v_lista_mayorista where codigo_interno='82'`,
+    );
+    if (!u || Number(u.precio_promo) !== Number(p.precio_promo) || u.unidades_pack !== 1)
+      throw new Error(JSON.stringify(u));
+    if (p.unidades_pack > 1 && Number(u.minimo) !== p.unidades_pack)
+      throw new Error(`mínimo ${u.minimo}, pack ${p.unidades_pack}`);
+  },
+);
 await prueba('el pedido pasa a unidades: 82 × 3·pack y el PACK anulado', async () => {
   const n = antes.find((x) => x.codigo_interno === '82PACK').unidades_pack;
   const r = await q(
@@ -61,7 +67,8 @@ await prueba('el pedido pasa a unidades: 82 × 3·pack y el PACK anulado', async
   );
   const u = r.find((x) => x.c === '82' && !x.anulado);
   const pk = r.find((x) => x.c === '82PACK');
-  if (!u || Number(u.cantidad) !== 3 * n || !pk.anulado) throw new Error(JSON.stringify(r));
+  if (!u || Number(u.cantidad) !== 3 * n || !pk.anulado)
+    throw new Error(JSON.stringify(r));
 });
 await prueba('la historia del PACK sigue en la tabla', async () => {
   const r = await uno(

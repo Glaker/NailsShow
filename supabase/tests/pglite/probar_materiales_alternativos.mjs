@@ -132,7 +132,6 @@ await q(
 );
 await db.exec('set session_replication_role = origin');
 
-
 // Opción 2 del envase de 200 ml: envase B + pico B, con 1000 de cada uno.
 await como('naza@x');
 const envB = await insumo('ENVB', 'MATERIAL_ENVASE', 'UNIDAD');
@@ -178,29 +177,53 @@ await rechaza(
 );
 
 await como('naza@x');
-await prueba('faltantes: 1500 entran con 1000 de la opción 1 y 500 de la 2, sin faltar nada', async () => {
-  const f = Object.fromEntries(
-    (await q(`select * from comercial.faltantes_tanda($1, $2::jsonb)`, [o, JSON.stringify([{ producto_id: rem, unidades: 1500 }])])).map(
-      (x) => [x.codigo, x],
-    ),
-  );
-  if (N(f.ENV200?.necesita) !== 1000 || N(f.ENVB?.necesita) !== 500 || N(f.PICOB?.necesita) !== 500)
-    throw new Error(JSON.stringify(f));
-  if (Object.values(f).some((x) => N(x.falta) > 0 && x.codigo !== 'BASE')) throw new Error('falta algo');
-});
-await prueba('la carga descuenta igual: opción 1 hasta agotar, el resto de la 2', async () => {
-  await q(tanda([{ producto_id: rem, unidades: 1500 }]));
-  if ((await saldo(env200)) !== 0 || (await saldo(envB)) !== 500 || (await saldo(picoB)) !== 500)
-    throw new Error(`${await saldo(env200)} ${await saldo(envB)} ${await saldo(picoB)}`);
-});
-await prueba('sin stock en ninguna opción, falta la primera y el aviso nombra la otra', async () => {
-  const f = await q(`select * from comercial.faltantes_tanda($1, $2::jsonb)`, [
-    o,
-    JSON.stringify([{ producto_id: rem, unidades: 900 }]),
-  ]);
-  const env = f.find((x) => x.codigo === 'ENV200');
-  if (N(env?.falta) !== 400 || !/ENVB \+ PICOB/.test(env?.nota ?? '')) throw new Error(JSON.stringify(f));
-});
+await prueba(
+  'faltantes: 1500 entran con 1000 de la opción 1 y 500 de la 2, sin faltar nada',
+  async () => {
+    const f = Object.fromEntries(
+      (
+        await q(`select * from comercial.faltantes_tanda($1, $2::jsonb)`, [
+          o,
+          JSON.stringify([{ producto_id: rem, unidades: 1500 }]),
+        ])
+      ).map((x) => [x.codigo, x]),
+    );
+    if (
+      N(f.ENV200?.necesita) !== 1000 ||
+      N(f.ENVB?.necesita) !== 500 ||
+      N(f.PICOB?.necesita) !== 500
+    )
+      throw new Error(JSON.stringify(f));
+    if (Object.values(f).some((x) => N(x.falta) > 0 && x.codigo !== 'BASE'))
+      throw new Error('falta algo');
+  },
+);
+await prueba(
+  'la carga descuenta igual: opción 1 hasta agotar, el resto de la 2',
+  async () => {
+    await q(tanda([{ producto_id: rem, unidades: 1500 }]));
+    if (
+      (await saldo(env200)) !== 0 ||
+      (await saldo(envB)) !== 500 ||
+      (await saldo(picoB)) !== 500
+    )
+      throw new Error(
+        `${await saldo(env200)} ${await saldo(envB)} ${await saldo(picoB)}`,
+      );
+  },
+);
+await prueba(
+  'sin stock en ninguna opción, falta la primera y el aviso nombra la otra',
+  async () => {
+    const f = await q(`select * from comercial.faltantes_tanda($1, $2::jsonb)`, [
+      o,
+      JSON.stringify([{ producto_id: rem, unidades: 900 }]),
+    ]);
+    const env = f.find((x) => x.codigo === 'ENV200');
+    if (N(env?.falta) !== 400 || !/ENVB \+ PICOB/.test(env?.nota ?? ''))
+      throw new Error(JSON.stringify(f));
+  },
+);
 await rechaza(
   'y la carga real no carga nada (también se agota la etiqueta)',
   tanda([{ producto_id: rem, unidades: 900 }]),
@@ -209,15 +232,21 @@ await rechaza(
 await prueba('la necesidad de un pedido cuenta solo la opción preferida', async () => {
   await db.exec('reset role');
   const ped = (
-    await uno(`insert into comercial.pedidos (numero, cliente) values ('P-ALT','Cliente') returning id`)
+    await uno(
+      `insert into comercial.pedidos (numero, cliente) values ('P-ALT','Cliente') returning id`,
+    )
   ).id;
-  await q(`insert into comercial.pedido_renglones (pedido_id, producto_id, cantidad) values ($1,$2,10)`, [ped, rem]);
+  await q(
+    `insert into comercial.pedido_renglones (pedido_id, producto_id, cantidad) values ($1,$2,10)`,
+    [ped, rem],
+  );
   const n = await q(
     `select i.codigo_interno c from comercial.necesidad_pedido($1) x join gmp.insumos_catalogo i on i.id = x.insumo_id`,
     [ped],
   );
   const cods = n.map((x) => x.c);
-  if (!cods.includes('ENV200') || cods.includes('ENVB') || cods.includes('PICOB')) throw new Error(JSON.stringify(cods));
+  if (!cods.includes('ENV200') || cods.includes('ENVB') || cods.includes('PICOB'))
+    throw new Error(JSON.stringify(cods));
 });
 
 await invariantes();

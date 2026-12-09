@@ -31,7 +31,10 @@ const insumo = async (codigo, unidad, densidad) => {
         [codigo, densidad],
       )
     ).id;
-    await q(`update gmp.insumos_catalogo set densidad_referencia_id = $1 where id = $2`, [d, id]);
+    await q(`update gmp.insumos_catalogo set densidad_referencia_id = $1 where id = $2`, [
+      d,
+      id,
+    ]);
   }
   return id;
 };
@@ -72,7 +75,9 @@ const enL = await lote(2, 'l', '2028-01-01');
 await q(`select * from comercial.cargar_recepcion_a_stock($1)`, [rec]);
 await db.exec('reset role');
 await db.exec('set session_replication_role = replica');
-await q(`update gmp.lotes_insumo set estado = 'APROBADO' where id = any($1)`, [[enG, enL]]);
+await q(`update gmp.lotes_insumo set estado = 'APROBADO' where id = any($1)`, [
+  [enG, enL],
+]);
 await db.exec('set session_replication_role = origin');
 const saldo = async (l) =>
   N(
@@ -93,7 +98,10 @@ const orden = async (partida, litros) => {
     )
   ).id;
   await como('op@x');
-  await q(`insert into gmp.op_etapas (orden_id, etapa, datos) values ($1,'FRACCIONAMIENTO','{}')`, [o]);
+  await q(
+    `insert into gmp.op_etapas (orden_id, etapa, datos) values ($1,'FRACCIONAMIENTO','{}')`,
+    [o],
+  );
   await como('naza@x');
   return o;
 };
@@ -105,11 +113,14 @@ await prueba('0,1 L salen del lote en g como 80 g', async () => {
     throw new Error(`${await saldo(enG)} g / ${await saldo(enL)} L`);
 });
 const o2 = await orden(2, 1.5);
-await prueba('1,5 L: se termina el lote en g (720 g = 0,9 L) y 0,6 L del lote en L', async () => {
-  await q(`select comercial.terminar_orden($1, 1.5, 1)`, [o2]);
-  if ((await saldo(enG)) !== 0 || Math.abs((await saldo(enL)) - 1.4) > 1e-4)
-    throw new Error(`${await saldo(enG)} g / ${await saldo(enL)} L`);
-});
+await prueba(
+  '1,5 L: se termina el lote en g (720 g = 0,9 L) y 0,6 L del lote en L',
+  async () => {
+    await q(`select comercial.terminar_orden($1, 1.5, 1)`, [o2]);
+    if ((await saldo(enG)) !== 0 || Math.abs((await saldo(enL)) - 1.4) > 1e-4)
+      throw new Error(`${await saldo(enG)} g / ${await saldo(enL)} L`);
+  },
+);
 await prueba('faltantes: «hay» suma en la unidad de la ficha', async () => {
   const r = await uno(
     `select disponible from comercial.faltantes_tanda($1, $2::jsonb) where codigo = 'ALC9'`,
@@ -123,9 +134,14 @@ await como(DT);
 const sinD = await insumo('ALC8', 'l', null);
 await db.exec('reset role');
 await db.exec('set session_replication_role = replica');
-await q(`update gmp.insumos_catalogo set densidad_referencia_id = null where id = $1`, [sinD]);
+await q(`update gmp.insumos_catalogo set densidad_referencia_id = null where id = $1`, [
+  sinD,
+]);
 await db.exec('set session_replication_role = origin');
-await q(`update gmp.formula_componentes set insumo_id = $1 where formula_id = $2`, [sinD, formula]);
+await q(`update gmp.formula_componentes set insumo_id = $1 where formula_id = $2`, [
+  sinD,
+  formula,
+]);
 await como('naza@x');
 const rec2 = (
   await uno(

@@ -34,36 +34,36 @@ import FuseButton from './FuseButton';
   onCommit={() => archive(item)}
   onUndo={() => restore(item)}
   onFuseEnd={() => purge(item)}
-/>
+/>;
 ```
 
 ### Props
 
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| label | string | "Archive" | The idle action. |
-| undoLabel | string | "Undo" | The label while the fuse burns; the whole pill is the Undo button. |
-| doneLabel | string | "Archived" | Shown with a check once the fuse burns out and settle is stay; announced to screen readers on arm. |
-| icon | ReactNode | undefined | The idle glyph; an archive icon when omitted. |
-| color | string | "#f5f5f5" | Ink for labels and icons; the seam and tints derive from it. |
-| background | string | "#27272a" | The pill surface. |
-| fuseColor | string | "#f5a524" | The lit line or ring. |
-| size | "sm" \| "md" \| "lg" | "md" | Height 36, 44 or 52 pixels with matching type and icons. |
-| radius | number | 22 | Corner radius in pixels; 22 is a full pill at the medium size. |
-| undoWindow | number | 4000 | How long the fuse burns and Undo stays on offer, in milliseconds. |
-| fuse | "outline" \| "bottom" \| "top" | "outline" | The pill rim burning down clockwise, or a line along the bottom or top edge. |
-| fuseThickness | number | 1.5 | Line height or rim stroke in pixels. |
-| crossfadeMs | number | 200 | Blur crossfade between faces after a pointer press. Keyboard commits swap instantly. |
-| commitOn | "press" \| "fuseEnd" | "press" | When onCommit fires: at the press, with Undo as the revert, or only once the fuse burns out. |
-| pauseOnHover | boolean | true | Leaving and coming back with a mouse freezes the fuse until the pointer leaves again. |
-| settle | "reset" \| "stay" | "reset" | After the fuse ends: return to the idle face, or stay on a terminal done face until remounted. |
-| disabled | boolean | false | Dims the idle face and ignores presses. Undo stays available while armed. |
-| onCommit | (reason: "press" \| "fuseEnd") => void | - | The action. |
-| onUndo | () => void | - | Called when Undo or Escape runs the action back. |
-| onFuseEnd | () => void | - | Called when the window closes without an undo. |
-| onPhaseChange | (phase: "idle" \| "armed" \| "settled") => void | - | Called on every phase change. |
-| type | "button" \| "submit" \| "reset" | "button" | Type of the idle button. |
-| className | string | "" | Extra classes for the pill. |
+| Prop          | Type                                            | Default    | Description                                                                                        |
+| ------------- | ----------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| label         | string                                          | "Archive"  | The idle action.                                                                                   |
+| undoLabel     | string                                          | "Undo"     | The label while the fuse burns; the whole pill is the Undo button.                                 |
+| doneLabel     | string                                          | "Archived" | Shown with a check once the fuse burns out and settle is stay; announced to screen readers on arm. |
+| icon          | ReactNode                                       | undefined  | The idle glyph; an archive icon when omitted.                                                      |
+| color         | string                                          | "#f5f5f5"  | Ink for labels and icons; the seam and tints derive from it.                                       |
+| background    | string                                          | "#27272a"  | The pill surface.                                                                                  |
+| fuseColor     | string                                          | "#f5a524"  | The lit line or ring.                                                                              |
+| size          | "sm" \| "md" \| "lg"                            | "md"       | Height 36, 44 or 52 pixels with matching type and icons.                                           |
+| radius        | number                                          | 22         | Corner radius in pixels; 22 is a full pill at the medium size.                                     |
+| undoWindow    | number                                          | 4000       | How long the fuse burns and Undo stays on offer, in milliseconds.                                  |
+| fuse          | "outline" \| "bottom" \| "top"                  | "outline"  | The pill rim burning down clockwise, or a line along the bottom or top edge.                       |
+| fuseThickness | number                                          | 1.5        | Line height or rim stroke in pixels.                                                               |
+| crossfadeMs   | number                                          | 200        | Blur crossfade between faces after a pointer press. Keyboard commits swap instantly.               |
+| commitOn      | "press" \| "fuseEnd"                            | "press"    | When onCommit fires: at the press, with Undo as the revert, or only once the fuse burns out.       |
+| pauseOnHover  | boolean                                         | true       | Leaving and coming back with a mouse freezes the fuse until the pointer leaves again.              |
+| settle        | "reset" \| "stay"                               | "reset"    | After the fuse ends: return to the idle face, or stay on a terminal done face until remounted.     |
+| disabled      | boolean                                         | false      | Dims the idle face and ignores presses. Undo stays available while armed.                          |
+| onCommit      | (reason: "press" \| "fuseEnd") => void          | -          | The action.                                                                                        |
+| onUndo        | () => void                                      | -          | Called when Undo or Escape runs the action back.                                                   |
+| onFuseEnd     | () => void                                      | -          | Called when the window closes without an undo.                                                     |
+| onPhaseChange | (phase: "idle" \| "armed" \| "settled") => void | -          | Called on every phase change.                                                                      |
+| type          | "button" \| "submit" \| "reset"                 | "button"   | Type of the idle button.                                                                           |
+| className     | string                                          | ""         | Extra classes for the pill.                                                                        |
 
 ### FuseButton.jsx
 
@@ -81,7 +81,7 @@ const OUTLINE = [{ strokeDashoffset: 0 }, { strokeDashoffset: -1 }];
 const SIZES = {
   sm: { height: 36, font: 13, icon: 14, px: 16 },
   md: { height: 44, font: 14, icon: 15, px: 20 },
-  lg: { height: 52, font: 15, icon: 17, px: 24 }
+  lg: { height: 52, font: 15, icon: 17, px: 24 },
 };
 
 export default function FuseButton({
@@ -107,7 +107,7 @@ export default function FuseButton({
   onFuseEnd,
   onPhaseChange,
   className = '',
-  type = 'button'
+  type = 'button',
 }) {
   const [phase, setPhase] = useState('idle');
   const [instant, setInstant] = useState(false);
@@ -125,7 +125,7 @@ export default function FuseButton({
   const statusId = useId();
   const preset = SIZES[size] || SIZES.md;
 
-  const go = next => {
+  const go = (next) => {
     setInstant(lastInput.current === 'keyboard');
     setPhase(next);
     latest.current.onPhaseChange?.(next);
@@ -149,7 +149,7 @@ export default function FuseButton({
     const a = el.animate(fuse === 'outline' ? OUTLINE : LINE, {
       duration: windowRef.current,
       easing: 'linear',
-      fill: 'forwards'
+      fill: 'forwards',
     });
     if (from) a.currentTime = from;
     a.onfinish = () => {
@@ -187,7 +187,10 @@ export default function FuseButton({
   useEffect(() => {
     const inside = rootRef.current?.contains(document.activeElement);
     if (phase === 'armed') undoRef.current?.focus({ preventScroll: true });
-    else if (inside) (phase === 'idle' ? idleRef.current : rootRef.current)?.focus({ preventScroll: true });
+    else if (inside)
+      (phase === 'idle' ? idleRef.current : rootRef.current)?.focus({
+        preventScroll: true,
+      });
   }, [phase]);
 
   useEffect(() => {
@@ -217,28 +220,29 @@ export default function FuseButton({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pauseOnHover]);
 
-  const handlePointerDown = e => {
+  const handlePointerDown = (e) => {
     lastInput.current = 'pointer';
     const pressable = phase === 'armed' || (phase === 'idle' && !disabled);
-    if (e.button === 0 && pressable && rootRef.current) rootRef.current.dataset.pressed = '';
+    if (e.button === 0 && pressable && rootRef.current)
+      rootRef.current.dataset.pressed = '';
   };
   const release = () => {
     if (rootRef.current) delete rootRef.current.dataset.pressed;
   };
-  const handlePointerEnter = e => {
+  const handlePointerEnter = (e) => {
     if (pauseOnHover && e.pointerType === 'mouse' && pause.current.canHoverPause) {
       pause.current.hover = true;
       syncPlayState();
     }
   };
-  const handlePointerLeave = e => {
+  const handlePointerLeave = (e) => {
     release();
     if (e.pointerType !== 'mouse') return;
     pause.current.canHoverPause = true;
     pause.current.hover = false;
     syncPlayState();
   };
-  const handleKeyDown = e => {
+  const handleKeyDown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') lastInput.current = 'keyboard';
     if (e.key === 'Escape' && phase === 'armed') {
       e.preventDefault();
@@ -247,7 +251,9 @@ export default function FuseButton({
     }
   };
 
-  const actionIcon = icon ?? <HugeiconsIcon icon={Archive02Icon} size={preset.icon} strokeWidth={1.8} />;
+  const actionIcon = icon ?? (
+    <HugeiconsIcon icon={Archive02Icon} size={preset.icon} strokeWidth={1.8} />
+  );
   const line = <i ref={lineRef} className="fuse-button__fuse" aria-hidden="true" />;
 
   return (
@@ -269,7 +275,7 @@ export default function FuseButton({
         '--fb-h': `${preset.height}px`,
         '--fb-fs': `${preset.font}px`,
         '--fb-icon': `${preset.icon}px`,
-        '--fb-px': `${preset.px}px`
+        '--fb-px': `${preset.px}px`,
       }}
       onPointerDown={handlePointerDown}
       onPointerUp={release}
@@ -306,7 +312,10 @@ export default function FuseButton({
         {undoLabel}
         {fuse !== 'outline' ? line : null}
       </button>
-      <span className="fuse-button__face fuse-button__settled" inert={phase !== 'settled'}>
+      <span
+        className="fuse-button__face fuse-button__settled"
+        inert={phase !== 'settled'}
+      >
         <span className="fuse-button__icon" aria-hidden="true">
           <HugeiconsIcon icon={Tick02Icon} size={preset.icon} strokeWidth={2.2} />
         </span>
@@ -317,7 +326,12 @@ export default function FuseButton({
           <rect ref={rimRef} pathLength="1" />
         </svg>
       ) : null}
-      <span className="fuse-button__status" id={statusId} role="status" aria-live="polite">
+      <span
+        className="fuse-button__status"
+        id={statusId}
+        role="status"
+        aria-live="polite"
+      >
         {phase === 'idle' ? '' : doneLabel}
       </span>
     </span>
@@ -574,7 +588,13 @@ Dependencias: `motion`
 import FlipCard from './FlipCard';
 
 <FlipCard
-  front={<img src="/landscape.jpg" alt="Wooded landscape" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+  front={
+    <img
+      src="/landscape.jpg"
+      alt="Wooded landscape"
+      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+    />
+  }
   back={
     <div style={{ padding: 24 }}>
       <h3>Wooded Landscape</h3>
@@ -601,42 +621,42 @@ import FlipCard from './FlipCard';
   shadow
   shadowColor="#000000"
   shadowOpacity={0.45}
-  onFlipChange={flipped => console.log(flipped)}
-/>
+  onFlipChange={(flipped) => console.log(flipped)}
+/>;
 ```
 
 ### Props
 
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| front | ReactNode | null | Content of the front face. |
-| back | ReactNode | null | Content of the back face. |
-| flipped | boolean | - | Controlled state: true shows the back. Omit it to let the card manage itself. |
-| defaultFlipped | boolean | false | Start on the back face. |
-| onFlipChange | (flipped: boolean) => void | - | Fires when a click, drag, flick or key lands on the other face. |
-| axis | 'y' \| 'x' | 'y' | y turns the card sideways and drags horizontally. x turns it over the top and drags vertically. |
-| flipOnClick | boolean | true | A press without movement flips the card. |
-| draggable | boolean | true | Drag to turn the card by hand. On release it springs to the nearest face, carrying the flick velocity. |
-| dragDistance | number | 0 | Pixels of drag for a half turn. 0 uses the card width, or its height on the x axis. |
-| tilt | boolean | true | The card leans toward the cursor on hover. |
-| tiltMax | number | 12 | Largest tilt angle in degrees. |
-| glare | boolean | true | A soft sheen that follows the cursor. |
-| glareOpacity | number | 0.22 | Strength of the sheen at its centre. |
-| hoverScale | number | 1.03 | Lift while hovered or held. |
-| perspective | number | 1100 | Viewing distance in px. Smaller is more dramatic. |
-| stiffness | number | 170 | Stiffness of the flip spring. |
-| damping | number | 20 | Damping of the flip spring. Lower overshoots more. |
-| width | number | 300 | Card width in px, capped at the parent. |
-| height | number | 400 | Card height in px. |
-| radius | number | 22 | Corner radius in px. |
-| background | string | "#27272a" | Surface of both faces. |
-| color | string | "#f5f5f5" | Text colour of both faces. |
-| shadow | boolean | true | A soft shadow beneath the card that narrows as it turns edge on. |
-| shadowColor | string | "#000000" | Shadow colour. |
-| shadowOpacity | number | 0.45 | Shadow strength. |
-| disabled | boolean | false | Dimmed, flat and inert. |
-| ariaLabel | string | "Flip card" | Accessible name. The face is carried by aria-pressed. |
-| className | string | "" | Extra classes for the root. |
+| Prop           | Type                       | Default     | Description                                                                                            |
+| -------------- | -------------------------- | ----------- | ------------------------------------------------------------------------------------------------------ |
+| front          | ReactNode                  | null        | Content of the front face.                                                                             |
+| back           | ReactNode                  | null        | Content of the back face.                                                                              |
+| flipped        | boolean                    | -           | Controlled state: true shows the back. Omit it to let the card manage itself.                          |
+| defaultFlipped | boolean                    | false       | Start on the back face.                                                                                |
+| onFlipChange   | (flipped: boolean) => void | -           | Fires when a click, drag, flick or key lands on the other face.                                        |
+| axis           | 'y' \| 'x'                 | 'y'         | y turns the card sideways and drags horizontally. x turns it over the top and drags vertically.        |
+| flipOnClick    | boolean                    | true        | A press without movement flips the card.                                                               |
+| draggable      | boolean                    | true        | Drag to turn the card by hand. On release it springs to the nearest face, carrying the flick velocity. |
+| dragDistance   | number                     | 0           | Pixels of drag for a half turn. 0 uses the card width, or its height on the x axis.                    |
+| tilt           | boolean                    | true        | The card leans toward the cursor on hover.                                                             |
+| tiltMax        | number                     | 12          | Largest tilt angle in degrees.                                                                         |
+| glare          | boolean                    | true        | A soft sheen that follows the cursor.                                                                  |
+| glareOpacity   | number                     | 0.22        | Strength of the sheen at its centre.                                                                   |
+| hoverScale     | number                     | 1.03        | Lift while hovered or held.                                                                            |
+| perspective    | number                     | 1100        | Viewing distance in px. Smaller is more dramatic.                                                      |
+| stiffness      | number                     | 170         | Stiffness of the flip spring.                                                                          |
+| damping        | number                     | 20          | Damping of the flip spring. Lower overshoots more.                                                     |
+| width          | number                     | 300         | Card width in px, capped at the parent.                                                                |
+| height         | number                     | 400         | Card height in px.                                                                                     |
+| radius         | number                     | 22          | Corner radius in px.                                                                                   |
+| background     | string                     | "#27272a"   | Surface of both faces.                                                                                 |
+| color          | string                     | "#f5f5f5"   | Text colour of both faces.                                                                             |
+| shadow         | boolean                    | true        | A soft shadow beneath the card that narrows as it turns edge on.                                       |
+| shadowColor    | string                     | "#000000"   | Shadow colour.                                                                                         |
+| shadowOpacity  | number                     | 0.45        | Shadow strength.                                                                                       |
+| disabled       | boolean                    | false       | Dimmed, flat and inert.                                                                                |
+| ariaLabel      | string                     | "Flip card" | Accessible name. The face is carried by aria-pressed.                                                  |
+| className      | string                     | ""          | Extra classes for the root.                                                                            |
 
 ### FlipCard.jsx
 
@@ -651,7 +671,7 @@ import {
   useMotionValue,
   useReducedMotion,
   useSpring,
-  useTransform
+  useTransform,
 } from 'motion/react';
 
 import './FlipCard.css';
@@ -663,8 +683,8 @@ const FLING = 0.16;
 const HISTORY_MS = 90;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const snap = deg => Math.round(deg / 180) * 180;
-const isBack = deg => Math.abs(Math.round(deg / 180)) % 2 === 1;
+const snap = (deg) => Math.round(deg / 180) * 180;
+const isBack = (deg) => Math.abs(Math.round(deg / 180)) % 2 === 1;
 
 export default function FlipCard({
   front = null,
@@ -694,7 +714,7 @@ export default function FlipCard({
   shadowOpacity = 0.45,
   disabled = false,
   ariaLabel = 'Flip card',
-  className = ''
+  className = '',
 }) {
   const reduce = useReducedMotion();
   const controlled = flipped !== undefined;
@@ -720,9 +740,9 @@ export default function FlipCard({
   const sumY = useTransform([turn, tiltY], ([t, y]) => t + y);
   const turnY = useMotionTemplate`perspective(${perspective}px) scale(${lift}) rotateX(${tiltX}deg) rotateY(${sumY}deg)`;
   const turnX = useMotionTemplate`perspective(${perspective}px) scale(${lift}) rotateY(${tiltY}deg) rotateX(${sumX}deg)`;
-  const facing = useTransform(turn, t => Math.abs(Math.cos((t * Math.PI) / 180)));
-  const spread = useTransform(facing, f => 0.08 + 0.92 * f);
-  const shade = useTransform(facing, f => 0.1 + 0.9 * f * f);
+  const facing = useTransform(turn, (t) => Math.abs(Math.cos((t * Math.PI) / 180)));
+  const spread = useTransform(facing, (f) => 0.08 + 0.92 * f);
+  const shade = useTransform(facing, (f) => 0.1 + 0.9 * f * f);
   const gxPct = useMotionTemplate`${gx}%`;
   const gyPct = useMotionTemplate`${gy}%`;
 
@@ -730,14 +750,21 @@ export default function FlipCard({
     spin.current?.stop();
     target.current = to;
     if (instant || reduce) turn.jump(to);
-    else spin.current = animate(turn, to, { type: 'spring', stiffness, damping, velocity, restDelta: 0.05 });
+    else
+      spin.current = animate(turn, to, {
+        type: 'spring',
+        stiffness,
+        damping,
+        velocity,
+        restDelta: 0.05,
+      });
     const next = isBack(to);
     if (next === shownRef.current) return;
     shownRef.current = next;
     if (!controlled) setInner(next);
     onFlipChange?.(next);
   };
-  const flip = instant => {
+  const flip = (instant) => {
     const base = snap(turn.get());
     settle(isBack(base) ? base - 180 : base + 180, 0, instant);
   };
@@ -754,7 +781,13 @@ export default function FlipCard({
     spin.current?.stop();
     target.current = isBack(base) ? base - 180 : base + 180;
     if (reduce) turn.jump(target.current);
-    else spin.current = animate(turn, target.current, { type: 'spring', stiffness, damping, restDelta: 0.05 });
+    else
+      spin.current = animate(turn, target.current, {
+        type: 'spring',
+        stiffness,
+        damping,
+        restDelta: 0.05,
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flipped]);
   useEffect(() => () => spin.current?.stop(), []);
@@ -763,7 +796,7 @@ export default function FlipCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled]);
 
-  const onPointerDown = e => {
+  const onPointerDown = (e) => {
     if (disabled || e.button !== 0 || grip.current) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -776,11 +809,11 @@ export default function FlipCard({
       base: turn.get(),
       moved: false,
       slop: e.pointerType === 'touch' ? SLOP.coarse : SLOP.fine,
-      hist: []
+      hist: [],
     };
     if (!reduce) lift.set(hoverScale);
   };
-  const onPointerMove = e => {
+  const onPointerMove = (e) => {
     const g = grip.current;
     if (g && g.id === e.pointerId) {
       const d = axis === 'x' ? e.clientY - g.y : e.clientX - g.x;
@@ -815,7 +848,8 @@ export default function FlipCard({
     if (!g || g.id !== e.pointerId) return;
     grip.current = null;
     try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      if (e.currentTarget.hasPointerCapture(e.pointerId))
+        e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
     setDragging(false);
     if (e.pointerType === 'touch' || !rootRef.current?.matches(':hover')) rest();
@@ -830,15 +864,17 @@ export default function FlipCard({
     const b = g.hist[g.hist.length - 1];
     if (!cancelled && a && b && b.t > a.t && performance.now() - b.t < 60)
       velocity = ((b.v - a.v) / (b.t - a.t)) * 1000;
-    const to = cancelled ? snap(g.base) : clamp(snap(here + velocity * FLING), snap(here) - 180, snap(here) + 180);
+    const to = cancelled
+      ? snap(g.base)
+      : clamp(snap(here + velocity * FLING), snap(here) - 180, snap(here) + 180);
     settle(to, velocity, false);
   };
-  const onKeyDown = e => {
+  const onKeyDown = (e) => {
     if (disabled || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     if (!e.repeat) flip(true);
   };
-  const onClick = e => {
+  const onClick = (e) => {
     if (!disabled && e.detail === 0) flip(true);
   };
 
@@ -846,7 +882,7 @@ export default function FlipCard({
     transform: axis === 'x' ? turnX : turnY,
     '--fc-gx': gxPct,
     '--fc-gy': gyPct,
-    '--fc-sheen': sheen
+    '--fc-sheen': sheen,
   };
 
   return (
@@ -865,10 +901,10 @@ export default function FlipCard({
       data-fade={reduce ? (shown ? 'back' : 'front') : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={e => release(e, false)}
-      onPointerCancel={e => release(e, true)}
-      onLostPointerCapture={e => release(e, true)}
-      onPointerEnter={e => {
+      onPointerUp={(e) => release(e, false)}
+      onPointerCancel={(e) => release(e, true)}
+      onLostPointerCapture={(e) => release(e, true)}
+      onPointerEnter={(e) => {
         if (!reduce && !disabled && e.pointerType !== 'touch') lift.set(hoverScale);
       }}
       onPointerLeave={() => {
@@ -876,7 +912,7 @@ export default function FlipCard({
       }}
       onKeyDown={onKeyDown}
       onClick={onClick}
-      onDragStart={e => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
       style={{
         '--fc-w': `${width}px`,
         '--fc-h': `${height}px`,
@@ -885,22 +921,34 @@ export default function FlipCard({
         '--fc-ink': color,
         '--fc-shadow': shadowColor,
         '--fc-shadow-o': shadowOpacity,
-        '--fc-glare': glareOpacity
+        '--fc-glare': glareOpacity,
       }}
     >
       {shadow ? (
         <motion.span
           className="flip-card__shadow"
           aria-hidden="true"
-          style={axis === 'x' ? { scaleY: spread, opacity: shade } : { scaleX: spread, opacity: shade }}
+          style={
+            axis === 'x'
+              ? { scaleY: spread, opacity: shade }
+              : { scaleX: spread, opacity: shade }
+          }
         />
       ) : null}
       <motion.div className="flip-card__rotor" style={reduce ? undefined : rotorStyle}>
-        <div className="flip-card__face flip-card__face--front" aria-hidden={shown} inert={shown}>
+        <div
+          className="flip-card__face flip-card__face--front"
+          aria-hidden={shown}
+          inert={shown}
+        >
           {front}
           {glare ? <span className="flip-card__glare" aria-hidden="true" /> : null}
         </div>
-        <div className="flip-card__face flip-card__face--back" aria-hidden={!shown} inert={!shown}>
+        <div
+          className="flip-card__face flip-card__face--back"
+          aria-hidden={!shown}
+          inert={!shown}
+        >
           {back}
           {glare ? <span className="flip-card__glare" aria-hidden="true" /> : null}
         </div>
@@ -959,7 +1007,11 @@ export default function FlipCard({
   position: absolute;
   inset: 12% 9% -5%;
   border-radius: var(--fc-radius);
-  background: color-mix(in srgb, var(--fc-shadow) calc(var(--fc-shadow-o) * 100%), transparent);
+  background: color-mix(
+    in srgb,
+    var(--fc-shadow) calc(var(--fc-shadow-o) * 100%),
+    transparent
+  );
   filter: blur(22px);
   pointer-events: none;
 }
@@ -1038,9 +1090,7 @@ Dependencias: ninguna
 import GradualBlur from './GradualBlur';
 
 <section style={{ position: 'relative', height: 500, overflow: 'hidden' }}>
-  <div style={{ height: '100%', overflowY: 'auto' }}>
-    {/* Scrolling content */}
-  </div>
+  <div style={{ height: '100%', overflowY: 'auto' }}>{/* Scrolling content */}</div>
 
   <GradualBlur
     position="bottom"
@@ -1052,32 +1102,32 @@ import GradualBlur from './GradualBlur';
     tint="rgba(18, 15, 23, 0.6)"
     autoHide
   />
-</section>
+</section>;
 ```
 
 ### Props
 
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| position | 'top' \| 'bottom' \| 'left' \| 'right' | 'bottom' | Edge the blur grows toward. |
-| target | 'parent' \| 'page' | 'parent' | Sit inside the nearest positioned parent, or stay fixed to the edge of the viewport. |
-| height | string \| number | '6rem' | How far the blur reaches in from the edge. For left and right this is its width. Numbers are px. |
-| width | string \| number | - | For top and bottom, a narrower centered band. For left and right, overrides height. |
-| strength | number | 2 | How blurry the very edge gets. Each step adds about 12px of blur. |
-| layers | number | 8 | Blur layers stacked across the ramp. More layers give a smoother falloff, fewer show visible steps. |
-| curve | 'linear' \| 'bezier' \| 'ease-in' \| 'ease-out' \| 'ease-in-out' | 'linear' | How the blur builds across the ramp. bezier is a smooth S-curve. |
-| exponential | boolean | true | Doubles the blur toward the edge so it starts gently. Turn off for an even ramp. |
-| opacity | number | 1 | Opacity of the blur layers. Lower values let the sharp content show through. |
-| saturation | number | 1 | Color boost of the blurred content, building toward the edge, for a glassy look. |
-| tint | string | 'transparent' | Color the content fades into at the edge, such as your page background. Use rgba for a lighter wash. |
-| autoHide | boolean | false | Fades the blur out when the scroll container reaches this edge, so it only shows while there is more to scroll. |
-| container | string \| HTMLElement \| RefObject | - | Scroll container watched by autoHide. Defaults to a scrollable sibling or the parent, or the page when target is page. |
-| hoverIntensity | number | 1 | Multiplies the blur while the cursor is over it. 0 clears it on hover, 2 doubles it. |
-| duration | number \| string | 0.3 | Length of the hover and autoHide transitions, in seconds or as a CSS time. |
-| easing | string | 'ease-out' | CSS easing of those transitions. |
-| zIndex | number | 1000 | Stacking order of the overlay. |
-| className | string | '' | Extra class names for the overlay. |
-| style | CSSProperties | - | Inline styles for the overlay. |
+| Prop           | Type                                                             | Default       | Description                                                                                                            |
+| -------------- | ---------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| position       | 'top' \| 'bottom' \| 'left' \| 'right'                           | 'bottom'      | Edge the blur grows toward.                                                                                            |
+| target         | 'parent' \| 'page'                                               | 'parent'      | Sit inside the nearest positioned parent, or stay fixed to the edge of the viewport.                                   |
+| height         | string \| number                                                 | '6rem'        | How far the blur reaches in from the edge. For left and right this is its width. Numbers are px.                       |
+| width          | string \| number                                                 | -             | For top and bottom, a narrower centered band. For left and right, overrides height.                                    |
+| strength       | number                                                           | 2             | How blurry the very edge gets. Each step adds about 12px of blur.                                                      |
+| layers         | number                                                           | 8             | Blur layers stacked across the ramp. More layers give a smoother falloff, fewer show visible steps.                    |
+| curve          | 'linear' \| 'bezier' \| 'ease-in' \| 'ease-out' \| 'ease-in-out' | 'linear'      | How the blur builds across the ramp. bezier is a smooth S-curve.                                                       |
+| exponential    | boolean                                                          | true          | Doubles the blur toward the edge so it starts gently. Turn off for an even ramp.                                       |
+| opacity        | number                                                           | 1             | Opacity of the blur layers. Lower values let the sharp content show through.                                           |
+| saturation     | number                                                           | 1             | Color boost of the blurred content, building toward the edge, for a glassy look.                                       |
+| tint           | string                                                           | 'transparent' | Color the content fades into at the edge, such as your page background. Use rgba for a lighter wash.                   |
+| autoHide       | boolean                                                          | false         | Fades the blur out when the scroll container reaches this edge, so it only shows while there is more to scroll.        |
+| container      | string \| HTMLElement \| RefObject                               | -             | Scroll container watched by autoHide. Defaults to a scrollable sibling or the parent, or the page when target is page. |
+| hoverIntensity | number                                                           | 1             | Multiplies the blur while the cursor is over it. 0 clears it on hover, 2 doubles it.                                   |
+| duration       | number \| string                                                 | 0.3           | Length of the hover and autoHide transitions, in seconds or as a CSS time.                                             |
+| easing         | string                                                           | 'ease-out'    | CSS easing of those transitions.                                                                                       |
+| zIndex         | number                                                           | 1000          | Stacking order of the overlay.                                                                                         |
+| className      | string                                                           | ''            | Extra class names for the overlay.                                                                                     |
+| style          | CSSProperties                                                    | -             | Inline styles for the overlay.                                                                                         |
 
 ### GradualBlur.jsx
 
@@ -1088,23 +1138,29 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
 import './GradualBlur.css';
 
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 const CURVES = {
-  linear: t => t,
-  bezier: t => t * t * (3 - 2 * t),
-  'ease-in': t => t * t,
-  'ease-out': t => 1 - (1 - t) * (1 - t),
-  'ease-in-out': t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
+  linear: (t) => t,
+  bezier: (t) => t * t * (3 - 2 * t),
+  'ease-in': (t) => t * t,
+  'ease-out': (t) => 1 - (1 - t) * (1 - t),
+  'ease-in-out': (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
 };
 
-const DIRECTIONS = { top: 'to top', bottom: 'to bottom', left: 'to left', right: 'to right' };
+const DIRECTIONS = {
+  top: 'to top',
+  bottom: 'to bottom',
+  left: 'to left',
+  right: 'to right',
+};
 
-const clamp01 = value => Math.min(Math.max(value, 0), 1);
+const clamp01 = (value) => Math.min(Math.max(value, 0), 1);
 
-const toLength = value => (typeof value === 'number' ? `${value}px` : value);
+const toLength = (value) => (typeof value === 'number' ? `${value}px` : value);
 
-const toTime = value => (typeof value === 'number' ? `${value}s` : value);
+const toTime = (value) => (typeof value === 'number' ? `${value}s` : value);
 
 const findScroller = (container, root, target, vertical) => {
   if (container) {
@@ -1114,11 +1170,13 @@ const findScroller = (container, root, target, vertical) => {
   if (target === 'page') return window;
   const parent = root.parentElement;
   if (!parent) return null;
-  const scrolls = node => {
+  const scrolls = (node) => {
     const style = getComputedStyle(node);
     return /(auto|scroll|overlay)/.test(vertical ? style.overflowY : style.overflowX);
   };
-  const sibling = Array.from(parent.children).find(child => child !== root && scrolls(child));
+  const sibling = Array.from(parent.children).find(
+    (child) => child !== root && scrolls(child),
+  );
   return sibling || (scrolls(parent) ? parent : null);
 };
 
@@ -1141,7 +1199,7 @@ const GradualBlur = ({
   easing = 'ease-out',
   zIndex = 1000,
   className = '',
-  style
+  style,
 }) => {
   const rootRef = useRef(null);
   const edge = DIRECTIONS[position] ? position : 'bottom';
@@ -1151,7 +1209,7 @@ const GradualBlur = ({
     const count = Math.min(Math.max(Math.round(layers) || 1, 1), 16);
     const shape = CURVES[curve] || CURVES.linear;
     const maxBlur = Math.max(strength, 0) * 12;
-    const level = u => {
+    const level = (u) => {
       const t = shape(clamp01(u));
       return maxBlur * (exponential ? (Math.pow(2, 4 * t) - 1) / 15 : t);
     };
@@ -1165,7 +1223,9 @@ const GradualBlur = ({
       const radius = Math.sqrt(Math.max(to * to - from * from, 0));
       const filter = [
         `blur(calc(${radius.toFixed(3)}px * var(--gradual-blur-reveal, 1) * var(--gradual-blur-hover, 1)))`,
-        boost !== 1 ? `saturate(calc(1 + ${(boost - 1).toFixed(4)} * var(--gradual-blur-reveal, 1)))` : ''
+        boost !== 1
+          ? `saturate(calc(1 + ${(boost - 1).toFixed(4)} * var(--gradual-blur-reveal, 1)))`
+          : '',
       ]
         .filter(Boolean)
         .join(' ');
@@ -1179,7 +1239,7 @@ const GradualBlur = ({
         maskImage: mask,
         WebkitMaskImage: mask,
         opacity,
-        transition: `backdrop-filter ${fade}, -webkit-backdrop-filter ${fade}`
+        transition: `backdrop-filter ${fade}, -webkit-backdrop-filter ${fade}`,
       });
     }
     const stops = Array.from({ length: 9 }, (_, k) => {
@@ -1198,12 +1258,24 @@ const GradualBlur = ({
             background: tint,
             maskImage: tintMask,
             WebkitMaskImage: tintMask,
-            opacity: 'calc(var(--gradual-blur-reveal, 1) * min(var(--gradual-blur-hover, 1), 1))',
-            transition: `opacity ${fade}`
+            opacity:
+              'calc(var(--gradual-blur-reveal, 1) * min(var(--gradual-blur-hover, 1), 1))',
+            transition: `opacity ${fade}`,
           }
         : null;
     return { steps, wash };
-  }, [layers, curve, strength, exponential, saturation, duration, easing, edge, opacity, tint]);
+  }, [
+    layers,
+    curve,
+    strength,
+    exponential,
+    saturation,
+    duration,
+    easing,
+    edge,
+    opacity,
+    tint,
+  ]);
 
   useIsomorphicLayoutEffect(() => {
     const root = rootRef.current;
@@ -1243,7 +1315,10 @@ const GradualBlur = ({
     const source = element ?? window;
     source.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
-    const observer = element && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    const observer =
+      element && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(update)
+        : null;
     if (observer && element) {
       observer.observe(element);
       if (element.firstElementChild) observer.observe(element.firstElementChild);
@@ -1266,13 +1341,20 @@ const GradualBlur = ({
       frame = 0;
       if (!point) return;
       const box = root.getBoundingClientRect();
-      const now = point.x >= box.left && point.x <= box.right && point.y >= box.top && point.y <= box.bottom;
+      const now =
+        point.x >= box.left &&
+        point.x <= box.right &&
+        point.y >= box.top &&
+        point.y <= box.bottom;
       if (now === inside) return;
       inside = now;
-      root.style.setProperty('--gradual-blur-hover', inside ? String(Math.max(hoverIntensity, 0)) : '1');
+      root.style.setProperty(
+        '--gradual-blur-hover',
+        inside ? String(Math.max(hoverIntensity, 0)) : '1',
+      );
     };
 
-    const onMove = event => {
+    const onMove = (event) => {
       point = { x: event.clientX, y: event.clientY };
       if (!frame) frame = requestAnimationFrame(check);
     };
@@ -1297,7 +1379,8 @@ const GradualBlur = ({
   const span = vertical && width != null ? toLength(width) : null;
 
   const rounded = target !== 'page' && !span;
-  const corner = (a, b) => (rounded && (edge === a || edge === b) ? 'inherit' : undefined);
+  const corner = (a, b) =>
+    rounded && (edge === a || edge === b) ? 'inherit' : undefined;
 
   const rootStyle = {
     position: target === 'page' ? 'fixed' : 'absolute',
@@ -1313,11 +1396,16 @@ const GradualBlur = ({
     height: vertical ? depth : undefined,
     width: vertical ? (span ?? undefined) : depth,
     marginInline: span ? 'auto' : undefined,
-    ...style
+    ...style,
   };
 
   return (
-    <div ref={rootRef} className={`gradual-blur ${className}`.trim()} style={rootStyle} aria-hidden="true">
+    <div
+      ref={rootRef}
+      className={`gradual-blur ${className}`.trim()}
+      style={rootStyle}
+      aria-hidden="true"
+    >
       {stack.steps.map((layer, index) => (
         <div key={index} style={layer} />
       ))}

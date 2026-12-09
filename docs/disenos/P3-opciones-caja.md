@@ -10,10 +10,12 @@ Cambia solo `comercial`; `gmp` no se toca.
 Dos tablas nuevas. Las dos con ENABLE y FORCE RLS, `SELECT` cuando `core.rol() is not null`, escritura para VENTAS y ADMINISTRACION, y `core.adjuntar_auditoria`.
 
 **`cajas_aromas(id, nombre, producto_amor_id, producto_paz_id, producto_aire_id, activo)`**
+
 - Guarda los 8 grupos familia + presentación que ya nombra 20261102130000 («las 8 de aromas»). Se cargan por código.
 - Ningún SKU representa a la familia: cada grupo son tres SKU explícitos.
 
 **`pedido_cajas(id, pedido_id, caja_id, opcion, cajas int > 0, unidades_caja int, asignado_amor/paz/aire int null, asignado_por, asignado_en, anulado)`**
+
 - Enum `opcion_caja_enum`: SURTIDO, AMOR, PAZ, AIRE, AMOR_PAZ, AMOR_AIRE, PAZ_AIRE, UNA_DE_CADA.
 - `unidades_caja` es una foto de `v_descuentos_caja` al cargar la caja.
 - Una sola fila vigente por (pedido, caja, opción).
@@ -23,35 +25,40 @@ Dos tablas nuevas. Las dos con ENABLE y FORCE RLS, `SELECT` cuando `core.rol() i
   - `asignado_*` solo existe en SURTIDO, y los tres van nulos o suman `cajas`.
 
 **`pedido_renglones` suma `cantidad_opcion numeric not null default 0`**
+
 - `CHECK (cantidad_opcion <= coalesce(cantidad_caja, cantidad))`.
 - Sigue habiendo un renglón vigente por SKU (`pedido_renglones_vigente_idx`), con `cantidad = sueltas + cantidad_opcion`. La venta por unidad no cambia.
 
 **Trigger AFTER en `pedido_cajas`, `fn_cajas_materializa()`**
+
 - Actúa solo con el pedido en BORRADOR.
 - Lo que cada opción aporta a cada SKU:
 
-  | Opción | Aporte por SKU |
-  |---|---|
-  | Aroma fijo | `cajas × u` |
-  | Mixta | `cajas × u / 2` a cada uno de los dos |
+  | Opción          | Aporte por SKU                         |
+  | --------------- | -------------------------------------- |
+  | Aroma fijo      | `cajas × u`                            |
+  | Mixta           | `cajas × u / 2` a cada uno de los dos  |
   | Una de cada una | `cajas / 3 × u` a cada uno de los tres |
-  | Surtido | `asignado × u` (0 sin asignar) |
+  | Surtido         | `asignado × u` (0 sin asignar)         |
 
 - Ajusta `cantidad`, `cantidad_caja` y `cantidad_opcion` por la diferencia, y crea o anula el renglón según haga falta.
 - Un surtido sin asignar no tiene renglón: ni SKU ni importe interno.
 
 **Precio: sin fórmula nueva**
+
 - El renglón lleva `cantidad_caja` y el `descuento_caja_pct` vigente, y el importe lo calcula `recalcular_venta` (D-caja-mixta-1).
 - Un grupo se ofrece solo si sus tres SKU están en la lista con el mismo `precio_promo`, las mismas `unidades_caja` y el mismo porcentaje. Ese precio es el del surtido.
 
 ### Asignación del surtido
 
 Dos funciones: `asignar_surtido(p_pedido_caja_id, p_amor, p_paz, p_aire)` y `surtido_disponible(p_pedido_caja_id)`.
+
 - Las dos son SECURITY INVOKER y chequean `es_rol('VENTAS','ADMINISTRACION')` en la primera línea.
 - Exigen el pedido en BORRADOR y toman el lock de `comercial.enviar_venta`.
 - El depósito es uno solo: el que da `deposito_de_venta(pedido)`.
 
 Pasos de `asignar_surtido`:
+
 1. Anula la asignación anterior. El trigger baja los renglones y `fn_renglon_recorta_reserva` libera las reservas.
 2. Calcula el máximo por aroma, en cajas: `floor(greatest(v_disponible_pt.disponible + reservado del propio pedido − cantidad vigente del renglón, 0) / unidades_caja)`.
 3. Rechaza si alguno de los pedidos supera su máximo.
@@ -65,17 +72,20 @@ Pasos de `asignar_surtido`:
 El cliente sigue sin leer tablas, porque su JWT trae el rol nulo. Todo le llega por las funciones `cliente_*`.
 
 **`cliente_pedidos()`**
+
 - Devuelve:
   - `renglones` con `cantidad − cantidad_opcion` (solo los mayores que 0);
   - `cajas: [{caja_id, nombre, opcion, cajas}]`.
 - Nunca devuelve `asignado_*` ni un estado de asignación, así que la respuesta es idéntica antes y después de asignar.
 
 **`cliente_cajas()`, nueva**
+
 - Pasa por la misma puerta que `cliente_lista`.
 - Devuelve `caja_id, nombre, unidades_caja, porcentaje, precio_promo, mixta`.
 - No lee ninguna relación de stock.
 
 **`cliente_enviar_pedido`**
+
 - Se recrea (drop + create + grants) con un parámetro nuevo, `p_cajas jsonb`: `[{caja_id, opcion, cajas}]`.
 - Compara las unidades sueltas contra `cantidad − cantidad_opcion`.
 - Si el cliente cambia las cajas de un surtido ya asignado, la asignación vuelve a pendiente sin aviso.
@@ -99,6 +109,7 @@ El cliente sigue sin leer tablas, porque su JWT trae el rol nulo. Todo le llega 
 ### Pruebas
 
 En `supabase/tests/pglite/probar_opciones_caja.mjs`, con su espejo en pgTAP:
+
 - **a.** Las 8 opciones dan los renglones esperados; el surtido sin asignar da 0.
 - **b.** UNA_DE_CADA con 1, 2 o 4 cajas se rechaza; con 3 y 6 pasa, con tres aportes iguales.
 - **c.** Una mixta con 91 o 15 unidades por caja se rechaza.

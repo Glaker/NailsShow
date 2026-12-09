@@ -85,9 +85,10 @@ export async function banco() {
     await db.query(
       `select public.sesion((select id from core.usuarios where email='verificacion@nailshow.com.ar'))`,
     );
-    const ins = await uno(`select id, unidad_medida from gmp.insumos_catalogo where codigo_interno=$1`, [
-      codigo,
-    ]);
+    const ins = await uno(
+      `select id, unidad_medida from gmp.insumos_catalogo where codigo_interno=$1`,
+      [codigo],
+    );
     const prov = await uno(
       `insert into gmp.proveedores (razon_social) values ('Prov stock ' || $1) returning id`,
       [codigo],
@@ -105,7 +106,9 @@ export async function banco() {
     await db.query(`select * from comercial.cargar_recepcion_a_stock($1)`, [rec.id]);
     // Aprobado sin recorrer el control de Calidad (como probar_faltantes_tanda).
     await db.exec('set session_replication_role = replica');
-    await db.query(`update gmp.lotes_insumo set estado = 'APROBADO' where id = $1`, [lote.id]);
+    await db.query(`update gmp.lotes_insumo set estado = 'APROBADO' where id = $1`, [
+      lote.id,
+    ]);
     await db.exec('set session_replication_role = origin');
     await db.exec('reset role');
     return lote.id;

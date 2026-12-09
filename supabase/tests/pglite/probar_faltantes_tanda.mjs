@@ -132,9 +132,11 @@ await q(
 );
 await db.exec('set session_replication_role = origin');
 
-
 const faltantes = (reparto) =>
-  q(`select * from comercial.faltantes_tanda($1, $2::jsonb)`, [o, JSON.stringify(reparto)]);
+  q(`select * from comercial.faltantes_tanda($1, $2::jsonb)`, [
+    o,
+    JSON.stringify(reparto),
+  ]);
 const porCodigo = async (reparto) =>
   Object.fromEntries((await faltantes(reparto)).map((f) => [f.codigo, f]));
 const movimientos = async () =>
@@ -143,9 +145,14 @@ const movimientos = async () =>
 await como('naza@x');
 await prueba('1500 de 200 ml: falta el envase (500), la etiqueta alcanza', async () => {
   const f = await porCodigo([{ producto_id: rem, unidades: 1500 }]);
-  if (N(f.ENV200?.necesita) !== 1500 || N(f.ENV200?.disponible) !== 1000 || N(f.ENV200?.falta) !== 500)
+  if (
+    N(f.ENV200?.necesita) !== 1500 ||
+    N(f.ENV200?.disponible) !== 1000 ||
+    N(f.ENV200?.falta) !== 500
+  )
     throw new Error(JSON.stringify(f.ENV200));
-  if (N(f.ETQ?.falta) !== 0 || N(f.ETQ?.necesita) !== 1500) throw new Error(JSON.stringify(f.ETQ));
+  if (N(f.ETQ?.falta) !== 0 || N(f.ETQ?.necesita) !== 1500)
+    throw new Error(JSON.stringify(f.ETQ));
 });
 await prueba('la materia prima del granel entra con la primera tanda', async () => {
   const f = await porCodigo([{ producto_id: rem, unidades: 10 }]);
@@ -161,11 +168,14 @@ await rechaza(
   tanda([{ producto_id: rem, unidades: 1500 }]),
   /No alcanza ENV200/,
 );
-await prueba('con una tanda ya cargada, la materia prima no se vuelve a pedir', async () => {
-  await q(tanda([{ producto_id: rem, unidades: 200 }]));
-  const f = await porCodigo([{ producto_id: rem, unidades: 10 }]);
-  if (f.BASE) throw new Error(JSON.stringify(f.BASE));
-});
+await prueba(
+  'con una tanda ya cargada, la materia prima no se vuelve a pedir',
+  async () => {
+    await q(tanda([{ producto_id: rem, unidades: 200 }]));
+    const f = await porCodigo([{ producto_id: rem, unidades: 10 }]);
+    if (f.BASE) throw new Error(JSON.stringify(f.BASE));
+  },
+);
 await prueba('sin unidades no pide nada', async () => {
   if ((await faltantes([])).length !== 0) throw new Error('pidió');
 });

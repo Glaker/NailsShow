@@ -130,9 +130,10 @@ await como('gerencia@x');
 await prueba('Gerencia lo baja a 120 y queda el historial', async () => {
   await q(`select comercial.registrar_conteo($1, 120, null, false)`, [ins]);
   if ((await saldo()) !== 120) throw new Error(String(await saldo()));
-  const n = await uno(`select count(*) n from comercial.conteos_inventario where insumo_id=$1`, [
-    ins,
-  ]);
+  const n = await uno(
+    `select count(*) n from comercial.conteos_inventario where insumo_id=$1`,
+    [ins],
+  );
   if (N(n.n) !== 2) throw new Error(JSON.stringify(n));
 });
 
