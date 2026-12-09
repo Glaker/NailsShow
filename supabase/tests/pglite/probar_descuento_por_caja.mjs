@@ -36,7 +36,10 @@ const renglon = (p, producto, cant, caja = null) =>
     [p, producto, cant, caja],
   );
 const precio = async (id) =>
-  N((await uno(`select precio_final from comercial.pedido_renglones where id=$1`, [id])).precio_final);
+  N(
+    (await uno(`select precio_final from comercial.pedido_renglones where id=$1`, [id]))
+      .precio_final,
+  );
 
 await prueba('caja de monómero sin otro descuento: 98 × 8.075 = 791.350', async () => {
   const p = await venta('V-C1', 0);
@@ -56,9 +59,13 @@ await prueba('se suma al del pedido: 8.500 × 0,80 = 6.800, × 0,95 = 6.460', as
 await prueba('Ventas lo cambia o lo saca y el precio se recalcula', async () => {
   const p = await venta('V-C4', 0);
   const r = await renglon(p, mono, 98, 5);
-  await q(`update comercial.pedido_renglones set descuento_caja_pct = 10 where id=$1`, [r.id]);
+  await q(`update comercial.pedido_renglones set descuento_caja_pct = 10 where id=$1`, [
+    r.id,
+  ]);
   if ((await precio(r.id)) !== 7650) throw new Error('10 %: ' + (await precio(r.id)));
-  await q(`update comercial.pedido_renglones set descuento_caja_pct = null where id=$1`, [r.id]);
+  await q(`update comercial.pedido_renglones set descuento_caja_pct = null where id=$1`, [
+    r.id,
+  ]);
   if ((await precio(r.id)) !== 8500) throw new Error('sin: ' + (await precio(r.id)));
 });
 await rechaza(
@@ -72,9 +79,10 @@ await prueba('Ventas carga un porcentaje nuevo y rige el último', async () => {
     `insert into comercial.descuentos_caja (producto_id, unidades_caja, porcentaje) values ($1, 98, 7)`,
     [mono],
   );
-  const c = await uno(`select porcentaje from comercial.v_descuentos_caja where producto_id=$1`, [
-    mono,
-  ]);
+  const c = await uno(
+    `select porcentaje from comercial.v_descuentos_caja where producto_id=$1`,
+    [mono],
+  );
   if (N(c.porcentaje) !== 7) throw new Error(JSON.stringify(c));
 });
 await rechaza(

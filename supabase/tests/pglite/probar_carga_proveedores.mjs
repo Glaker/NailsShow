@@ -42,9 +42,10 @@ await prueba('correrla otra vez no cambia nada', async () => {
   const nombre = '20261023150000_carga_proveedores_unificado.sql';
   const borr = new URL('./borradores/', import.meta.url);
   // borradores/ es opcional (no está en un clon limpio), como en reconstruir.mjs.
-  const ruta = existsSync(borr) && readdirSync(borr).includes(nombre)
-    ? new URL(nombre, borr)
-    : new URL(`../../migrations/${nombre}`, import.meta.url);
+  const ruta =
+    existsSync(borr) && readdirSync(borr).includes(nombre)
+      ? new URL(nombre, borr)
+      : new URL(`../../migrations/${nombre}`, import.meta.url);
   await db.exec(readFileSync(ruta, 'utf8'));
   if ((await total()) !== antes) throw new Error(`${antes} → ${await total()}`);
 });

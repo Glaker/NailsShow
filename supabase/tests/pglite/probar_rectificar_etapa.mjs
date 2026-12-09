@@ -26,10 +26,15 @@ const o = (
   )
 ).id;
 await como('op@x');
-await q(`insert into gmp.op_etapas (orden_id, etapa, datos) values ($1,'FRACCIONAMIENTO','{}')`, [o]);
+await q(
+  `insert into gmp.op_etapas (orden_id, etapa, datos) values ($1,'FRACCIONAMIENTO','{}')`,
+  [o],
+);
 
 await como(DT);
-await q(`select gmp.dictaminar_granel($1, '50 g', 'Aspecto conforme', 'Cumple', true)`, [o]);
+await q(`select gmp.dictaminar_granel($1, '50 g', 'Aspecto conforme', 'Cumple', true)`, [
+  o,
+]);
 const faltan = await q(
   `select etapa from gmp.faltantes_liberacion($1) where falta = 'sin registrar'`,
   [o],
@@ -44,8 +49,12 @@ await q(
   `update gmp.op_etapas set controlo_por = core.usuario_actual() where orden_id = $1 and controlo_por is null`,
   [o],
 );
-const ccpt = (await uno(`select id from gmp.op_etapas where orden_id=$1 and etapa='CC_PT'`, [o])).id;
-const granel = (await uno(`select id from gmp.op_etapas where orden_id=$1 and etapa='CC_GRANEL'`, [o])).id;
+const ccpt = (
+  await uno(`select id from gmp.op_etapas where orden_id=$1 and etapa='CC_PT'`, [o])
+).id;
+const granel = (
+  await uno(`select id from gmp.op_etapas where orden_id=$1 and etapa='CC_GRANEL'`, [o])
+).id;
 
 await rechaza(
   'con el control de PT en «no aplica» no se libera',
@@ -74,21 +83,25 @@ await rechaza(
   /Control de Calidad o Dirección Técnica/,
 );
 await como('cc@x');
-await prueba('Calidad rectifica el control de PT: queda el original y el anterior', async () => {
-  await q(`select gmp.rectificar_etapa($1, $2::jsonb, $3, $4)`, [
-    ccpt,
-    '{"aprobado": true}',
-    'Analizado contra especificación',
-    'Se marcó «no aplica» por error',
-  ]);
-  const e = await uno(`select datos from gmp.op_etapas where id=$1`, [ccpt]);
-  if (!e.datos.no_aplica) throw new Error('se tocó el original');
-  const r = await uno(
-    `select datos_anteriores, datos, motivo from gmp.op_etapas_rectificaciones where etapa_id=$1`,
-    [ccpt],
-  );
-  if (!r.datos_anteriores.no_aplica || r.datos.aprobado !== true) throw new Error(JSON.stringify(r));
-});
+await prueba(
+  'Calidad rectifica el control de PT: queda el original y el anterior',
+  async () => {
+    await q(`select gmp.rectificar_etapa($1, $2::jsonb, $3, $4)`, [
+      ccpt,
+      '{"aprobado": true}',
+      'Analizado contra especificación',
+      'Se marcó «no aplica» por error',
+    ]);
+    const e = await uno(`select datos from gmp.op_etapas where id=$1`, [ccpt]);
+    if (!e.datos.no_aplica) throw new Error('se tocó el original');
+    const r = await uno(
+      `select datos_anteriores, datos, motivo from gmp.op_etapas_rectificaciones where etapa_id=$1`,
+      [ccpt],
+    );
+    if (!r.datos_anteriores.no_aplica || r.datos.aprobado !== true)
+      throw new Error(JSON.stringify(r));
+  },
+);
 await rechaza(
   'la rectificación no se modifica',
   `update gmp.op_etapas_rectificaciones set motivo = 'otro' where etapa_id = '${ccpt}'`,

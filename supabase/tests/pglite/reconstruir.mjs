@@ -36,6 +36,7 @@ const SOLO_PRODUCCION = new Set([
   '20261118140000_comercial_libera_reserva_duo01_v0111.sql', // reserva real del V-0111
   '20261118150000_carga_lista_mayorista_46_15.sql', // lista 46.15 sobre el catálogo real
   '20261125120200_comercial_fabrica_91_no_estaba.sql', // 91 real fuera de PTF
+  '20261201170000_clarificador_250_sin_granel_duplicado.sql', // datos de la base real (falla en PGlite)
 ]);
 
 export async function reconstruir({ silencioso = false } = {}) {

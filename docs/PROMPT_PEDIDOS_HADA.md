@@ -24,15 +24,15 @@ Destino: `docs/PROMPT_PEDIDOS_HADA.md`. Convive con `docs/PLAN_SIMPLIFICACION_WA
 
 Agus no cambia el modelo a mano en ningún momento. La sesión principal corre en **Opus 5.5** de principio a fin, y Fable 5.2 entra como un subagente con modelo fijo, que la sesión principal llama solo cuando la tarea lo justifica. Regla general: **cada tarea va al modelo más barato que la resuelva bien.**
 
-| Tipo de tarea | Quién la hace | Modelo |
-|---|---|---|
-| Leer, buscar, inventariar, confirmar nombres reales | `explorador` | Haiku 5.5 |
-| Correr `tsc`, `eslint`, Vitest y Playwright | `corredor-de-pruebas` | Haiku 5.5 |
-| Pantallas y estilos que copian un patrón ya definido, correcciones de CSS | `armador-de-pantallas` | Haiku 5.5 |
-| Componentes con lógica de interacción (adaptar FlipCard y FuseButton), conversión del video, Edge Function a partir de un diseño ya decidido | `implementador` | Sonnet 5.5 |
-| Revisión de migraciones, de reglas GMP y de seguridad | `revisor-sql`, `revisor-gmp`, `revisor-seguridad` | Sonnet 5.5 |
-| Diseño de las reglas de P3, arquitectura y seguridad de Hada, decisiones ante ambigüedades de peso, revisión final de P3 y P6 | `arquitecto` | Fable 5.2 |
-| Orquestación, encargos a los subagentes, integración de lo que devuelven, decisiones menores | sesión principal | Opus 5.5 |
+| Tipo de tarea                                                                                                                                | Quién la hace                                     | Modelo     |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------- |
+| Leer, buscar, inventariar, confirmar nombres reales                                                                                          | `explorador`                                      | Haiku 5.5  |
+| Correr `tsc`, `eslint`, Vitest y Playwright                                                                                                  | `corredor-de-pruebas`                             | Haiku 5.5  |
+| Pantallas y estilos que copian un patrón ya definido, correcciones de CSS                                                                    | `armador-de-pantallas`                            | Haiku 5.5  |
+| Componentes con lógica de interacción (adaptar FlipCard y FuseButton), conversión del video, Edge Function a partir de un diseño ya decidido | `implementador`                                   | Sonnet 5.5 |
+| Revisión de migraciones, de reglas GMP y de seguridad                                                                                        | `revisor-sql`, `revisor-gmp`, `revisor-seguridad` | Sonnet 5.5 |
+| Diseño de las reglas de P3, arquitectura y seguridad de Hada, decisiones ante ambigüedades de peso, revisión final de P3 y P6                | `arquitecto`                                      | Fable 5.2  |
+| Orquestación, encargos a los subagentes, integración de lo que devuelven, decisiones menores                                                 | sesión principal                                  | Opus 5.5   |
 
 ### Configuración de los subagentes (en P0)
 
@@ -171,15 +171,15 @@ Reemplaza el borrado de **una línea (un solo SKU)**, el ícono de papelera. "Ma
 - Si el video tiene fondo, enmascararlo con `border-radius` en lugar de depender de transparencia (el MP4 no la soporta).
 - **Animaciones de Hada según su estado.** Hada tiene una pequeña máquina de estados visual, y cada estado tiene su animación:
 
-| Estado | Cuándo | Animación |
-|---|---|---|
-| Entrada | Primera vez que se abre el panel en la sesión | Aparece desde el botón flotante con escala y desenfoque que se aclara, más una estela breve de destellos (400 a 600 ms) |
-| Reposo | Panel abierto, sin actividad | Flotación vertical suave (3 a 4 px, ciclo de 4 s) y un aura que respira; cada 8 a 12 s, un destello en la punta de la varita o el borde |
-| Escuchando | El cliente está escribiendo | El aura se intensifica y Hada se inclina levemente hacia el campo de texto |
-| Pensando | Mientras espera la respuesta de Haiku | Destellos que orbitan alrededor del avatar; reemplaza al spinner |
-| Hablando | Mientras aparece su respuesta | La burbuja de diálogo crece desde el avatar; el texto aparece completo (sin efecto de tipeo letra por letra, que demora la lectura) |
-| Borrador listo | El servidor validó la propuesta | Lluvia corta de destellos sobre la tarjeta del borrador (menos de 1 s), una sola vez |
-| No entendió o error | Validación rechazada o falla de red | Inclinación de cabeza o aura que se apaga un instante; nunca sacudidas ni rojo intenso |
+| Estado              | Cuándo                                        | Animación                                                                                                                               |
+| ------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Entrada             | Primera vez que se abre el panel en la sesión | Aparece desde el botón flotante con escala y desenfoque que se aclara, más una estela breve de destellos (400 a 600 ms)                 |
+| Reposo              | Panel abierto, sin actividad                  | Flotación vertical suave (3 a 4 px, ciclo de 4 s) y un aura que respira; cada 8 a 12 s, un destello en la punta de la varita o el borde |
+| Escuchando          | El cliente está escribiendo                   | El aura se intensifica y Hada se inclina levemente hacia el campo de texto                                                              |
+| Pensando            | Mientras espera la respuesta de Haiku         | Destellos que orbitan alrededor del avatar; reemplaza al spinner                                                                        |
+| Hablando            | Mientras aparece su respuesta                 | La burbuja de diálogo crece desde el avatar; el texto aparece completo (sin efecto de tipeo letra por letra, que demora la lectura)     |
+| Borrador listo      | El servidor validó la propuesta               | Lluvia corta de destellos sobre la tarjeta del borrador (menos de 1 s), una sola vez                                                    |
+| No entendió o error | Validación rechazada o falla de red           | Inclinación de cabeza o aura que se apaga un instante; nunca sacudidas ni rojo intenso                                                  |
 
 Reglas de las animaciones de Hada:
 
