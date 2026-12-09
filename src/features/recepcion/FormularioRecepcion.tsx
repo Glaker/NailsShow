@@ -1200,18 +1200,10 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
             />
           )}
           <Group justify="flex-end">
-            <Button
-              variant="subtle"
-              color="gray"
-              onClick={onListo}
-              disabled={enviando}
-            >
+            <Button variant="subtle" color="gray" onClick={onListo} disabled={enviando}>
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              loading={enviando}
-            >
+            <Button type="submit" loading={enviando}>
               {editar ? 'Guardar cambios' : 'Registrar recepción'}
             </Button>
           </Group>
@@ -1283,7 +1275,7 @@ function ComprasDeLaRecepcion({
       <Text fw={600} mb={4}>
         ¿Es de alguna compra pendiente?
       </Text>
-        <Text size="xs" c="dimmed" mb="sm">
+      <Text size="xs" c="dimmed" mb="sm">
         Marcá las que llegaron con este remito: quedan vinculadas al lote.
       </Text>
       <Stack gap="xs">
@@ -1446,7 +1438,12 @@ function DatosComprobante({ form }: { form: UseFormReturnType<ValoresRecepcion> 
                   Total
                 </Text>
                 <Text size="lg" fw={700} ff="monospace">
-                  $ {numero(Math.round(((c.neto ?? 0) + (c.iva ?? 0) + (c.otros ?? 0)) * 100) / 100, 2)}
+                  ${' '}
+                  {numero(
+                    Math.round(((c.neto ?? 0) + (c.iva ?? 0) + (c.otros ?? 0)) * 100) /
+                      100,
+                    2,
+                  )}
                 </Text>
               </Grid.Col>
             </>

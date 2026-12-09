@@ -32,7 +32,11 @@ const INTENTOS: [number, number][] = [
  * Achica la foto en el navegador a JPEG de hasta 1200 px por lado: así entra
  * en la base (límite 1,5 MB del data URL en comercial.cotizacion_imagenes).
  */
-async function comprimir(archivo: File, ladoMax: number, calidad: number): Promise<string> {
+async function comprimir(
+  archivo: File,
+  ladoMax: number,
+  calidad: number,
+): Promise<string> {
   const bmp = await createImageBitmap(archivo);
   const escala = Math.min(1, ladoMax / Math.max(bmp.width, bmp.height));
   const lienzo = document.createElement('canvas');

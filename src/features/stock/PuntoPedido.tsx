@@ -1,4 +1,12 @@
-import { Alert, Badge, Paper, SegmentedControl, Skeleton, Table, Text } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Paper,
+  SegmentedControl,
+  Skeleton,
+  Table,
+  Text,
+} from '@mantine/core';
 import { IconChecks } from '@tabler/icons-react';
 import { useState } from 'react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';

@@ -17,10 +17,20 @@ describe('escalaValida', () => {
     expect(escalaValida([{ desde: 0, pct: '' }])).toBe(false);
   });
   it('acepta una escala completa', () => {
-    expect(escalaValida([{ desde: 0, pct: 0 }, { desde: 500, pct: '30' }])).toBe(true);
+    expect(
+      escalaValida([
+        { desde: 0, pct: 0 },
+        { desde: 500, pct: '30' },
+      ]),
+    ).toBe(true);
   });
   it('rechaza montos repetidos, sin $0 o con porcentaje fuera de rango', () => {
-    expect(escalaValida([{ desde: 0, pct: 0 }, { desde: 0, pct: 5 }])).toBe(false);
+    expect(
+      escalaValida([
+        { desde: 0, pct: 0 },
+        { desde: 0, pct: 5 },
+      ]),
+    ).toBe(false);
     expect(escalaValida([{ desde: 10, pct: 5 }])).toBe(false);
     expect(escalaValida([{ desde: 0, pct: 101 }])).toBe(false);
   });

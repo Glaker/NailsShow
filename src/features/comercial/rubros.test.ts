@@ -21,7 +21,10 @@ describe('rubro de lo que no está en la lista', () => {
     ['SUGGAR XLIII TORNASOL EFECTO VIOLETA', 'SUGGAR (PROMO DESCUENTO)'],
     ['PIGMENTO AURORA COBRE', 'PIGMENTOS (PROMO DESCUENTO)'],
     ['MICROPERLAS COBRE 0.4', 'MICROPERLAS METALICAS'],
-    ['NAIL TIPS CLEAR OVAL - SOFT GEL (L) X500', 'TIPS SOFT GEL (Descuento por Lanzamiento).'],
+    [
+      'NAIL TIPS CLEAR OVAL - SOFT GEL (L) X500',
+      'TIPS SOFT GEL (Descuento por Lanzamiento).',
+    ],
     ['COLECCION DE GLITTERS TOPPINGS I', 'COLECCIONES GLITTER (50% DE DESCUENTO)'],
     ['QUIMICA APLICADA PARA UÑAS', null],
   ])('%s', (nombre, rubro) => expect(inferirRubro(nombre, lista)).toBe(rubro));

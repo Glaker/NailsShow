@@ -546,7 +546,12 @@ export function PaginaPedido() {
           conLista.isLoading ? (
           <Skeleton h={160} />
         ) : faltantes.isError ? (
-          <Alert color="red" variant="light" radius="md" title="No se pudo calcular qué falta">
+          <Alert
+            color="red"
+            variant="light"
+            radius="md"
+            title="No se pudo calcular qué falta"
+          >
             {mensajeError(faltantes.error)}
           </Alert>
         ) : (

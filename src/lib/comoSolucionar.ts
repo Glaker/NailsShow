@@ -6,7 +6,8 @@
  */
 export type AyudaError = { pasos: string[] };
 
-const ADMIN = 'Mandale una captura de este mensaje al administrador de la app para que lo corrija.';
+const ADMIN =
+  'Mandale una captura de este mensaje al administrador de la app para que lo corrija.';
 const SESION = [
   'Tu sesión venció. Recargá la página (F5) e ingresá de nuevo.',
   'Si vuelve a pasar, cerrá sesión y entrá otra vez.',
@@ -236,13 +237,23 @@ const POR_CODIGO: Record<string, string[]> = {
     'Algún valor no cumple una regla de la base (rango, estado o formato).',
     'Revisá los números y las fechas. Si está todo bien, mandale una captura al administrador de la app.',
   ],
-  '23502': ['Falta completar un dato obligatorio. Revisá los campos vacíos y guardá otra vez.'],
-  '22P02': ['Hay un valor con formato inválido (por ejemplo, texto donde va un número). Corregilo y guardá.'],
+  '23502': [
+    'Falta completar un dato obligatorio. Revisá los campos vacíos y guardá otra vez.',
+  ],
+  '22P02': [
+    'Hay un valor con formato inválido (por ejemplo, texto donde va un número). Corregilo y guardá.',
+  ],
   '22003': ['Un número es demasiado grande. Revisá las cantidades y las unidades.'],
   '22012': [ADMIN],
-  '40001': ['Otra persona guardó al mismo tiempo. Actualizá la pantalla (F5) y volvé a intentar.'],
-  '40P01': ['Otra persona guardó al mismo tiempo. Esperá unos segundos y volvé a intentar.'],
-  '57014': ['La consulta tardó demasiado. Probá con menos filtros o un rango de fechas más corto.'],
+  '40001': [
+    'Otra persona guardó al mismo tiempo. Actualizá la pantalla (F5) y volvé a intentar.',
+  ],
+  '40P01': [
+    'Otra persona guardó al mismo tiempo. Esperá unos segundos y volvé a intentar.',
+  ],
+  '57014': [
+    'La consulta tardó demasiado. Probá con menos filtros o un rango de fechas más corto.',
+  ],
 };
 
 const GENERICO = [
@@ -256,7 +267,8 @@ export function comoSolucionar(mensaje: string, code?: string): AyudaError {
   if (porCodigo) return { pasos: porCodigo };
   const texto = mensaje ?? '';
   for (const r of REGLAS) {
-    if (r.re.test(texto)) return { pasos: typeof r.pasos === 'function' ? r.pasos(texto) : r.pasos };
+    if (r.re.test(texto))
+      return { pasos: typeof r.pasos === 'function' ? r.pasos(texto) : r.pasos };
   }
   return { pasos: GENERICO };
 }

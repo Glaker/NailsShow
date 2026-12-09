@@ -58,8 +58,8 @@ export function TableroDT() {
             : fallo
               ? 'No se pudo cargar lo que espera tu aprobación.'
               : insumos.length + porLiberar.length === 0
-              ? 'No hay nada esperando tu aprobación.'
-              : 'Esto es lo que espera tu aprobación.'}
+                ? 'No hay nada esperando tu aprobación.'
+                : 'Esto es lo que espera tu aprobación.'}
         </Text>
       </div>
 
@@ -93,8 +93,8 @@ export function TableroDT() {
         <Skeleton h={260} radius="lg" />
       ) : fallo ? (
         <Alert color="red">
-          No se pudieron cargar los lotes y las órdenes. Recargá la página; si sigue igual,
-          avisale al administrador.
+          No se pudieron cargar los lotes y las órdenes. Recargá la página; si sigue
+          igual, avisale al administrador.
         </Alert>
       ) : (
         <>

@@ -96,7 +96,9 @@ export function PaginaCotizacion() {
   const c = cot.data;
   if (cot.isLoading || lineas.isLoading) return <Skeleton h={480} />;
   if (cot.isError)
-    return <Text c="red">No se pudo cargar la cotización. Probá recargar la página.</Text>;
+    return (
+      <Text c="red">No se pudo cargar la cotización. Probá recargar la página.</Text>
+    );
   if (!c) return <Text>La cotización no existe o no la podés ver.</Text>;
 
   const borrador = c.estado === 'BORRADOR';
@@ -782,7 +784,9 @@ function Composicion({
                         // Tope de la base: sobre el precio no llega a 100 %.
                         const tope = c.modo_margen === 'SOBRE_PRECIO' ? 99 : 1000;
                         if (v !== null)
-                          onCambiar({ margen_objetivo: Math.min(Math.max(v, 0), tope) / 100 });
+                          onCambiar({
+                            margen_objetivo: Math.min(Math.max(v, 0), tope) / 100,
+                          });
                       }}
                     />
                     <Select

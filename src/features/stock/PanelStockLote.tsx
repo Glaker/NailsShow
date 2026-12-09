@@ -72,8 +72,8 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
   if (existencias.isError)
     return (
       <Alert color="estadoRechazado" variant="light" radius="md">
-        No se pudo leer la existencia del lote. Recargá la página; si sigue igual,
-        avisá a Dirección Técnica.
+        No se pudo leer la existencia del lote. Recargá la página; si sigue igual, avisá a
+        Dirección Técnica.
       </Alert>
     );
 

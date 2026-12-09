@@ -615,8 +615,8 @@ export function PaginaNuevoProducto() {
               <>
                 <Stack gap="sm">
                   <Text size="sm" c="dimmed">
-                    El costo de cada envase y etiqueta se carga en el paso 3; acá, el
-                    de las materias primas de la fórmula.
+                    El costo de cada envase y etiqueta se carga en el paso 3; acá, el de
+                    las materias primas de la fórmula.
                   </Text>
                   <CostosFormula productoId={productoId} />
                   <Anchor

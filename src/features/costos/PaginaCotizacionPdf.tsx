@@ -27,7 +27,9 @@ export function PaginaCotizacionPdf() {
   if (cot.isLoading) return <Skeleton h={600} />;
   const pdf = cot.data?.foto?.pdf;
   if (cot.isError)
-    return <Text c="red">No se pudo cargar la cotización. Probá recargar la página.</Text>;
+    return (
+      <Text c="red">No se pudo cargar la cotización. Probá recargar la página.</Text>
+    );
   if (!cot.data || !pdf)
     return <Text>La cotización todavía no se emitió: no tiene PDF.</Text>;
   return (

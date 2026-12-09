@@ -21,8 +21,10 @@ describe('liquidar sueldo', () => {
   it('4 h pagan el día; lo que pasa es extra × 1,5 (miércoles 2/12)', () => {
     const l = liquidar({
       mes: '2026-12',
-      jornadas: [j('2026-12-02T09:00:00-03:00', '2026-12-02T12:00:00-03:00'),
-                 j('2026-12-02T14:00:00-03:00', '2026-12-02T16:32:00-03:00', true)],
+      jornadas: [
+        j('2026-12-02T09:00:00-03:00', '2026-12-02T12:00:00-03:00'),
+        j('2026-12-02T14:00:00-03:00', '2026-12-02T16:32:00-03:00', true),
+      ],
       especiales: [],
       feriados: [],
       valores: v,
@@ -52,8 +54,10 @@ describe('liquidar sueldo', () => {
   it('feriado trabajado × 2, feriado sin trabajar pago, puente común, vacaciones', () => {
     const l = liquidar({
       mes: '2026-12',
-      jornadas: [j('2026-12-07T09:00:00-03:00', '2026-12-07T15:00:00-03:00'),
-                 j('2026-12-25T10:00:00-03:00', '2026-12-25T12:00:00-03:00')],
+      jornadas: [
+        j('2026-12-07T09:00:00-03:00', '2026-12-07T15:00:00-03:00'),
+        j('2026-12-25T10:00:00-03:00', '2026-12-25T12:00:00-03:00'),
+      ],
       especiales: [{ id: 'v', fecha: '2026-12-04', tipo: 'VACACIONES' }],
       feriados: [
         { fecha: '2026-12-07', nombre: 'puente', tipo: 'NO_LABORABLE' },
@@ -63,7 +67,12 @@ describe('liquidar sueldo', () => {
       valores: { ...v, aumentoPct: 10, bono: 25000 },
       ahora,
     });
-    expect(l.dias.map((d) => d.fecha)).toEqual(['2026-12-04', '2026-12-07', '2026-12-08', '2026-12-25']);
+    expect(l.dias.map((d) => d.fecha)).toEqual([
+      '2026-12-04',
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-25',
+    ]);
     expect(l.valorHora).toBe(6111.12);
     expect(l.diasPagos).toBe(3); // vacaciones, puente, feriado pago del 8
     expect(l.minutosExtra).toBe(120); // puente: 6 h = 4 + 2 extra
@@ -117,7 +126,9 @@ describe('sábado y recuperar horas (2026-12-07)', () => {
     expect(sin.minutosExtra).toBe(120);
     const con = liquidar({
       ...base,
-      recuperos: [{ id: 'r', fecha_corta: '2026-12-03', fecha_extra: '2026-12-09', minutos: 90 }],
+      recuperos: [
+        { id: 'r', fecha_corta: '2026-12-03', fecha_extra: '2026-12-09', minutos: 90 },
+      ],
     });
     // Se recupera solo lo que falta (60), no 90.
     expect(con.minutosFaltan).toBe(0);

@@ -121,7 +121,12 @@ function Precios() {
   const falla = precios.error ?? productos.error;
   if (falla)
     return (
-      <Alert color="red" variant="light" radius="md" title="No se pudieron leer los precios">
+      <Alert
+        color="red"
+        variant="light"
+        radius="md"
+        title="No se pudieron leer los precios"
+      >
         {mensajeError(falla)}
       </Alert>
     );
@@ -393,7 +398,12 @@ function Descuentos() {
       {descuentos.isLoading ? (
         <Skeleton h={160} />
       ) : descuentos.isError ? (
-        <Alert color="red" variant="light" radius="md" title="No se pudieron leer los descuentos">
+        <Alert
+          color="red"
+          variant="light"
+          radius="md"
+          title="No se pudieron leer los descuentos"
+        >
           {mensajeError(descuentos.error)}
         </Alert>
       ) : filas.length === 0 ? (

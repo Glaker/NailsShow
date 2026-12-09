@@ -101,7 +101,8 @@ export function useComprobantesProveedor(filtro: { proveedorId?: string } = {}) 
           .select('*')
           .order('fecha', { ascending: false })
           .order('id');
-        if (filtro.proveedorId) consulta = consulta.eq('proveedor_id', filtro.proveedorId);
+        if (filtro.proveedorId)
+          consulta = consulta.eq('proveedor_id', filtro.proveedorId);
         return consulta.range(d, h);
       }),
   });

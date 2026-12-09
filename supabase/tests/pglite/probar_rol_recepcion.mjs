@@ -61,7 +61,7 @@ await rechaza(
   'no crea un lote que nace aprobado',
   `insert into gmp.lotes_insumo (recepcion_id, insumo_id, lote_proveedor, cantidad_bultos, cantidad_unidades, unidad, contenedores_limpiados, protocolo_recibido, estado)
    values ('${rec}', '${mp}', 'L', 1, 1, 'g', true, true, 'APROBADO')`,
-  /row-level security|política|policy/i,
+  /row-level security|política|policy|ingresa recibido/i,
 );
 await rechaza(
   'ni cambia datos de la recepción (solo la marca de carga)',

@@ -58,8 +58,8 @@ export function DensidadPropia({ onListo }: { onListo: (id: string) => void }) {
           : tempC === '' || !Number.isFinite(Number(tempC))
             ? 'Indicá a qué temperatura se midió.'
             : fuente === 'CERTIFICADO_PROVEEDOR' && !documento.trim()
-          ? 'Con certificado, indicá cuál.'
-          : null
+              ? 'Con certificado, indicá cuál.'
+              : null
       : ids.length !== partes.length || partes.some((p) => !(Number(p.pct) > 0))
         ? 'Cada parte lleva su densidad y un % mayor que cero.'
         : new Set(ids).size !== ids.length

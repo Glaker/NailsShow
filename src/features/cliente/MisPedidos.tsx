@@ -129,7 +129,12 @@ export function MisPedidos({
       <Center py={70} px="md">
         <Stack align="center" gap="md" ta="center">
           <Text fw={700}>No pudimos cargar tus pedidos.</Text>
-          <Button size="lg" radius="xl" color="grape" onClick={() => void consulta.refetch()}>
+          <Button
+            size="lg"
+            radius="xl"
+            color="grape"
+            onClick={() => void consulta.refetch()}
+          >
             Probar de nuevo
           </Button>
         </Stack>

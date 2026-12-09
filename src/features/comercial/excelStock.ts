@@ -8,8 +8,18 @@ import type { Celda } from '@/lib/xlsx';
  * aparece. Uno inactivo entra solo si todavía tiene saldo.
  */
 export function filasExcelStock(
-  productos: { id: string; codigo_interno: string; nombre: string; activo: boolean; tercero_id: string | null }[],
-  stock: { producto_id: string | null; deposito_id: string | null; saldo: number | string | null }[],
+  productos: {
+    id: string;
+    codigo_interno: string;
+    nombre: string;
+    activo: boolean;
+    tercero_id: string | null;
+  }[],
+  stock: {
+    producto_id: string | null;
+    deposito_id: string | null;
+    saldo: number | string | null;
+  }[],
   depositos: { id: string; nombre: string }[],
 ): Celda[][] {
   const saldo = new Map<string, number>();

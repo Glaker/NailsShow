@@ -417,7 +417,9 @@ function Dato({ t, children }: { t: string; children: React.ReactNode }) {
       <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
         {t}
       </Text>
-      <Text size="sm" component="div">{children}</Text>
+      <Text size="sm" component="div">
+        {children}
+      </Text>
     </Stack>
   );
 }

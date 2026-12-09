@@ -63,7 +63,8 @@ export function fechaISO(valor: Date | null | undefined): string | null {
 
 export function numero(valor: number | string | null | undefined, decimales = 0): string {
   if (valor === null || valor === undefined || valor === '') return '—';
-  const n = typeof valor === 'string' ? (valor.trim() === '' ? NaN : Number(valor)) : valor;
+  const n =
+    typeof valor === 'string' ? (valor.trim() === '' ? NaN : Number(valor)) : valor;
   if (!Number.isFinite(n)) return '—';
   return new Intl.NumberFormat(LOCALE, {
     minimumFractionDigits: decimales,

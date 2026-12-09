@@ -250,7 +250,9 @@ function TableroGeneral() {
               {porDia.isLoading ? (
                 <Skeleton h={220} radius="md" />
               ) : porDia.isError ? (
-                <Alert color="red">No se pudo cargar el gráfico. Recargá la página.</Alert>
+                <Alert color="red">
+                  No se pudo cargar el gráfico. Recargá la página.
+                </Alert>
               ) : (
                 <GraficoArea datos={serie} unidad="lotes" />
               )}
@@ -268,7 +270,9 @@ function TableroGeneral() {
             >
               <Stack gap="md">
                 {porEstado.isError ? (
-                  <Alert color="red">No se pudo cargar el detalle. Recargá la página.</Alert>
+                  <Alert color="red">
+                    No se pudo cargar el detalle. Recargá la página.
+                  </Alert>
                 ) : totalLotes === 0 && !porEstado.isLoading ? (
                   <Text c="dimmed" size="sm" ta="center" py="xl">
                     Sin lotes registrados.

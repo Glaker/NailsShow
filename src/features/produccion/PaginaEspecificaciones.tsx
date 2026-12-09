@@ -429,8 +429,12 @@ export function FichaEspecificacion({
               variant="light"
               disabled={
                 !comp.componente.trim() ||
-                [comp.min, comp.max].some((x) => x !== '' && (Number(x) < 0 || Number(x) > 100)) ||
-                (comp.min !== '' && comp.max !== '' && Number(comp.min) > Number(comp.max))
+                [comp.min, comp.max].some(
+                  (x) => x !== '' && (Number(x) < 0 || Number(x) > 100),
+                ) ||
+                (comp.min !== '' &&
+                  comp.max !== '' &&
+                  Number(comp.min) > Number(comp.max))
               }
               onClick={() =>
                 renglon.mutate(
@@ -619,8 +623,11 @@ function EditorParametro({
               valor_min: v === 'RANGO' || v === 'MINIMO' ? (p.valor_min ?? null) : null,
               valor_max: v === 'RANGO' || v === 'MAXIMO' ? (p.valor_max ?? null) : null,
               valor_texto:
-                v === 'VALOR_TEXTO' || v === 'CONTRA_PATRON' ? (p.valor_texto ?? null) : null,
-              referencia_norma: v === 'REFERENCIA_EXTERNA' ? (p.referencia_norma ?? null) : null,
+                v === 'VALOR_TEXTO' || v === 'CONTRA_PATRON'
+                  ? (p.valor_texto ?? null)
+                  : null,
+              referencia_norma:
+                v === 'REFERENCIA_EXTERNA' ? (p.referencia_norma ?? null) : null,
             })
           }
         />

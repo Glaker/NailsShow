@@ -145,7 +145,9 @@ export function PaginaDescargas() {
               ) : c.error || c.hojas.length === 0 ? (
                 <Stack h={230} justify="center" align="center">
                   <Text c={c.error ? 'red' : 'dimmed'} size="sm">
-                    {c.error ? 'No se pudo cargar. Recargá la página.' : 'Todavía no hay documentos.'}
+                    {c.error
+                      ? 'No se pudo cargar. Recargá la página.'
+                      : 'Todavía no hay documentos.'}
                   </Text>
                 </Stack>
               ) : (

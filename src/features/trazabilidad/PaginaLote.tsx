@@ -726,9 +726,7 @@ export function PaginaLote() {
                 </Grid.Col>
                 {l.total_etiquetas !== null ? (
                   <Grid.Col span={{ base: 6, sm: 4 }}>
-                    <Dato etiqueta="Total de etiquetas">
-                      {numero(l.total_etiquetas)}
-                    </Dato>
+                    <Dato etiqueta="Total de etiquetas">{numero(l.total_etiquetas)}</Dato>
                   </Grid.Col>
                 ) : null}
               </Grid>

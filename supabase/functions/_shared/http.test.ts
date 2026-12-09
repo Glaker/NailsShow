@@ -3,16 +3,18 @@ import { corsPara, leerCuerpoAcotado, ES_UUID } from './http.ts';
 
 describe('corsPara', () => {
   it('permite solo los orígenes de la app', () => {
+    expect(corsPara('https://nailsshow.vercel.app')['Access-Control-Allow-Origin']).toBe(
+      'https://nailsshow.vercel.app',
+    );
     expect(
-      corsPara('https://nailsshow.vercel.app')['Access-Control-Allow-Origin'],
-    ).toBe('https://nailsshow.vercel.app');
-    expect(corsPara('https://malo.example')['Access-Control-Allow-Origin']).toBeUndefined();
+      corsPara('https://malo.example')['Access-Control-Allow-Origin'],
+    ).toBeUndefined();
     expect(corsPara(null)['Access-Control-Allow-Origin']).toBeUndefined();
   });
   it('suma los de APP_ORIGENES', () => {
-    expect(corsPara('https://x.com', ' https://x.com ,')['Access-Control-Allow-Origin']).toBe(
-      'https://x.com',
-    );
+    expect(
+      corsPara('https://x.com', ' https://x.com ,')['Access-Control-Allow-Origin'],
+    ).toBe('https://x.com');
   });
 });
 

@@ -178,7 +178,8 @@ export function PaginaAuditoria() {
           icon={<IconShieldExclamation size={20} />}
           title="Escrituras con rol privilegiado"
         >
-          Entre las últimas 200 hay {anomalias} escritura{anomalias === 1 ? '' : 's'} hecha
+          Entre las últimas 200 hay {anomalias} escritura{anomalias === 1 ? '' : 's'}{' '}
+          hecha
           {anomalias === 1 ? '' : 's'} por un rol de base con privilegio, sin usuario de
           negocio detrás. Cada una hay que justificarla: el sistema no las produce durante
           su operación normal.

@@ -58,10 +58,13 @@ export function ErrorConAyuda({
               <List.Item key={p}>{p}</List.Item>
             ))}
           </List>
-          <Button size="md" onClick={() => {
-            setAbierto(false);
-            notifications.hide(notificacionId);
-          }}>
+          <Button
+            size="md"
+            onClick={() => {
+              setAbierto(false);
+              notifications.hide(notificacionId);
+            }}
+          >
             Entendido
           </Button>
         </Stack>

@@ -161,7 +161,7 @@ await prueba(
 await rechaza(
   'RN-63: no se imputa más que lo pendiente',
   `select comercial.registrar_pago_proveedor('${prov}','${banco1}',6000,'EFECTIVO','[{"comprobante_id":"${f2}","importe":5001}]')`,
-  /RN-63/,
+  /quedan .* por pagar/,
 );
 await rechaza(
   'ni más que el pago',

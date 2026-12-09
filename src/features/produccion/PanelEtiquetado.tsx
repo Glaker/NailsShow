@@ -57,7 +57,9 @@ function Corregir({ f, onListo }: { f: FaltaEtiquetar; onListo: () => void }) {
               color="estadoRechazado"
               variant="light"
               disabled={!motivo.trim() || anular.isPending}
-              loading={anular.isPending && anular.variables?.etiquetadoId === e.etiquetado_id}
+              loading={
+                anular.isPending && anular.variables?.etiquetadoId === e.etiquetado_id
+              }
               onClick={() =>
                 anular.mutate(
                   { etiquetadoId: e.etiquetado_id, motivo },

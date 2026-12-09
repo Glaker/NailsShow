@@ -682,7 +682,11 @@ function ModalPlanificar({
                 onChange={(e) => setMotivoDescarte(e.currentTarget.value)}
               />
               <Group justify="flex-end">
-                <Button variant="subtle" color="gray" onClick={() => setMotivoDescarte(null)}>
+                <Button
+                  variant="subtle"
+                  color="gray"
+                  onClick={() => setMotivoDescarte(null)}
+                >
                   Volver
                 </Button>
                 <Button
@@ -701,58 +705,58 @@ function ModalPlanificar({
               </Group>
             </Stack>
           ) : (
-          <Group justify="space-between">
-            {pedido.plan_inicio ? (
+            <Group justify="space-between">
+              {pedido.plan_inicio ? (
+                <Button
+                  variant="subtle"
+                  color="gray"
+                  onClick={() =>
+                    planificar.mutate(
+                      { id: pedido.id, inicio: null, dias: null },
+                      { onSuccess: cerrar },
+                    )
+                  }
+                >
+                  Sacar del plan
+                </Button>
+              ) : (
+                <span />
+              )}
+              {/* Descartar la producción: queda cancelada con motivo (pedido del 2026-10-27). */}
               <Button
                 variant="subtle"
-                color="gray"
+                color="estadoRechazado"
+                onClick={() => setMotivoDescarte('')}
+              >
+                Descartar producción
+              </Button>
+              <Button
+                loading={planificar.isPending || asignar.isPending}
+                disabled={n < 1 || n > 60}
                 onClick={() =>
-                  planificar.mutate(
-                    { id: pedido.id, inicio: null, dias: null },
-                    { onSuccess: cerrar },
-                  )
+                  void (async () => {
+                    if (unico && paraElegido !== paraActual)
+                      await asignar.mutateAsync({
+                        id: pedido.id,
+                        paraPedidoId: paraElegido === 'stock' ? null : paraElegido,
+                      });
+                    await planificar.mutateAsync({
+                      id: pedido.id,
+                      inicio: iso(valorInicio),
+                      dias:
+                        pedido.plan_dias && inicio === null && dias === 1
+                          ? pedido.plan_dias
+                          : n,
+                    });
+                    cerrar();
+                  })().catch(() => {
+                    /* El error ya lo muestra el onError de cada mutación. */
+                  })
                 }
               >
-                Sacar del plan
+                Guardar
               </Button>
-            ) : (
-              <span />
-            )}
-            {/* Descartar la producción: queda cancelada con motivo (pedido del 2026-10-27). */}
-            <Button
-              variant="subtle"
-              color="estadoRechazado"
-              onClick={() => setMotivoDescarte('')}
-            >
-              Descartar producción
-            </Button>
-            <Button
-              loading={planificar.isPending || asignar.isPending}
-              disabled={n < 1 || n > 60}
-              onClick={() =>
-                void (async () => {
-                  if (unico && paraElegido !== paraActual)
-                    await asignar.mutateAsync({
-                      id: pedido.id,
-                      paraPedidoId: paraElegido === 'stock' ? null : paraElegido,
-                    });
-                  await planificar.mutateAsync({
-                    id: pedido.id,
-                    inicio: iso(valorInicio),
-                    dias:
-                      pedido.plan_dias && inicio === null && dias === 1
-                        ? pedido.plan_dias
-                        : n,
-                  });
-                  cerrar();
-                })().catch(() => {
-                  /* El error ya lo muestra el onError de cada mutación. */
-                })
-              }
-            >
-              Guardar
-            </Button>
-          </Group>
+            </Group>
           )}
         </Stack>
       ) : null}

@@ -60,7 +60,9 @@ function ModalEnviado({
   const distinto = renglones.some(
     (r) => valor(r.producto_id ?? '', Number(r.pendiente)) !== Number(r.pendiente),
   );
-  const sale = renglones.filter((r) => valor(r.producto_id ?? '', Number(r.pendiente)) > 0);
+  const sale = renglones.filter(
+    (r) => valor(r.producto_id ?? '', Number(r.pendiente)) > 0,
+  );
   const cerrar = () => {
     setCant({});
     setMotivo('');
@@ -361,7 +363,9 @@ function PedidosAArmar() {
                       color="estadoAprobado"
                       leftSection={<IconCheck size={18} />}
                       size="md"
-                      loading={verificar.isPending && verificar.variables?.id === p.pedido_id}
+                      loading={
+                        verificar.isPending && verificar.variables?.id === p.pedido_id
+                      }
                       onClick={() =>
                         verificar.mutate({ id: p.pedido_id, ok: true, nota: null })
                       }

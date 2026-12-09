@@ -1,6 +1,11 @@
 // Ítems reales de la factura X 00100-00005847 (posición redondeada), leídos con pdf.js.
 import { describe, expect, it } from 'vitest';
-import { facturadoPorCodigo, numeroAr, parsearFacturaX, type ItemTexto } from './facturaX';
+import {
+  facturadoPorCodigo,
+  numeroAr,
+  parsearFacturaX,
+  type ItemTexto,
+} from './facturaX';
 
 const i = (x: number, y: number, str: string): ItemTexto => ({ x, y, str });
 const cabecera = (copia: string) => [
@@ -14,7 +19,15 @@ const cabecera = (copia: string) => [
   i(43, 575, 'Código'),
   i(284, 575, 'Cantidad'),
 ];
-const fila = (y: number, cod: string, desc: string, cant: string, pu: string, bon: string, sub: string) => [
+const fila = (
+  y: number,
+  cod: string,
+  desc: string,
+  cant: string,
+  pu: string,
+  bon: string,
+  sub: string,
+) => [
   i(27, y, cod),
   i(88, y, desc),
   i(296, y, cant),
@@ -27,7 +40,15 @@ const fila = (y: number, cod: string, desc: string, cant: string, pu: string, bo
 const pagina1 = (copia: string) => [
   ...cabecera(copia),
   ...fila(562, '79', 'VÍA LÁCTEA 45gr.', '24,000', '9.500,000', '0,00', '228.000,00'),
-  ...fila(427, '372', 'HUMECTANTE PAZ 240ml.', '12,000', '5.500,000', '0,00', '66.000,00'),
+  ...fila(
+    427,
+    '372',
+    'HUMECTANTE PAZ 240ml.',
+    '12,000',
+    '5.500,000',
+    '0,00',
+    '66.000,00',
+  ),
 ];
 const pagina2 = (copia: string) => [
   ...cabecera(copia).slice(0, 6),
@@ -41,7 +62,12 @@ const pagina2 = (copia: string) => [
 ];
 
 describe('parsearFacturaX', () => {
-  const f = parsearFacturaX([pagina1('ORIGINAL'), pagina2('ORIGINAL'), pagina1('DUPLICADO'), pagina2('DUPLICADO')]);
+  const f = parsearFacturaX([
+    pagina1('ORIGINAL'),
+    pagina2('ORIGINAL'),
+    pagina1('DUPLICADO'),
+    pagina2('DUPLICADO'),
+  ]);
 
   it('lee la cabecera', () => {
     expect(f.numero).toBe('00100-00005847');
@@ -96,7 +122,11 @@ describe('parsearFacturaX con otra disposición de columnas', () => {
   ]);
 
   it('lee letra, emisor, fecha y el renglón', () => {
-    expect(j).toMatchObject({ tipo: 'J', emisor_cuit: '27-30958059-7', fecha: '2026-11-14' });
+    expect(j).toMatchObject({
+      tipo: 'J',
+      emisor_cuit: '27-30958059-7',
+      fecha: '2026-11-14',
+    });
     expect(j.renglones).toEqual([
       {
         codigo: '381',

@@ -93,7 +93,10 @@ export function ReservarPedido({
       await reservar.mutateAsync({
         pedidoId,
         depositoId: dep,
-        renglones: aReservar.map((f) => ({ productoId: f.productoId, cantidad: f.valor })),
+        renglones: aReservar.map((f) => ({
+          productoId: f.productoId,
+          cantidad: f.valor,
+        })),
       });
       cerrar();
     } catch {

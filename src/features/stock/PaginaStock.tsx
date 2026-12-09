@@ -393,9 +393,7 @@ function AgregarStock({ onCerrar }: { onCerrar: () => void }) {
           value={cantidad}
           onChange={setCantidad}
           description={
-            insumo
-              ? `Hay ${numero(hay, 3)}; queda en ${numero(queda, 3)}.`
-              : undefined
+            insumo ? `Hay ${numero(hay, 3)}; queda en ${numero(queda, 3)}.` : undefined
           }
         />
         <Group justify="flex-end">

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { aContenido, comprobanteDeRecepcion, convertirCantidad, netoArs } from './consultasCostos';
+import {
+  aContenido,
+  comprobanteDeRecepcion,
+  convertirCantidad,
+  netoArs,
+} from './consultasCostos';
 
 // Mismos casos que supabase/tests/pglite/probar_costos.mjs: la regla de la
 // pantalla tiene que dar lo mismo que la de la base.

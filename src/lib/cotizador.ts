@@ -85,7 +85,10 @@ export function costearLinea(l: LineaCotizacion): CostoLinea {
   return {
     precioBase: pb === null ? null : r(pb, 6),
     unidadBase: ub,
-    subtotal: pb !== null && cant !== null && !mermaMala ? r((cant * pb) / (1 - l.merma), 4) : null,
+    subtotal:
+      pb !== null && cant !== null && !mermaMala
+        ? r((cant * pb) / (1 - l.merma), 4)
+        : null,
     falta,
   };
 }

@@ -183,7 +183,11 @@ export function PaginaCotizaciones() {
     return <Skeleton h={300} />;
   }
   if (cotizaciones.isError)
-    return <Text c="red">No se pudieron cargar las cotizaciones. Probá recargar la página.</Text>;
+    return (
+      <Text c="red">
+        No se pudieron cargar las cotizaciones. Probá recargar la página.
+      </Text>
+    );
 
   const lista = cotizaciones.data ?? [];
   const nombres = new Map(

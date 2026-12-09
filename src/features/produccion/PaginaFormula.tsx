@@ -74,7 +74,9 @@ const esquemaComponente = z
     },
   )
   .refine(
-    (v) => v.es_csp || (v.porcentaje_pp !== null && v.porcentaje_pp > 0 && v.porcentaje_pp <= 100),
+    (v) =>
+      v.es_csp ||
+      (v.porcentaje_pp !== null && v.porcentaje_pp > 0 && v.porcentaje_pp <= 100),
     {
       message: 'Falta el % P/P (entre 0 y 100) o marcá que es el csp',
       path: ['porcentaje_pp'],
@@ -886,7 +888,8 @@ export function PaginaFormula({ formulaId: embebida }: { formulaId?: string } = 
                               title: <Text fw={700}>Quitar componente</Text>,
                               children: (
                                 <Text size="sm">
-                                  ¿Quitar «{c.insumo?.nombre ?? c.nombre_libre}» de la fórmula?
+                                  ¿Quitar «{c.insumo?.nombre ?? c.nombre_libre}» de la
+                                  fórmula?
                                 </Text>
                               ),
                               labels: { confirm: 'Quitar', cancel: 'Cancelar' },

@@ -175,9 +175,7 @@ export function CorregirReparto({
         centered
       >
         <Stack gap="md">
-          {lote.isLoading ? (
-            <Text size="sm">Buscando cuánto hay hoy…</Text>
-          ) : null}
+          {lote.isLoading ? <Text size="sm">Buscando cuánto hay hoy…</Text> : null}
           <Text size="sm">
             Hay <b>{numero(total)}</b> {ordenId ? 'de este lote' : 'sin lote'} entre estos
             productos. Poné cuántas hay de cada uno; si salieron de más o de menos, la

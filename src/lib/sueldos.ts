@@ -144,7 +144,8 @@ export function liquidar(a: {
     const dia = diaAR(j.inicio);
     const min = Math.max(
       0,
-      ((j.fin ? new Date(j.fin) : a.ahora).getTime() - new Date(j.inicio).getTime()) / 60_000,
+      ((j.fin ? new Date(j.fin) : a.ahora).getTime() - new Date(j.inicio).getTime()) /
+        60_000,
     );
     const p = porDia.get(dia) ?? { min: 0, home: 0 };
     p.min += min;
@@ -197,7 +198,9 @@ export function liquidar(a: {
   }
   // Recuperar horas: pasa extra de un día a la jornada corta de otro, sin
   // pasarse de lo que falta ni de la extra que queda.
-  for (const r of [...(a.recuperos ?? [])].sort((x, y) => x.fecha_corta.localeCompare(y.fecha_corta))) {
+  for (const r of [...(a.recuperos ?? [])].sort((x, y) =>
+    x.fecha_corta.localeCompare(y.fecha_corta),
+  )) {
     const corta = todos.get(r.fecha_corta);
     const ext = todos.get(r.fecha_extra);
     if (!corta || !ext) continue;

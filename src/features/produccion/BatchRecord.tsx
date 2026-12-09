@@ -85,9 +85,7 @@ function Firmas({ e, quien }: { e: EtapaRegistrada | undefined; quien: Quien }) 
       <b>Hora:</b> {hora(e?.realizo_en)} &nbsp;&nbsp; <b>Controló:</b>{' '}
       {quien(e?.controlo_por)} <b>Fecha:</b> {e?.controlo_en ? fecha(e.controlo_en) : ''}{' '}
       <b>Hora:</b> {hora(e?.controlo_en)}
-      {e?.controlo_por && e.controlo_por === e.realizo_por
-        ? ' (misma persona)'
-        : ''}
+      {e?.controlo_por && e.controlo_por === e.realizo_por ? ' (misma persona)' : ''}
       {/* Rectificación (D-rectificar-etapa-1): lo de arriba son los datos vigentes. */}
       {(e?.rectificaciones ?? []).map((r) => (
         <span key={r.id}>

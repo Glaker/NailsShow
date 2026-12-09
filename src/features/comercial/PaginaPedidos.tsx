@@ -167,7 +167,12 @@ export function PaginaPedidos() {
       {pedidos.isLoading ? (
         <Skeleton h={220} />
       ) : pedidos.isError ? (
-        <Alert color="red" variant="light" radius="md" title="No se pudieron leer los pedidos">
+        <Alert
+          color="red"
+          variant="light"
+          radius="md"
+          title="No se pudieron leer los pedidos"
+        >
           {mensajeError(pedidos.error)}
         </Alert>
       ) : todos.length === 0 ? (

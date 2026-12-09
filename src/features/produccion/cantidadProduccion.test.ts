@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cantidadConMerma, decimalesGramos, decimalesMl, unidadLegible } from './cantidadProduccion';
+import {
+  cantidadConMerma,
+  decimalesGramos,
+  decimalesMl,
+  unidadLegible,
+} from './cantidadProduccion';
 
 describe('cantidadConMerma', () => {
   it('la merma divide por (1 - merma), como el costo en la base', () => {

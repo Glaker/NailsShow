@@ -13,7 +13,9 @@ export function indiceEscalon(monto: number, filas: { desde_monto: number }[]): 
  * La escala nueva se puede guardar: algún escalón en $0, montos sin repetir,
  * ninguno vacío y porcentajes de 0 a 100. Un campo vacío NO vale como 0.
  */
-export function escalaValida(filas: { desde: number | string; pct: number | string }[]): boolean {
+export function escalaValida(
+  filas: { desde: number | string; pct: number | string }[],
+): boolean {
   if (filas.length === 0) return false;
   if (filas.some((f) => f.desde === '' || f.pct === '')) return false;
   const montos = filas.map((f) => Number(f.desde));

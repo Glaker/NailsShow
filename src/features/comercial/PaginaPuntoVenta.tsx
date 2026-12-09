@@ -892,9 +892,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
             label={exigeMotivo ? 'Motivo' : 'Observaciones'}
             withAsterisk={exigeMotivo}
             description={
-              exigeMotivo
-                ? 'Qué pasó, para que quede en el registro.'
-                : undefined
+              exigeMotivo ? 'Qué pasó, para que quede en el registro.' : undefined
             }
             autosize
             minRows={2}

@@ -15,7 +15,10 @@ export function cantidadConMerma(
 }
 
 /** 30000 g → «30 kg», 2500 ml → «2,5 L»: lo que se lee en una balanza o una jarra. */
-export function unidadLegible(cantidad: number, unidad: string): { cantidad: number; unidad: string } {
+export function unidadLegible(
+  cantidad: number,
+  unidad: string,
+): { cantidad: number; unidad: string } {
   const u = unidad.toLowerCase();
   if (cantidad >= 1000 && u === 'g') return { cantidad: cantidad / 1000, unidad: 'kg' };
   if (cantidad >= 1000 && u === 'ml') return { cantidad: cantidad / 1000, unidad: 'L' };

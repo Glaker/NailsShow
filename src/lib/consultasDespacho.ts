@@ -261,7 +261,11 @@ export function useCargarFacturaVenta() {
 export function useActualizarFactura() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (a: { pedidoId: string | null; canal: Canal; factura: FacturaX }) => {
+    mutationFn: async (a: {
+      pedidoId: string | null;
+      canal: Canal;
+      factura: FacturaX;
+    }) => {
       const r = (await (comercial() as unknown as SupabaseClient).rpc(
         'actualizar_factura_venta',
         {

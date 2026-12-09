@@ -200,7 +200,8 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
             <div>
               <Title order={4}>Verificaciones previas</Title>
               <Text size="xs" c="dimmed">
-                Las cinco son obligatorias y bloqueantes: si alguna da mal, no se muestrea.
+                Las cinco son obligatorias y bloqueantes: si alguna da mal, no se
+                muestrea.
               </Text>
             </div>
 

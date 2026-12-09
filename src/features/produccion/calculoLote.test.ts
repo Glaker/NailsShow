@@ -725,16 +725,18 @@ describe('pesable', () => {
 describe('entradas inválidas', () => {
   it('un objetivo en cero o negativo no da una hoja de pesada en cero', () => {
     expect(() => calcularLote(formulaPatron(), { masaKg: 0 })).toThrow(/mayor que cero/);
-    expect(() => calcularLote(formulaPatron(), { volumenL: -5 })).toThrow(/mayor que cero/);
+    expect(() => calcularLote(formulaPatron(), { volumenL: -5 })).toThrow(
+      /mayor que cero/,
+    );
   });
 
   it('un rendimiento en cero no da masa infinita', () => {
     expect(() => calcularLote(formulaPatron({ rendimiento: 0 }), { masaKg: 10 })).toThrow(
       /rendimiento/i,
     );
-    expect(() => calcularLote(formulaPatron({ rendimiento: 1.2 }), { masaKg: 10 })).toThrow(
-      /rendimiento/i,
-    );
+    expect(() =>
+      calcularLote(formulaPatron({ rendimiento: 1.2 }), { masaKg: 10 }),
+    ).toThrow(/rendimiento/i);
   });
 
   it('una densidad del producto en cero no convierte el volumen en 0 kg', () => {

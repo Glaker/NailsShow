@@ -245,7 +245,9 @@ export function PaginaDespacho() {
       <Modal
         opened={despachando !== null}
         onClose={() => setDespachando(null)}
-        title={despachando ? `Marcar ${despachando.numero} despachado` : 'Marcar despachado'}
+        title={
+          despachando ? `Marcar ${despachando.numero} despachado` : 'Marcar despachado'
+        }
         centered
       >
         <Stack gap="md">

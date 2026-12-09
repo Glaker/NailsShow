@@ -16,7 +16,8 @@ const gmpST = () => (supabase as unknown as SupabaseClient).schema('gmp');
 
 /** Un UPDATE que RLS filtra no falla: afecta cero filas y el aviso de éxito mentiría. */
 function sinPermiso(filas: unknown[] | null) {
-  if (!filas?.length) throw new Error('No se guardó: tu rol no puede modificar este dato.');
+  if (!filas?.length)
+    throw new Error('No se guardó: tu rol no puede modificar este dato.');
 }
 
 export interface FaltaEtiquetar {

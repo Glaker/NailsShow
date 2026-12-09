@@ -232,7 +232,7 @@ await db.exec('reset role');
 await rechaza(
   'la NC autorizada no se toca',
   `update comercial.facturas set motivo='otro' where id='${nc}'`,
-  /RN-56/,
+  /no se modifica/,
 );
 
 await invariantes();

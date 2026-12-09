@@ -193,7 +193,9 @@ export function CargarFacturaX({
       {resultado ? (
         <Stack gap="md">
           <Alert color="estadoAprobado" variant="light" title="Factura cargada">
-            {actualizar.isSuccess ? 'La factura anterior quedó anulada y se cargó esta. ' : ''}
+            {actualizar.isSuccess
+              ? 'La factura anterior quedó anulada y se cargó esta. '
+              : ''}
             {mayorista
               ? `El stock bajó por lo facturado y lo reservado que no salió volvió a quedar libre. El pedido ${pedido?.numero ?? ''} quedó despachado.`
               : 'El stock de Berna bajó por lo facturado.'}
@@ -428,7 +430,9 @@ export function CargarFacturaX({
                   <Button
                     size="md"
                     color="orange"
-                    disabled={mayorista && (!pedidoId || renglones.isLoading || renglones.isError)}
+                    disabled={
+                      mayorista && (!pedidoId || renglones.isLoading || renglones.isError)
+                    }
                     loading={actualizar.isPending}
                     onClick={() =>
                       actualizar.mutate(

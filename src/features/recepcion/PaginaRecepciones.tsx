@@ -517,9 +517,10 @@ export function PaginaRecepciones() {
             onConfirmar={(depositos, envasesOk, estibas, envasesA) => {
               const recepcion = aCargar;
               // Sin envases que aprobar no se llama: avisaría «0 envases dados por controlados».
-              void (envasesOk.length > 0
-                ? aprobarEnvases.mutateAsync(envasesOk)
-                : Promise.resolve()
+              void (
+                envasesOk.length > 0
+                  ? aprobarEnvases.mutateAsync(envasesOk)
+                  : Promise.resolve()
               )
                 .then(() =>
                   cargar.mutate(

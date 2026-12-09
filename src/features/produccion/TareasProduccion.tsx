@@ -285,7 +285,8 @@ export function TareasProduccion({ titulo = true }: { titulo?: boolean }) {
                           title: <Text fw={700}>Quitar la tarea</Text>,
                           children: (
                             <Text size="sm">
-                              ¿Quitar «{t.descripcion}» de la lista? Nadie más la va a ver.
+                              ¿Quitar «{t.descripcion}» de la lista? Nadie más la va a
+                              ver.
                             </Text>
                           ),
                           labels: { confirm: 'Quitar', cancel: 'Volver' },

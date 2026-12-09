@@ -675,8 +675,8 @@ function DetalleProducto({
                   title: <Text fw={700}>Producto de reventa</Text>,
                   children: (
                     <Text size="sm">
-                      «{t.nombre}» deja de pedir envase, etiqueta y fórmula, y sale de esta
-                      lista. ¿Confirmás?
+                      «{t.nombre}» deja de pedir envase, etiqueta y fórmula, y sale de
+                      esta lista. ¿Confirmás?
                     </Text>
                   ),
                   labels: { confirm: 'Sí, es de reventa', cancel: 'Volver' },

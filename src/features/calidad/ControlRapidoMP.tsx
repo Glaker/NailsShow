@@ -78,7 +78,8 @@ export function ControlRapidoMP({
   const marcar = (k: string) => (v: boolean) => setR((x) => ({ ...x, [k]: v }));
 
   const respondido =
-    Object.values(r).every((v) => v !== null) && typeof contenedores === 'number' &&
+    Object.values(r).every((v) => v !== null) &&
+    typeof contenedores === 'number' &&
     contenedores >= 1;
   // RN-10: con el contenedor, el rótulo o el protocolo mal no se muestrea
   // (gmp.registrar_muestreo). No es un rechazo, es una no conformidad de DT.
@@ -169,8 +170,8 @@ export function ControlRapidoMP({
       />
       {noSeMuestrea ? (
         <Alert color="estadoCuarentena" icon={<IconAlertTriangle size={18} />}>
-          Con el contenedor, el rótulo o el protocolo mal no se muestrea. Dejalo
-          en cuarentena y avisá a Dirección Técnica: corresponde una no conformidad.
+          Con el contenedor, el rótulo o el protocolo mal no se muestrea. Dejalo en
+          cuarentena y avisá a Dirección Técnica: corresponde una no conformidad.
         </Alert>
       ) : null}
       <Group justify="space-between">

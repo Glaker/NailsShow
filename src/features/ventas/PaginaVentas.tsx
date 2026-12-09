@@ -92,7 +92,9 @@ export function PaginaVentas() {
   const [params, setParams] = useSearchParams();
   const vista = params.get('vista');
   const filtro: Filtro =
-    vista === 'entregados' || vista === 'todos' || vista === 'faltantes' ? vista : 'abiertos';
+    vista === 'entregados' || vista === 'todos' || vista === 'faltantes'
+      ? vista
+      : 'abiertos';
   const setFiltro = (v: Filtro) => setParams({ vista: v }, { replace: true });
   // El numerito: faltantes de pedidos despachados que ya se pueden completar.
   const faltantes = useFaltantesPedido();

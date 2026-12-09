@@ -169,7 +169,8 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
     aTener: [
       'Aprobar y rechazar quedan registrados a tu nombre y no se deshacen. Si un estado fue un error, se corrige con una no conformidad, no revirtiendo.',
       'El rótulo anterior queda no vigente cada vez que cambia el estado, pero queda guardado.',
-      'Un lote bloqueado no se puede despachar aunque esté aprobado. Un motivo de bloqueo vigente no se puede repetir.',    ],
+      'Un lote bloqueado no se puede despachar aunque esté aprobado. Un motivo de bloqueo vigente no se puede repetir.',
+    ],
   },
 
   '/stock': {
@@ -329,7 +330,8 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
     },
     aTener: [
       'Una etapa controlada no se modifica. Liberar y rechazar son firmas y no se deshacen.',
-      'Al terminar, la cantidad obtenida y las unidades quedan registradas con tu nombre.',    ],
+      'Al terminar, la cantidad obtenida y las unidades quedan registradas con tu nombre.',
+    ],
   },
 
   '/ordenes/:id/batch-record': {
@@ -391,7 +393,8 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
       ],
     },
     aTener: [
-      'Una especificación vigente no se edita: se emite una versión nueva y queda el historial.',    ],
+      'Una especificación vigente no se edita: se emite una versión nueva y queda el historial.',
+    ],
   },
 
   '/formulas': {
@@ -426,7 +429,8 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
       ],
     },
     aTener: [
-      'Una fórmula vigente no se edita: la corrección es una versión nueva. Solo Dirección Técnica las crea y edita.',    ],
+      'Una fórmula vigente no se edita: la corrección es una versión nueva. Solo Dirección Técnica las crea y edita.',
+    ],
   },
 
   '/formulas/:id': {

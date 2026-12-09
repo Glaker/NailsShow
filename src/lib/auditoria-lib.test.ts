@@ -62,7 +62,9 @@ describe('cotizador', () => {
 describe('xlsx', () => {
   it('los caracteres de control no rompen el archivo y se vuelve a leer', async () => {
     const b = escribirXlsx([['a\u0001b', 1]], 'Ho:ja');
-    const filas = await leerXlsx(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
+    const filas = await leerXlsx(
+      b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer,
+    );
     expect(filas).toEqual([['ab', 1]]);
   });
 });

@@ -3,7 +3,10 @@ import { traerTodo } from './traerTodo';
 
 const fuente = (n: number) => (desde: number, hasta: number) =>
   Promise.resolve({
-    data: Array.from({ length: Math.max(0, Math.min(hasta + 1, n) - desde) }, (_, i) => desde + i),
+    data: Array.from(
+      { length: Math.max(0, Math.min(hasta + 1, n) - desde) },
+      (_, i) => desde + i,
+    ),
     error: null,
   });
 

@@ -2,16 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { notifications } from '@mantine/notifications';
 import { useTieneRol } from '@/features/auth/sesion';
-import {
-  Alert,
-  Anchor,
-  Badge,
-  Button,
-  Group,
-  Paper,
-  Table,
-  Text,
-} from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Group, Paper, Table, Text } from '@mantine/core';
 import { IconPackageImport } from '@tabler/icons-react';
 import { fecha, numero } from '@/lib/formato';
 import {
@@ -60,7 +51,8 @@ export function AvisoFaltantes() {
   useEffect(() => {
     const nuevos = (faltantes.data ?? []).filter(
       (f) =>
-        f.disponible_total >= f.faltante && !avisados.has(`${f.pedido_id}|${f.producto_id}`),
+        f.disponible_total >= f.faltante &&
+        !avisados.has(`${f.pedido_id}|${f.producto_id}`),
     );
     if (nuevos.length === 0) return;
     for (const f of nuevos) avisados.add(`${f.pedido_id}|${f.producto_id}`);
@@ -73,8 +65,12 @@ export function AvisoFaltantes() {
           : `${nuevos.length} faltantes se podrían completar`,
       message: `${nuevos
         .slice(0, 4)
-        .map((f) => `${numero(f.faltante, 0)} × ${f.producto} (${f.cliente}, ${f.numero})`)
-        .join('; ')}${nuevos.length > 4 ? '…' : ''}. El sistema dice que hay stock: confirmalo en el depósito y consultale al cliente. Tocá para verlos.`,
+        .map(
+          (f) => `${numero(f.faltante, 0)} × ${f.producto} (${f.cliente}, ${f.numero})`,
+        )
+        .join(
+          '; ',
+        )}${nuevos.length > 4 ? '…' : ''}. El sistema dice que hay stock: confirmalo en el depósito y consultale al cliente. Tocá para verlos.`,
       style: { cursor: 'pointer' },
       onClick: () => void navigate('/ventas?vista=faltantes'),
     });
@@ -100,8 +96,8 @@ export function PanelFaltantes({ vista }: { vista: 'ventas' | 'produccion' }) {
     return vista === 'ventas' && faltantes.isSuccess ? (
       <Paper withBorder radius="lg" p="md">
         <Text size="sm" c="dimmed">
-          No hay faltantes pendientes: todo lo pedido se entregó, se agregó a otro pedido o
-          se descartó.
+          No hay faltantes pendientes: todo lo pedido se entregó, se agregó a otro pedido
+          o se descartó.
         </Text>
       </Paper>
     ) : null;

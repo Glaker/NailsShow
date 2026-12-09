@@ -680,9 +680,9 @@ function ModalTransferencia({
   const opciones = (cuentas.data ?? [])
     .filter((c) => c.activo)
     .map((c) => ({
-    value: c.cuenta_id ?? '',
-    label: c.nombre ?? '',
-  }));
+      value: c.cuenta_id ?? '',
+      label: c.nombre ?? '',
+    }));
   return (
     <Modal opened={abierto} onClose={onCerrar} title="Transferir entre cuentas" centered>
       <Stack gap="md">
@@ -711,9 +711,7 @@ function ModalTransferencia({
         <Group justify="flex-end">
           <Button
             loading={transferir.isPending}
-            disabled={
-              !origen || !destino || origen === destino || aNumero(importe) <= 0
-            }
+            disabled={!origen || !destino || origen === destino || aNumero(importe) <= 0}
             onClick={() =>
               origen &&
               destino &&

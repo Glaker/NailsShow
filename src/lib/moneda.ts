@@ -55,7 +55,8 @@ export function ipcDelMes(ipc: PuntoSerie[], mes: string): Convertido {
   const ultimo = orden.at(-1);
   if (!ultimo || mes < ultimo.mes) return { valor: null, provisorio: false };
   const anterior = orden.at(-2);
-  const variacion = anterior && anterior.valor > 0 ? ultimo.valor / anterior.valor - 1 : 0;
+  const variacion =
+    anterior && anterior.valor > 0 ? ultimo.valor / anterior.valor - 1 : 0;
   return {
     valor: ultimo.valor * (1 + variacion) ** mesesEntre(ultimo.mes, mes),
     provisorio: true,

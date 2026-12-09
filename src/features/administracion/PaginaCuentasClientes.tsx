@@ -405,7 +405,9 @@ function ModalCobro({
                         {String(f.numero ?? 0).padStart(8, '0')}
                       </Text>
                       <Text size="xs" c="dimmed">
-                        {fecha(f.fecha)} · {f.dias === 1 ? 'hace 1 día' : `hace ${f.dias} días`} · debe {pesos(f.pendiente)}
+                        {fecha(f.fecha)} ·{' '}
+                        {f.dias === 1 ? 'hace 1 día' : `hace ${f.dias} días`} · debe{' '}
+                        {pesos(f.pendiente)}
                       </Text>
                     </Table.Td>
                     <Table.Td w={160}>

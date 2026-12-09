@@ -97,7 +97,10 @@ export function useEditarEstudio(id: string) {
         .select('id');
       if (error) throw error;
       // Un UPDATE que RLS filtra (o un estudio cerrado) no falla: afecta cero filas.
-      if (!data.length) throw new Error('No se pudo guardar: el estudio está cerrado o tu rol no lo edita.');
+      if (!data.length)
+        throw new Error(
+          'No se pudo guardar: el estudio está cerrado o tu rol no lo edita.',
+        );
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['estabilidad'] }),
     onError: avisarError,
@@ -131,7 +134,10 @@ export function useEditarParametro(estudioId: string) {
         .eq('id', id)
         .select('id');
       if (error) throw error;
-      if (!data.length) throw new Error('No se pudo guardar: el estudio está cerrado o tu rol no lo edita.');
+      if (!data.length)
+        throw new Error(
+          'No se pudo guardar: el estudio está cerrado o tu rol no lo edita.',
+        );
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['estabilidad', estudioId] }),
     onError: avisarError,

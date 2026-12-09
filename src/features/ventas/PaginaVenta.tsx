@@ -698,7 +698,9 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
       mismoCliente(f, clienteFiscal?.id ?? v?.cliente_id, cliente),
   );
   const agregarFaltante = (f: Faltante) => {
-    setCant((m) => new Map(m).set(f.producto_id, (m.get(f.producto_id) ?? 0) + f.faltante));
+    setCant((m) =>
+      new Map(m).set(f.producto_id, (m.get(f.producto_id) ?? 0) + f.faltante),
+    );
     setAgregados((m) => new Map(m).set(`${f.pedido_id}|${f.producto_id}`, f));
   };
   const guardarBorrador = async () => {
@@ -886,7 +888,10 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           {/* Despachado (pedido del 2026-11-18). A mano desde cualquier estado
               abierto, haya reserva o no (pedido de Ventas, 2026-12-03): después
               se carga la factura y de ahí salen los faltantes. */}
-          {!nuevo && puedeDespachar && v!.estado !== 'CUMPLIDO' && v!.estado !== 'CANCELADO' ? (
+          {!nuevo &&
+          puedeDespachar &&
+          v!.estado !== 'CUMPLIDO' &&
+          v!.estado !== 'CANCELADO' ? (
             <Button
               color="teal"
               leftSection={<IconTruckDelivery size={18} />}
@@ -1052,8 +1057,11 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           </Table>
           {agregados.size > 0 ? (
             <Text size="sm" mt="xs" fw={600}>
-              Agregado: {[...agregados.values()].map((f) => `${numero(f.faltante, 0)} × ${f.producto}`).join(', ')}.
-              Queda registrado al guardar el pedido.
+              Agregado:{' '}
+              {[...agregados.values()]
+                .map((f) => `${numero(f.faltante, 0)} × ${f.producto}`)
+                .join(', ')}
+              . Queda registrado al guardar el pedido.
             </Text>
           ) : null}
         </Alert>
@@ -1891,8 +1899,8 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
         <Stack gap="md">
           {v && v.estado !== 'CONFIRMADO' && v.estado !== 'EN_PRODUCCION' ? (
             <Alert color="orange" variant="light">
-              El pedido no está aprobado ni tiene fecha de Producción: se despacha igual, a
-              mano, y queda anotado. Después cargá la factura para que salgan los
+              El pedido no está aprobado ni tiene fecha de Producción: se despacha igual,
+              a mano, y queda anotado. Después cargá la factura para que salgan los
               faltantes.
             </Alert>
           ) : null}

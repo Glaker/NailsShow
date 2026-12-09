@@ -111,7 +111,9 @@ export function IngresarStockTercero({
     if (ins?.requiere_protocolo && !r.protocolo)
       p.push(`«${ins.nombre}» exige el protocolo de análisis del fabricante.`);
     if (ins?.requiere_pesada_recepcion && !(Number(r.pesoKg) > 0 && r.pesoKg !== ''))
-      p.push(`«${ins.nombre}» se pesa al recibirlo: falta el peso (tiene que ser mayor que cero).`);
+      p.push(
+        `«${ins.nombre}» se pesa al recibirlo: falta el peso (tiene que ser mayor que cero).`,
+      );
     return p;
   });
 
