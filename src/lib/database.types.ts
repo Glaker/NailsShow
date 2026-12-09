@@ -10073,6 +10073,15 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      factura_vigente_igual: {
+        Args: {
+          p_emisor_cuit: string
+          p_numero: string
+          p_pdf_sha256: string
+          p_tipo: string
+        }
+        Returns: string
+      }
       factura_x_de_esta_transaccion: {
         Args: { p_factura_id: string }
         Returns: boolean
@@ -10455,6 +10464,15 @@ export type Database = {
         Returns: Json
       }
       reservar_venta: { Args: { p_pedido_id: string }; Returns: number }
+      saldo_en_ficha: {
+        Args: {
+          p_insumo_id: string
+          p_saldo: number
+          p_unidad_ficha: string
+          p_unidad_lote: string
+        }
+        Returns: number
+      }
       saldo_fondos: {
         Args: { p_cuenta_id: string; p_hasta?: string }
         Returns: number
@@ -10577,6 +10595,7 @@ export type Database = {
         }[]
       }
       unidad_base: { Args: { p_unidad: string }; Returns: string }
+      unidad_canonica: { Args: { p_unidad: string }; Returns: string }
       unidades_por_tandas: {
         Args: { p_pedido_id: string; p_producto_id: string }
         Returns: number
