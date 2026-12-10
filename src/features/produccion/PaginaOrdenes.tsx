@@ -51,6 +51,7 @@ import { CabeceraEspecificacion } from './PaginaEspecificaciones';
 import { CamposReparto, ProductosHermanos } from './Hermanos';
 import { hermanosDe, repartoDe, type ConFamilia } from '@/lib/consultasHermanos';
 import { PlanillaRotulosProduccion } from '@/features/rotulos/RotulosProduccion';
+import { SelectLoteGranel } from './LoteGranel';
 
 /** `/ordenes` es una pestaña de Planificación (pedido del 2026-10-22). */
 export function PaginaOrdenes() {
@@ -306,6 +307,8 @@ export function ModalAbrirOrden({
   /* El producto no trae fórmula: se envasa un granel comprado. */
   const [sinFormula, setSinFormula] = useState(false);
   const [granelId, setGranelId] = useState<string | null>(null);
+  /* Qué bidón del granel (opcional, pedido del 2026-12-10). */
+  const [loteGranel, setLoteGranel] = useState<string | null>(null);
   /* Hermanos (pedido del 2026-11-18): del mismo granel, unidades de cada uno
      desde que se abre la orden (D-hermanos-1). */
   const [deHermanos, setDeHermanos] = useState<Record<string, number | string>>({});
@@ -436,6 +439,7 @@ export function ModalAbrirOrden({
             setFormulaId(null);
             setSinFormula(false);
             setGranelId(null);
+            setLoteGranel(null);
             setDeHermanos({});
           }}
         />
@@ -504,6 +508,14 @@ export function ModalAbrirOrden({
               )}
             </Stack>
           </Alert>
+        ) : null}
+        {formula || (sinFormula && granelId) ? (
+          <SelectLoteGranel
+            formulaId={formula?.id}
+            granelId={formula ? null : granelId}
+            value={loteGranel}
+            onChange={setLoteGranel}
+          />
         ) : null}
         {esDT ? (
           <>
@@ -738,11 +750,13 @@ export function ModalAbrirOrden({
                   vencimiento: vencimientoISO(textoVenc),
                   especificacion_id: esDT ? especId : null,
                   unidades_previstas: unidadesTotales > 0 ? unidadesTotales : null,
+                  lote_insumo_id: loteGranel,
                   pedidoId: pedidoId ?? elegido?.pedidoId ?? nueva ?? null,
                 });
                 setEleccion(null);
                 setUnidades('');
                 setDeHermanos({});
+                setLoteGranel(null);
                 onCerrar();
               })()
                 .catch(() => {

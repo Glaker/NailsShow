@@ -487,6 +487,81 @@ export function useAsignarEspecificacionOrden() {
   });
 }
 
+/**
+ * Lotes del granel que puede usar una orden (pedido del 2026-12-10: qué
+ * bidón de monómero va a cada presentación). Los de los insumos de la fórmula,
+ * o del granel elegido si la fórmula se arma al abrir; con su saldo.
+ */
+export function useLotesGranel(
+  formulaId: string | null | undefined,
+  granelId?: string | null,
+) {
+  return useQuery({
+    queryKey: ['lotes-granel', formulaId ?? null, granelId ?? null],
+    enabled: !!formulaId || !!granelId,
+    queryFn: async () => {
+      let insumos = granelId ? [granelId] : [];
+      if (formulaId) {
+        const { data, error } = await gmp()
+          .from('formula_componentes')
+          .select('insumo_id')
+          .eq('formula_id', formulaId)
+          .not('insumo_id', 'is', null);
+        if (error) throw error;
+        insumos = data.map((c) => c.insumo_id);
+      }
+      if (insumos.length === 0) return [];
+      const { data: lotes, error } = await gmp()
+        .from('lotes_insumo')
+        .select(
+          'id, numero_registro_interno, lote_proveedor, estado, unidad, insumos_catalogo(codigo_interno, nombre)',
+        )
+        .in('insumo_id', insumos)
+        .is('tercero_id', null)
+        .order('creado_en', { ascending: false });
+      if (error) throw error;
+      const { data: saldos, error: e2 } = await comercial()
+        .from('v_saldos_stock')
+        .select('lote_insumo_id, saldo')
+        .in(
+          'lote_insumo_id',
+          lotes.map((l) => l.id),
+        );
+      if (e2) throw e2;
+      // null: el lote todavía no se cargó a stock (recepción pendiente).
+      const saldo = (id: string) => {
+        const de = saldos.filter((x) => x.lote_insumo_id === id);
+        return de.length ? de.reduce((a, x) => a + Number(x.saldo ?? 0), 0) : null;
+      };
+      return lotes.map((l) => ({ ...l, saldo: saldo(l.id) }));
+    },
+  });
+}
+
+/** Asocia (o quita) el lote del granel mientras la orden no descontó la materia prima. */
+export function useAsociarLoteOrden() {
+  const inv = useInvalidarOrden();
+  return useMutation({
+    mutationFn: async (a: { ordenId: string; loteId: string | null }) => {
+      const { error } = await (comercial() as unknown as SupabaseClient).rpc(
+        'asociar_lote_orden',
+        {
+          p_orden_id: a.ordenId,
+          p_lote_id: a.loteId,
+        },
+      );
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => {
+      inv(v.ordenId);
+      avisarExito(
+        v.loteId ? 'Lote del granel asociado.' : 'Se quitó el lote del granel.',
+      );
+    },
+    onError: avisarError,
+  });
+}
+
 export function useAbrirOrden() {
   const inv = useInvalidarOrden();
   return useMutation({
@@ -504,8 +579,17 @@ export function useAbrirOrden() {
       pedidoId: string | null;
       /** D-tandas-1: las que se espera envasar, para mostrar lo pendiente. */
       unidades_previstas?: number | null;
+      /** Lote del granel (opcional, 2026-12-10). */
+      lote_insumo_id?: string | null;
     }) => {
-      const { pedidoId, vencimiento, especificacion_id, unidades_previstas, ...fila } = o;
+      const {
+        pedidoId,
+        vencimiento,
+        especificacion_id,
+        unidades_previstas,
+        lote_insumo_id,
+        ...fila
+      } = o;
       const { data, error } = await gmp()
         .from('ordenes_produccion')
         // numero, numero_lote y vencimiento_texto los asigna un trigger de la base.
@@ -514,6 +598,7 @@ export function useAbrirOrden() {
           ...(vencimiento ? { vencimiento } : {}),
           ...(especificacion_id ? { especificacion_id } : {}),
           ...(unidades_previstas ? { unidades_previstas } : {}),
+          ...(lote_insumo_id ? { lote_insumo_id } : {}),
         } as TablasGmp['ordenes_produccion']['Insert'])
         .select('id, numero')
         .single();
