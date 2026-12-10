@@ -39,9 +39,11 @@ import { InsigniaEstado } from '@/components/InsigniaEstado';
 import { TarjetaIndicador } from '@/components/TarjetaIndicador';
 import { Vacio } from '@/components/Vacio';
 import {
+  TEXTO_TIPO_MOVIMIENTO,
   useEntradasDeArticulo,
   useExistenciasPorLote,
   useInsumos,
+  useMovimientosDeArticulo,
   useStockPorArticulo,
 } from '@/lib/consultas';
 import {
@@ -54,6 +56,16 @@ import { fecha, fechaHora, numero } from '@/lib/formato';
 import { PanelReservas } from '@/features/tercerizados/PanelReservas';
 
 type Filtro = 'todos' | 'con-saldo' | 'bajo-minimo' | 'no-despachable';
+
+/* Por tipo de insumo (pedido del 2026-12-10). */
+const TIPOS: [string, string][] = [
+  ['todos', 'Todo'],
+  ['MATERIA_PRIMA', 'Materia prima'],
+  ['MATERIAL_ENVASE', 'Envases'],
+  ['ETIQUETA', 'Etiquetas'],
+  ['MATERIAL_EMPAQUE', 'Empaque'],
+  ['SEMIELABORADO', 'Semielaborados'],
+];
 
 /**
  * Existencia real, por artículo, con desglose por lote y depósito.
@@ -69,6 +81,7 @@ export function PaginaStock() {
   const articulos = useStockPorArticulo();
   const [texto, setTexto] = useDebouncedState('', 250);
   const [filtro, setFiltro] = useState<Filtro>('con-saldo');
+  const [tipo, setTipo] = useState('todos');
   const [abierto, setAbierto] = useState<string | null>(null);
   const puedeAgregar = useTieneRol(...ROLES_ACTUALIZAN_STOCK);
   const [agregando, setAgregando] = useState(false);
@@ -83,6 +96,7 @@ export function PaginaStock() {
     return recientes.filter((a) => {
       const saldo = Number(a.saldo_total ?? 0);
       const despachable = Number(a.saldo_despachable ?? 0);
+      if (tipo !== 'todos' && a.insumo_tipo !== tipo) return false;
       if (filtro === 'con-saldo' && saldo <= 0) return false;
       if (filtro === 'bajo-minimo' && !a.bajo_minimo) return false;
       if (filtro === 'no-despachable' && (saldo <= 0 || despachable >= saldo))
@@ -94,7 +108,7 @@ export function PaginaStock() {
         (a.sku ?? '').toLowerCase().includes(busqueda)
       );
     });
-  }, [articulos.data, texto, filtro]);
+  }, [articulos.data, texto, filtro, tipo]);
 
   const todos = articulos.data ?? [];
   const conSaldo = todos.filter((a) => Number(a.saldo_total ?? 0) > 0);
@@ -171,6 +185,20 @@ export function PaginaStock() {
               </Chip>
             ))}
           </Group>
+        </Group>
+        <Group gap="xs" wrap="wrap" mt="sm">
+          {TIPOS.map(([valor, etiqueta]) => (
+            <Chip
+              key={valor}
+              checked={tipo === valor}
+              onChange={() => setTipo(valor)}
+              variant="light"
+              color="azul"
+              radius="sm"
+            >
+              {etiqueta}
+            </Chip>
+          ))}
         </Group>
       </Paper>
 
@@ -436,6 +464,7 @@ function Desglose({ articuloId }: { articuloId: string }) {
   const descartar = useDescartarArticulo();
   const [bajando, setBajando] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [verMovimientos, setVerMovimientos] = useState(false);
 
   if (posiciones.isLoading) return <Skeleton h={90} m="md" />;
 
@@ -465,6 +494,11 @@ function Desglose({ articuloId }: { articuloId: string }) {
 
   return (
     <>
+      <Group justify="flex-start" px="md" pt="sm">
+        <Button size="sm" variant="light" onClick={() => setVerMovimientos((x) => !x)}>
+          {verMovimientos ? 'Ocultar ingresos y egresos' : 'Ver ingresos y egresos'}
+        </Button>
+      </Group>
       {puedeMover && conSaldo.length > 0 ? (
         <Group justify="flex-end" px="md" pt="sm">
           <Button
@@ -611,6 +645,116 @@ function Desglose({ articuloId }: { articuloId: string }) {
           ))}
         </Table.Tbody>
       </Table>
+      {verMovimientos ? <IngresosEgresos articuloId={articuloId} /> : null}
     </>
+  );
+}
+
+/**
+ * Ingresos y egresos de un artículo (pedido del 2026-12-10): cada movimiento
+ * con su lote, depósito, motivo y autor, para controlar que el stock impacte
+ * bien. Los anulados se muestran tachados: siguen en el kardex.
+ */
+function IngresosEgresos({ articuloId }: { articuloId: string }) {
+  const movs = useMovimientosDeArticulo(articuloId, true);
+  if (movs.isLoading) return <Skeleton h={90} m="md" />;
+  const filas = movs.data ?? [];
+  if (filas.length === 0) {
+    return (
+      <Text size="sm" c="dimmed" p="md">
+        Sin movimientos.
+      </Text>
+    );
+  }
+  const suma = (f: (c: number) => boolean) =>
+    filas
+      .filter((m) => !m.anulado && !m.anula_a_movimiento_id)
+      .map((m) => Number(m.cantidad ?? 0))
+      .filter(f)
+      .reduce((a, c) => a + c, 0);
+  const unidad = filas[0]?.unidad ?? '';
+  return (
+    <Box p="md">
+      <Group gap="lg" mb="xs">
+        <Text size="sm" fw={600}>
+          Ingresos y egresos
+          {filas.length === 300 ? ' (los últimos 300)' : ''}
+        </Text>
+        <Text size="sm" c="estadoAprobado.7">
+          Ingresó{' '}
+          {numero(
+            suma((c) => c > 0),
+            3,
+          )}{' '}
+          {unidad}
+        </Text>
+        <Text size="sm" c="estadoRechazado.7">
+          Salió {numero(-suma((c) => c < 0), 3)} {unidad}
+        </Text>
+      </Group>
+      <Table.ScrollContainer minWidth={760}>
+        <Table verticalSpacing={4} striped>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Fecha</Table.Th>
+              <Table.Th>Movimiento</Table.Th>
+              <Table.Th>Lote · depósito</Table.Th>
+              <Table.Th ta="right">Cantidad</Table.Th>
+              <Table.Th ta="right">Saldo del lote</Table.Th>
+              <Table.Th>Detalle</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {filas.map((m) => {
+              const c = Number(m.cantidad ?? 0);
+              const tachado = m.anulado ? { td: 'line-through' as const } : {};
+              return (
+                <Table.Tr key={m.id}>
+                  <Table.Td>
+                    <Text size="sm" {...tachado}>
+                      {fechaHora(m.ocurrido_en)}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm" {...tachado}>
+                      {m.tipo ? TEXTO_TIPO_MOVIMIENTO[m.tipo] : '—'}
+                      {m.anula_a_movimiento_id ? ' (anulación)' : ''}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm">
+                      {m.numero_registro_interno} · {m.deposito_numero}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td ta="right">
+                    <Text
+                      size="sm"
+                      ff="monospace"
+                      fw={600}
+                      c={c > 0 ? 'estadoAprobado.7' : 'estadoRechazado.7'}
+                      {...tachado}
+                    >
+                      {c > 0 ? '+' : ''}
+                      {numero(c, 3)} {m.unidad}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td ta="right">
+                    <Text size="sm" ff="monospace" c="dimmed">
+                      {numero(m.saldo_posterior, 3)}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="xs">{m.motivo ?? '—'}</Text>
+                    <Text size="xs" c="dimmed">
+                      {m.registrado_por_nombre ?? ''}
+                    </Text>
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Box>
   );
 }

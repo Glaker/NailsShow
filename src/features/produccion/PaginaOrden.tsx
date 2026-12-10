@@ -51,6 +51,7 @@ import {
   useOrden,
   usePesadaTeorica,
   useTeoricaRectificada,
+  useAsociarLoteOrden,
   type DatosEtapa,
   type EtapaOrden,
   type EtapaRegistrada,
@@ -58,6 +59,7 @@ import {
 } from '@/lib/consultasOrdenes';
 import { TrazabilidadOrden } from './TrazabilidadOrden';
 import { CorregirReparto } from './Hermanos';
+import { SelectLoteGranel } from './LoteGranel';
 import { ModalEnvasado, ResumenTandas } from './Tandas';
 import { useDictaminarGranel, useRegistrosAnalisis } from '@/lib/consultasAnalisis';
 import { FichaAnalisis, FormularioAnalisis } from '@/features/calidad/RegistroAnalisis';
@@ -106,6 +108,7 @@ export function PaginaOrden() {
   const dictaminarGranel = useDictaminarGranel();
   const [analizando, setAnalizando] = useState(false);
   const rect = useTeoricaRectificada(id).data ?? null;
+  const asociarLote = useAsociarLoteOrden();
 
   if (orden.isLoading) return <Skeleton h={400} />;
   if (!orden.data) {
@@ -201,6 +204,18 @@ export function PaginaOrden() {
                 : '—'}
             </Dato>
           </SimpleGrid>
+          {/* Qué bidón del granel (pedido del 2026-12-10); se cambia hasta que
+              la orden descuenta la materia prima. */}
+          {o.lote_insumo_id || (esProduccion && enRevision) ? (
+            <SimpleGrid cols={{ base: 1, sm: 2 }} mt="sm">
+              <SelectLoteGranel
+                formulaId={o.formula_id}
+                value={o.lote_insumo_id}
+                onChange={(v) => asociarLote.mutate({ ordenId: o.id, loteId: v })}
+                disabled={!esProduccion || !enRevision || asociarLote.isPending}
+              />
+            </SimpleGrid>
+          ) : null}
           {o.motivo_cierre ? (
             <Text size="sm" mt="sm">
               Motivo: {o.motivo_cierre}

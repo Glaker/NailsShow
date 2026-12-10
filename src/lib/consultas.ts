@@ -1054,6 +1054,29 @@ export function useEntradasDeArticulo(articuloId: string) {
   });
 }
 
+/**
+ * Ingresos y egresos de un artículo, del más nuevo al más viejo (pedido del
+ * 2026-12-10: ver si el stock está impactando bien). Los últimos 300.
+ */
+export function useMovimientosDeArticulo(articuloId: string, habilitado: boolean) {
+  return useQuery({
+    queryKey: ['kardex', 'articulo', articuloId],
+    enabled: habilitado,
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('v_kardex')
+        .select(
+          'id, ocurrido_en, tipo, cantidad, unidad, numero_registro_interno, deposito_numero, motivo, registrado_por_nombre, anulado, anula_a_movimiento_id, saldo_posterior',
+        )
+        .eq('articulo_id', articuloId)
+        .order('orden', { ascending: false })
+        .limit(300);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
 /** Existencia de un lote, repartida por depósito. */
 export function useExistenciasDeLote(loteId: string | undefined) {
   return useQuery({

@@ -131,6 +131,32 @@ const orden = async (partida, cantidad, unidad) => {
   return o;
 };
 
+// Lote del granel asociado a la orden (2026-12-10): sale primero aunque otro venza antes.
+const o0 = await orden(9, 0.02, 'L');
+await rechaza(
+  'el lote no se cambia con un update suelto',
+  `update gmp.ordenes_produccion set lote_insumo_id = '${aTarde}' where id = '${o0}'`,
+  /no cambian/,
+);
+await prueba('asociado el bidón que vence después, descuenta de ése', async () => {
+  await q(`select comercial.asociar_lote_orden($1, $2)`, [o0, aTarde]);
+  await q(`select comercial.terminar_orden($1, 0.02, 1)`, [o0]);
+  if ((await saldoLote(aTarde)) !== 990 || (await saldoLote(aPronto)) !== 30)
+    throw new Error('aTarde ' + (await saldoLote(aTarde)));
+});
+await rechaza(
+  'descontada la materia prima, el lote ya no cambia',
+  `select comercial.asociar_lote_orden('${o0}', '${aPronto}')`,
+  /ya descontó/,
+);
+await como('op@x');
+await rechaza(
+  'asociar el lote es de Producción',
+  `select comercial.asociar_lote_orden('${o0}', null)`,
+  /Gerencia de Producción/,
+);
+await como('naza@x');
+
 const o1 = await orden(1, 0.1, 'L');
 await prueba(
   'terminar la orden descuenta 50 ml de acetona y 0,05 l de etanol',
@@ -142,9 +168,9 @@ await prueba(
     );
     const de = (i) => N(c.find((x) => x.insumo_id === i)?.cantidad);
     if (de(acetona) !== 50 || de(etanol) !== 0.05) throw new Error(JSON.stringify(c));
-    if ((await saldoLote(aPronto)) !== 0 || (await saldoLote(aTarde)) !== 980)
+    if ((await saldoLote(aPronto)) !== 0 || (await saldoLote(aTarde)) !== 970)
       throw new Error('primero el que vence antes');
-    if ((await saldoLote(e1)) !== 0.95)
+    if ((await saldoLote(e1)) !== 0.94)
       throw new Error('etanol ' + (await saldoLote(e1)));
   },
 );
@@ -161,7 +187,7 @@ await prueba(
   'volver a terminarla (corregir lo obtenido) no descuenta otra vez',
   async () => {
     await q(`select comercial.terminar_orden($1, 0.1, 1)`, [o1]);
-    if ((await saldoLote(aTarde)) !== 980) throw new Error('descontó dos veces');
+    if ((await saldoLote(aTarde)) !== 970) throw new Error('descontó dos veces');
   },
 );
 
