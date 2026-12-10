@@ -196,6 +196,32 @@ await prueba('el batch record tiene las tres tandas', async () => {
   );
   if (t.map((x) => N(x.u)).join() !== '200,400,80') throw new Error(JSON.stringify(t));
 });
+// 20261210100000: lo que llegó ya etiquetado (Stock › Etiquetados) se usa primero.
+await prueba(
+  'envases que llegaron etiquetados: bajan del desglose y no gastan etiqueta',
+  async () => {
+    await q(
+      `insert into comercial.insumos_etiquetados (insumo_id, producto_id, cantidad) values ($1, $2, 40)`,
+      [env100, chico],
+    );
+    const antes = { env: await saldo(env100), etq: await saldo(etq) };
+    await q(tanda([{ producto_id: chico, unidades: 60 }]));
+    const v = await uno(
+      `select cantidad, observacion from comercial.insumos_etiquetados
+      where insumo_id = $1 and producto_id = $2 order by orden desc limit 1`,
+      [env100, chico],
+    );
+    if (
+      (await saldo(env100)) !== antes.env - 60 ||
+      (await saldo(etq)) !== antes.etq - 20 ||
+      v.cantidad !== 0 ||
+      !/Usados 40/.test(v.observacion)
+    )
+      throw new Error(
+        JSON.stringify({ antes, env: await saldo(env100), etq: await saldo(etq), v }),
+      );
+  },
+);
 
 await rechaza(
   'una tanda no se inserta suelta (sin descontar)',
@@ -241,11 +267,11 @@ await prueba(
       `select estado, unidades_obtenidas from gmp.ordenes_produccion where id=$1`,
       [o],
     );
-    if (r.estado !== 'TERMINADA' || N(r.unidades_obtenidas) !== 780)
+    if (r.estado !== 'TERMINADA' || N(r.unidades_obtenidas) !== 840)
       throw new Error(JSON.stringify(r));
     if (
       (await enPtf(rem)) !== 600 ||
-      (await enPtf(chico)) !== 180 ||
+      (await enPtf(chico)) !== 240 ||
       (await saldo(base)) !== 8
     )
       throw new Error('stock o materia prima');
