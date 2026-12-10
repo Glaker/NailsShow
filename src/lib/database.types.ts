@@ -9664,6 +9664,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      asociar_lote_orden: {
+        Args: { p_lote_id: string; p_orden_id: string }
+        Returns: undefined
+      }
       caja_aporte: {
         Args: {
           p_aire: number
@@ -10258,7 +10262,12 @@ export type Database = {
         Returns: number
       }
       materiales_por_unidades: {
-        Args: { p_cubierto?: number; p_producto_id: string; p_unidades: number }
+        Args: {
+          p_cubierto?: number
+          p_cubierto_etiqueta?: number
+          p_producto_id: string
+          p_unidades: number
+        }
         Returns: {
           alternativa: string
           cantidad: number
@@ -10342,6 +10351,13 @@ export type Database = {
           descuento: number
           precio_lista: number
           precio_neto: number
+        }[]
+      }
+      preetiquetados: {
+        Args: { p_producto_id: string }
+        Returns: {
+          cantidad: number
+          insumo_id: string
         }[]
       }
       preparar_factura: {
@@ -12953,6 +12969,7 @@ export type Database = {
           jornada: string
           liberada_en: string | null
           liberada_por: string | null
+          lote_insumo_id: string | null
           motivo_cierre: string | null
           numero: string
           numero_lote: string
@@ -12983,6 +13000,7 @@ export type Database = {
           jornada: string
           liberada_en?: string | null
           liberada_por?: string | null
+          lote_insumo_id?: string | null
           motivo_cierre?: string | null
           numero: string
           numero_lote: string
@@ -13012,6 +13030,7 @@ export type Database = {
           jornada?: string
           liberada_en?: string | null
           liberada_por?: string | null
+          lote_insumo_id?: string | null
           motivo_cierre?: string | null
           numero?: string
           numero_lote?: string
@@ -13042,6 +13061,20 @@ export type Database = {
             columns: ["formula_id"]
             isOneToOne: false
             referencedRelation: "formulas_fabricacion"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ordenes_produccion_lote_insumo_id_fkey"
+            columns: ["lote_insumo_id"]
+            isOneToOne: false
+            referencedRelation: "lotes_insumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ordenes_produccion_lote_insumo_id_fkey"
+            columns: ["lote_insumo_id"]
+            isOneToOne: false
+            referencedRelation: "v_lotes_insumo"
             referencedColumns: ["id"]
           },
           {
