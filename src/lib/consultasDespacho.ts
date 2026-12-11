@@ -218,12 +218,12 @@ export function useCargarNotaCredito() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (a: { nota: FacturaX; depositoId: string | null }) => {
-      const { data, error } = await (comercial() as unknown as SupabaseClient).rpc(
-        'cargar_nota_credito_x',
-        { p_nota: a.nota, p_deposito_id: a.depositoId },
-      );
+      const { data, error } = await comercial().rpc('cargar_nota_credito_x', {
+        p_nota: a.nota as unknown as Json,
+        ...(a.depositoId ? { p_deposito_id: a.depositoId } : {}),
+      });
       if (error) throw error;
-      return data as ResultadoFacturaX;
+      return data as unknown as ResultadoFacturaX;
     },
     onSuccess: (_r, a) => {
       invalidar(qc);

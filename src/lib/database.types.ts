@@ -2982,6 +2982,7 @@ export type Database = {
           cargada_en: string
           cargada_por: string
           cliente: string | null
+          comprobante: string
           deposito_id: string
           emisor_cuit: string
           fecha: string
@@ -3002,6 +3003,7 @@ export type Database = {
           cargada_en?: string
           cargada_por?: string
           cliente?: string | null
+          comprobante?: string
           deposito_id: string
           emisor_cuit?: string
           fecha: string
@@ -3021,6 +3023,7 @@ export type Database = {
           cargada_en?: string
           cargada_por?: string
           cliente?: string | null
+          comprobante?: string
           deposito_id?: string
           emisor_cuit?: string
           fecha?: string
@@ -9738,6 +9741,10 @@ export type Database = {
       cargar_factura_venta: { Args: { p_factura: Json }; Returns: Json }
       cargar_factura_x: {
         Args: { p_factura: Json; p_pedido_id: string }
+        Returns: Json
+      }
+      cargar_nota_credito_x: {
+        Args: { p_deposito_id?: string; p_nota: Json }
         Returns: Json
       }
       cargar_recepcion_a_stock: {
