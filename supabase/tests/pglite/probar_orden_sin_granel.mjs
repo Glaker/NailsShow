@@ -33,7 +33,9 @@ for (const [i, rol] of [
     [toalla, i, rol],
   );
 await db.exec('reset role');
-const prov = (await uno(`insert into gmp.proveedores (razon_social) values ('P') returning id`)).id;
+const prov = (
+  await uno(`insert into gmp.proveedores (razon_social) values ('P') returning id`)
+).id;
 await como('naza@x');
 const rec = (
   await uno(
@@ -93,35 +95,67 @@ await rechaza(
 );
 await prueba('marca las etapas del granel como no aplica', async () => {
   await q(`select gmp.marcar_orden_sin_granel($1)`, [o]);
-  const e = await q(`select etapa from gmp.op_etapas where orden_id=$1 and (datos->>'no_aplica')::boolean`, [o]);
+  const e = await q(
+    `select etapa from gmp.op_etapas where orden_id=$1 and (datos->>'no_aplica')::boolean`,
+    [o],
+  );
   if (e.length !== 4) throw new Error(JSON.stringify(e));
 });
 await prueba('carga lo armado y descuenta toalla y estampa', async () => {
-  await q(
-    `select comercial.registrar_tanda($1, current_date, $2::jsonb)`,
-    [o, JSON.stringify([{ producto_id: toalla, unidades: 100 }])],
-  );
+  await q(`select comercial.registrar_tanda($1, current_date, $2::jsonb)`, [
+    o,
+    JSON.stringify([{ producto_id: toalla, unidades: 100 }]),
+  ]);
   if ((await saldo(tela)) !== 400 || (await saldo(estampa)) !== 400)
     throw new Error(`${await saldo(tela)} ${await saldo(estampa)}`);
 });
-await rechaza('no se marca dos veces', `select gmp.marcar_orden_sin_granel('${o}')`, /ya tiene etapas/);
+await rechaza(
+  'no se marca dos veces',
+  `select gmp.marcar_orden_sin_granel('${o}')`,
+  /ya tiene etapas/,
+);
 await prueba('la última tanda termina la orden', async () => {
-  await q(`insert into gmp.op_etapas (orden_id, etapa, datos) values ($1,'FRACCIONAMIENTO','{}')`, [o]);
+  await q(
+    `insert into gmp.op_etapas (orden_id, etapa, datos) values ($1,'FRACCIONAMIENTO','{}')`,
+    [o],
+  );
   await q(
     `select comercial.registrar_tanda($1, current_date, $2::jsonb, 'último', true, 150)`,
     [o, JSON.stringify([{ producto_id: toalla, unidades: 50 }])],
   );
-  const r = await uno(`select estado, unidades_obtenidas from gmp.ordenes_produccion where id=$1`, [o]);
-  if (r.estado !== 'TERMINADA' || N(r.unidades_obtenidas) !== 150) throw new Error(JSON.stringify(r));
-  if ((await saldo(tela)) !== 350 || (await saldo(estampa)) !== 350) throw new Error('materiales');
+  const r = await uno(
+    `select estado, unidades_obtenidas from gmp.ordenes_produccion where id=$1`,
+    [o],
+  );
+  if (r.estado !== 'TERMINADA' || N(r.unidades_obtenidas) !== 150)
+    throw new Error(JSON.stringify(r));
+  if ((await saldo(tela)) !== 350 || (await saldo(estampa)) !== 350)
+    throw new Error('materiales');
 });
 // Una orden con granel no se saltea su control.
 await como(DT);
 const base = await insumo('BASE', 'MATERIA_PRIMA');
-const f2 = (await uno(`insert into gmp.formulas_fabricacion (producto_id, version) values ($1,'01') returning id`, [toalla])).id;
-await q(`insert into gmp.formula_componentes (formula_id, orden, insumo_id, porcentaje_pp) values ($1,1,$2,100)`, [f2, base]);
+const f2 = (
+  await uno(
+    `insert into gmp.formulas_fabricacion (producto_id, version) values ($1,'01') returning id`,
+    [toalla],
+  )
+).id;
+await q(
+  `insert into gmp.formula_componentes (formula_id, orden, insumo_id, porcentaje_pp) values ($1,1,$2,100)`,
+  [f2, base],
+);
 await como('naza@x');
-const o2 = (await uno(`insert into gmp.ordenes_produccion (formula_id, producto_id, jornada, partida, cantidad_teorica, unidades_previstas) values ($1,$2,current_date,2,1,10) returning id`, [f2, toalla])).id;
-await rechaza('una orden con granel no se marca sin granel', `select gmp.marcar_orden_sin_granel('${o2}')`, /componentes/);
+const o2 = (
+  await uno(
+    `insert into gmp.ordenes_produccion (formula_id, producto_id, jornada, partida, cantidad_teorica, unidades_previstas) values ($1,$2,current_date,2,1,10) returning id`,
+    [f2, toalla],
+  )
+).id;
+await rechaza(
+  'una orden con granel no se marca sin granel',
+  `select gmp.marcar_orden_sin_granel('${o2}')`,
+  /componentes/,
+);
 await invariantes();
 fin();

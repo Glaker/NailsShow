@@ -100,10 +100,9 @@ await rechaza(
 await como('silveira@x');
 // 2026-12-11: un envase ya controlado al recibirlo corrige su insumo por otro
 // del mismo tipo; por uno de otro tipo, no.
-await q(
-  `select gmp.control_recepcion_envase($1, true, true, true, true, true, 'ok')`,
-  [l1],
-);
+await q(`select gmp.control_recepcion_envase($1, true, true, true, true, true, 'ok')`, [
+  l1,
+]);
 const mp = (
   await uno(
     `insert into gmp.insumos_catalogo (codigo_interno, nombre, tipo, unidad_medida) values ('MP-R1', 'Glicerina R1', 'MATERIA_PRIMA', 'KG') returning id`,
@@ -116,7 +115,8 @@ await prueba('el envase aprobado cambia de insumo por otro envase', async () => 
     JSON.stringify([{ id: l1, insumo_id: frasco }]),
   ]);
   const l = await fila(l1);
-  if (l.insumo_id !== frasco || l.estado !== 'APROBADO') throw new Error(JSON.stringify(l));
+  if (l.insumo_id !== frasco || l.estado !== 'APROBADO')
+    throw new Error(JSON.stringify(l));
 });
 await rechaza(
   'pero no por una materia prima',
