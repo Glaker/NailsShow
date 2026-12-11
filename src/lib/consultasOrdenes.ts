@@ -440,18 +440,28 @@ export const vencimientoISO = (texto: string): string | null => {
 /**
  * Producto que no trae fórmula: se envasa un granel comprado
  * (D-orden-producto-1). Se arma una fórmula en borrador con ese granel al
- * 100 %, así la pesada registra qué lote de granel se usó.
+ * 100 %, así la pesada registra qué lote de granel se usó. Sin granel (una
+ * toalla: la toalla y la estampa, 2026-12-11) la fórmula «Armado» va sin
+ * componentes y la orden se arma solo con sus materiales.
  */
+/** La fórmula sin componentes de un producto que no lleva granel. */
+export const VERSION_ARMADO = 'Armado';
+
 export function useCrearFormulaEnvasado() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (a: { productoId: string; granelId: string }) => {
+    mutationFn: async (a: { productoId: string; granelId: string | null }) => {
       const { data, error } = await gmp()
         .from('formulas_fabricacion')
-        .insert({ producto_id: a.productoId, version: 'Envasado', estado: 'BORRADOR' })
+        .insert({
+          producto_id: a.productoId,
+          version: a.granelId ? 'Envasado' : VERSION_ARMADO,
+          estado: 'BORRADOR',
+        })
         .select('id')
         .single();
       if (error) throw error;
+      if (!a.granelId) return data.id;
       const { error: e2 } = await gmp().from('formula_componentes').insert({
         formula_id: data.id,
         orden: 1,
@@ -581,9 +591,12 @@ export function useAbrirOrden() {
       unidades_previstas?: number | null;
       /** Lote del granel (opcional, 2026-12-10). */
       lote_insumo_id?: string | null;
+      /** Sin granel (2026-12-11): las etapas del granel quedan «no aplica». */
+      sin_granel?: boolean;
     }) => {
       const {
         pedidoId,
+        sin_granel,
         vencimiento,
         especificacion_id,
         unidades_previstas,
@@ -603,6 +616,13 @@ export function useAbrirOrden() {
         .select('id, numero')
         .single();
       if (error) throw error;
+      if (sin_granel) {
+        const { error: e3 } = await (gmp() as unknown as SupabaseClient).rpc(
+          'marcar_orden_sin_granel',
+          { p_orden_id: data.id },
+        );
+        if (e3) throw e3;
+      }
       if (pedidoId) {
         const { error: e2 } = await comercial().from('pedido_ordenes').insert({
           pedido_id: pedidoId,

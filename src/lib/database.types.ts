@@ -14761,6 +14761,10 @@ export type Database = {
       lote_despachable: { Args: { p_lote_id: string }; Returns: boolean }
       lote_es_envase: { Args: { p_lote_id: string }; Returns: boolean }
       lote_es_materia_prima: { Args: { p_lote_id: string }; Returns: boolean }
+      marcar_orden_sin_granel: {
+        Args: { p_orden_id: string }
+        Returns: undefined
+      }
       marcar_tarea_vista: { Args: { p_id: string }; Returns: undefined }
       nueva_version_especificacion: {
         Args: { p_id: string; p_motivo: string }

@@ -39,6 +39,7 @@ import {
   useAbrirOrden,
   useAnularOrden,
   useCrearFormulaEnvasado,
+  VERSION_ARMADO,
   vencimientoISO,
   vencimientoPorDefecto,
   useCrearEquipo,
@@ -307,6 +308,8 @@ export function ModalAbrirOrden({
   /* El producto no trae fórmula: se envasa un granel comprado. */
   const [sinFormula, setSinFormula] = useState(false);
   const [granelId, setGranelId] = useState<string | null>(null);
+  /* No lleva granel (2026-12-11): una toalla es la toalla y la estampa. */
+  const [sinGranel, setSinGranel] = useState(false);
   /* Qué bidón del granel (opcional, pedido del 2026-12-10). */
   const [loteGranel, setLoteGranel] = useState<string | null>(null);
   /* Hermanos (pedido del 2026-11-18): del mismo granel, unidades de cada uno
@@ -320,6 +323,8 @@ export function ModalAbrirOrden({
   const formula =
     delProducto.find((f) => f.id === formulaId) ?? delProducto[0] ?? undefined;
   const faltaFormula = !!producto && !formulas.isLoading && delProducto.length === 0;
+  /* Se arma con sus materiales: la orden va en unidades y sin etapas de granel. */
+  const armado = (faltaFormula && sinGranel) || formula?.version === VERSION_ARMADO;
   const textoVenc = vencimiento ?? (jornada ? vencimientoPorDefecto(jornada) : '');
   const vencValido = vencimientoISO(textoVenc) !== null;
   const n = (v: number | string) => (typeof v === 'number' ? v : Number(v || 0));
@@ -361,8 +366,8 @@ export function ModalAbrirOrden({
             ) / 1000,
         }
       : null;
-  const cantidadFinal = calculada?.cantidad ?? n(cantidad);
-  const unidadFinal = calculada?.unidad ?? unidad;
+  const cantidadFinal = armado ? unidadesTotales : (calculada?.cantidad ?? n(cantidad));
+  const unidadFinal = armado ? 'unidades' : (calculada?.unidad ?? unidad);
   const delDia =
     pedidoId === null && jornada ? enElPlan(pedidos.data ?? [], fechaISO(jornada)!) : [];
   const elegido = delDia.find((x) => x.clave === eleccion) ?? null;
@@ -375,6 +380,7 @@ export function ModalAbrirOrden({
     setProductoId(x.productoId);
     setFormulaId(null);
     setSinFormula(false);
+    setSinGranel(false);
   };
   const dd = jornada
     ? `${String(jornada.getDate()).padStart(2, '0')}/${String(jornada.getMonth() + 1).padStart(2, '0')}/${String(jornada.getFullYear()).slice(2)}`
@@ -438,6 +444,7 @@ export function ModalAbrirOrden({
             setProductoId(v);
             setFormulaId(null);
             setSinFormula(false);
+            setSinGranel(false);
             setGranelId(null);
             setLoteGranel(null);
             setDeHermanos({});
@@ -476,12 +483,30 @@ export function ModalAbrirOrden({
                 </Button>
                 <Button
                   variant={sinFormula ? 'filled' : 'default'}
-                  onClick={() => setSinFormula((x) => !x)}
+                  onClick={() => {
+                    setSinFormula((x) => !x);
+                    setSinGranel(false);
+                  }}
                 >
                   No trae fórmula (se envasa el granel)
                 </Button>
+                <Button
+                  variant={sinGranel ? 'filled' : 'default'}
+                  onClick={() => {
+                    setSinGranel((x) => !x);
+                    setSinFormula(false);
+                  }}
+                >
+                  No lleva granel (se arma con sus materiales)
+                </Button>
               </Group>
-              {sinFormula ? (
+              {sinGranel ? (
+                <Text size="sm">
+                  La orden va en unidades: descuenta solo los materiales del producto (por
+                  ejemplo, la toalla y la estampa). Sin pesada, elaboración ni control del
+                  granel; el producto terminado se controla y libera como siempre.
+                </Text>
+              ) : sinFormula ? (
                 <Select
                   label="¿Qué granel se envasa?"
                   description="La pesada va a registrar qué lote de ese granel se usó."
@@ -509,7 +534,7 @@ export function ModalAbrirOrden({
             </Stack>
           </Alert>
         ) : null}
-        {formula || (sinFormula && granelId) ? (
+        {!armado && (formula || (sinFormula && granelId)) ? (
           <SelectLoteGranel
             formulaId={formula?.id}
             granelId={formula ? null : granelId}
@@ -569,33 +594,39 @@ export function ModalAbrirOrden({
             value={jornada}
             onChange={(v) => setJornada(desdeCalendario(v))}
           />
-          <Stack gap={6}>
-            <NumberInput
-              label={`Cantidad teórica (${unidadFinal})`}
-              description={
-                calculada
-                  ? repHermanos.length > 0
-                    ? `Suma el granel de los ${numero(unidadesTotales)} frascos, hermanos incluidos`
-                    : `${numero(n(pu.valor), 3)} ${pu.unidad} × ${numero(n(unidades))} unidades`
-                  : undefined
-              }
-              min={0}
-              decimalScale={3}
-              value={calculada ? calculada.cantidad : cantidad}
-              onChange={setCantidad}
-              disabled={calculada !== null}
-            />
-            {/* En litros, la pesada pasa a kg con la densidad de la fórmula (calcular_lote). */}
-            <SegmentedControl
-              disabled={calculada !== null}
-              value={unidadFinal}
-              onChange={(v) => setUnidad(v as 'kg' | 'L')}
-              data={[
-                { label: 'kg', value: 'kg' },
-                { label: 'L', value: 'L' },
-              ]}
-            />
-          </Stack>
+          {armado ? (
+            <Text size="sm" style={{ alignSelf: 'center' }}>
+              Sin granel: la orden va por las unidades a producir.
+            </Text>
+          ) : (
+            <Stack gap={6}>
+              <NumberInput
+                label={`Cantidad teórica (${unidadFinal})`}
+                description={
+                  calculada
+                    ? repHermanos.length > 0
+                      ? `Suma el granel de los ${numero(unidadesTotales)} frascos, hermanos incluidos`
+                      : `${numero(n(pu.valor), 3)} ${pu.unidad} × ${numero(n(unidades))} unidades`
+                    : undefined
+                }
+                min={0}
+                decimalScale={3}
+                value={calculada ? calculada.cantidad : cantidad}
+                onChange={setCantidad}
+                disabled={calculada !== null}
+              />
+              {/* En litros, la pesada pasa a kg con la densidad de la fórmula (calcular_lote). */}
+              <SegmentedControl
+                disabled={calculada !== null}
+                value={unidadFinal}
+                onChange={(v) => setUnidad(v as 'kg' | 'L')}
+                data={[
+                  { label: 'kg', value: 'kg' },
+                  { label: 'L', value: 'L' },
+                ]}
+              />
+            </Stack>
+          )}
         </Group>
         <Group grow>
           <NumberInput
@@ -709,7 +740,7 @@ export function ModalAbrirOrden({
             }
             disabled={
               enviando ||
-              !(formula || (faltaFormula && sinFormula && granelId)) ||
+              !(formula || (faltaFormula && (sinGranel || (sinFormula && granelId)))) ||
               !producto ||
               !jornada ||
               !vencValido ||
@@ -722,8 +753,11 @@ export function ModalAbrirOrden({
                 const dia = fechaISO(jornada)!;
                 const formulaUsada =
                   formula?.id ??
-                  (granelId
-                    ? await crearEnvasado.mutateAsync({ productoId: producto, granelId })
+                  (sinGranel || granelId
+                    ? await crearEnvasado.mutateAsync({
+                        productoId: producto,
+                        granelId: sinGranel ? null : granelId,
+                      })
                     : null);
                 if (!formulaUsada) return;
                 // ponytail: dos llamadas, no una transacción. Si la orden falla,
@@ -750,7 +784,8 @@ export function ModalAbrirOrden({
                   vencimiento: vencimientoISO(textoVenc),
                   especificacion_id: esDT ? especId : null,
                   unidades_previstas: unidadesTotales > 0 ? unidadesTotales : null,
-                  lote_insumo_id: loteGranel,
+                  lote_insumo_id: armado ? null : loteGranel,
+                  sin_granel: armado,
                   pedidoId: pedidoId ?? elegido?.pedidoId ?? nueva ?? null,
                 });
                 setEleccion(null);
