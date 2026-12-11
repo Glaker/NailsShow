@@ -279,7 +279,7 @@ interface Props {
   editar?: { recepcion: Recepcion; lotes: LoteInsumo[] };
 }
 
-/** Un lote que ya pasó por calidad no cambia de insumo ni se quita (D-recepcion-5). */
+/** Un lote que ya pasó por calidad no se quita ni cambia sus casillas; el insumo, solo por otro del mismo tipo (D-recepcion-5, 2026-12-11). */
 const pasoPorCalidad = (estado?: string) =>
   estado !== undefined && estado !== 'RECIBIDO' && estado !== 'CUARENTENA';
 
@@ -828,9 +828,19 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                     <Grid.Col span={{ base: 12, sm: 7 }}>
                       <Select
                         label="Insumo"
-                        disabled={bloqueado}
+                        description={
+                          bloqueado
+                            ? 'Ya pasó por calidad: se corrige por otro insumo del mismo tipo.'
+                            : undefined
+                        }
                         placeholder="Buscar en el catálogo"
-                        data={opcionesInsumo}
+                        data={
+                          bloqueado
+                            ? opcionesInsumo.filter(
+                                (o) => porId.get(o.value)?.tipo === insumo?.tipo,
+                              )
+                            : opcionesInsumo
+                        }
                         searchable
                         onSearchChange={setBuscado}
                         nothingFoundMessage={

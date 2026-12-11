@@ -276,7 +276,12 @@ export function ModalEnvasado({
         />
         {finaliza ? (
           <NumberInput
-            label={`Granel obtenido (${orden.unidad})`}
+            /* Sin granel (2026-12-11) la orden va en unidades. */
+            label={
+              orden.unidad === 'unidades'
+                ? 'Unidades obtenidas'
+                : `Granel obtenido (${orden.unidad})`
+            }
             decimalScale={3}
             min={0}
             description={`Teórica: ${numero(teorica, 3)} ${orden.unidad}. Corregila si salió otra cantidad.`}
