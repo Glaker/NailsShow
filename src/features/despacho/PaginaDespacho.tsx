@@ -351,6 +351,7 @@ function TablaFacturas({
               <Table.Tr key={f.id} opacity={f.anulada_en ? 0.6 : 1}>
                 <Table.Td>{fecha(f.fecha)}</Table.Td>
                 <Table.Td fw={600}>
+                  {f.comprobante === 'NOTA_CREDITO' ? 'NC ' : ''}
                   {f.tipo} {f.numero}
                   {f.anulada_en ? (
                     <Text size="xs" c="red" fw={500}>

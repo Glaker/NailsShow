@@ -77,6 +77,8 @@ export interface FacturaXCargada {
   id: string;
   numero: string;
   tipo: string;
+  /** FACTURA o NOTA_CREDITO (20261211140000). */
+  comprobante: string;
   canal: Canal;
   fecha: string;
   cliente: string | null;
@@ -98,7 +100,7 @@ export function useFacturasX() {
         comercial()
           .from('facturas_x')
           .select(
-            'id, numero, tipo, canal, fecha, cliente, total, pedido_id, cargada_en, anulada_en, motivo_anulacion',
+            'id, numero, tipo, comprobante, canal, fecha, cliente, total, pedido_id, cargada_en, anulada_en, motivo_anulacion',
           )
           .order('cargada_en', { ascending: false })
           .order('id')
@@ -203,6 +205,33 @@ export function useAnularFactura() {
     onSuccess: () => {
       invalidar(qc);
       avisarExito('Factura anulada: el stock volvió. Ya la podés cargar de nuevo.');
+    },
+    onError: avisarError,
+  });
+}
+
+/**
+ * Nota de crédito X (20261211140000): con depósito, lo acreditado vuelve al
+ * stock; sin depósito (ajuste de precio), no mueve stock.
+ */
+export function useCargarNotaCredito() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: { nota: FacturaX; depositoId: string | null }) => {
+      const { data, error } = await (comercial() as unknown as SupabaseClient).rpc(
+        'cargar_nota_credito_x',
+        { p_nota: a.nota, p_deposito_id: a.depositoId },
+      );
+      if (error) throw error;
+      return data as ResultadoFacturaX;
+    },
+    onSuccess: (_r, a) => {
+      invalidar(qc);
+      avisarExito(
+        a.depositoId
+          ? 'Nota de crédito cargada: la mercadería volvió al stock.'
+          : 'Nota de crédito cargada, sin mover stock.',
+      );
     },
     onError: avisarError,
   });

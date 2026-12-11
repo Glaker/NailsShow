@@ -91,6 +91,20 @@ describe('parsearFacturaX', () => {
   });
 });
 
+// Nota de crédito X 00100-00001335 (2026-12-11): se reconoce como NC.
+describe('parsearFacturaX con una nota de crédito', () => {
+  const nc = parsearFacturaX([
+    [
+      i(300, 767, 'ORIGINAL'),
+      i(371, 809, 'NOTA DE CREDITO X'),
+      i(369, 794, 'Nº: 00100-00001335'),
+    ],
+  ]);
+  it('marca nota_credito y la letra', () => {
+    expect(nc).toMatchObject({ nota_credito: true, tipo: 'X', numero: '00100-00001335' });
+  });
+});
+
 // Factura J 0002-00004184: sin «U. Medida», las columnas se corren a la derecha.
 describe('parsearFacturaX con otra disposición de columnas', () => {
   const j = parsearFacturaX([

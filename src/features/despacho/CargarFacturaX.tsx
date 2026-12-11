@@ -33,6 +33,7 @@ import {
   type ResultadoFacturaX,
 } from '@/lib/consultasDespacho';
 import type { FilaVenta } from '@/lib/consultasVentas';
+import { NotaCreditoX } from './NotaCreditoX';
 
 const norm = (s: string | null | undefined) => (s ?? '').trim().toUpperCase();
 
@@ -294,7 +295,7 @@ export function CargarFacturaX({
         <Stack gap="md">
           <FileInput
             size="md"
-            label="PDF de la factura (X, J, C o B)"
+            label="PDF de la factura (X, J, C o B) o de la nota de crédito X"
             description="Se lee en este dispositivo: el PDF no se guarda."
             placeholder="Elegí el archivo"
             accept="application/pdf"
@@ -309,7 +310,9 @@ export function CargarFacturaX({
               {errorPdf}
             </Alert>
           ) : null}
-          {factura ? (
+          {factura?.nota_credito ? (
+            <NotaCreditoX nota={factura} onListo={salir} />
+          ) : factura ? (
             <>
               <Text size="sm">
                 Factura {factura.tipo} <b>{factura.numero}</b>
