@@ -33,6 +33,8 @@ export interface FacturaX {
   cliente: string | null;
   total: number | null;
   renglones: RenglonFacturaX[];
+  /** «NOTA DE CREDITO X» (2026-12-11): no descuenta; devuelve si la mercadería volvió. */
+  nota_credito?: boolean;
   /** SHA-256 de los bytes del PDF: la base no deja cargarlo dos veces (20261125140000). */
   pdf_sha256?: string;
 }
@@ -110,7 +112,9 @@ export function parsearFacturaX(paginas: ItemTexto[][]): FacturaX {
     return null;
   };
   const numero = buscar(/N[º°o]\s*:\s*(\d{4,5}-\d{6,8})/)?.[1] ?? '';
-  const tipo = buscar(/^FACT(?:URA|\.\s*ELECT\.)\s+([A-Z])$/)?.[1] ?? 'X';
+  const nc = buscar(/^NOTA DE CR[EÉ]DITO\s+([A-Z])$/i);
+  const tipo =
+    nc?.[1]?.toUpperCase() ?? buscar(/^FACT(?:URA|\.\s*ELECT\.)\s+([A-Z])$/)?.[1] ?? 'X';
   const alLado = (etiqueta: RegExp, desdeX = 0) => {
     const e = todas.find((i) => etiqueta.test(i.str.trim()));
     if (!e) return null;
@@ -175,6 +179,7 @@ export function parsearFacturaX(paginas: ItemTexto[][]): FacturaX {
   return {
     numero,
     tipo,
+    nota_credito: nc !== null,
     emisor_cuit,
     fecha,
     cliente,
