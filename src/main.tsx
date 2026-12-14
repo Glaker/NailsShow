@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Button } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 
 /*
  * Hojas de estilo de Mantine. El orden importa: `@mantine/core` primero, porque
@@ -28,6 +30,38 @@ window.addEventListener('vite:preloadError', (e) => {
 window.addEventListener('load', () => {
   setTimeout(() => sessionStorage.removeItem('recargo-por-version'), 10_000);
 });
+
+/*
+ * Una pestaña abierta varios días sigue con el código del día que se abrió
+ * (pedido del 2026-12-14: la recepción seguía con el insumo trabado tres días
+ * después de publicado el cambio). Al volver a la pestaña y cada 10 minutos se
+ * compara el script de index.html con el cargado; si cambió, se avisa. No se
+ * recarga sola: se perdería un formulario a medio llenar.
+ */
+const scriptDe = (html: string) => /\/assets\/index-[\w-]+\.js/.exec(html)?.[0];
+const cargado = scriptDe(document.documentElement.innerHTML);
+async function revisarVersion() {
+  if (!cargado || document.visibilityState !== 'visible') return;
+  try {
+    const r = await fetch('/', { cache: 'no-store' });
+    const nuevo = scriptDe(await r.text());
+    if (!nuevo || nuevo === cargado) return;
+    notifications.show({
+      id: 'version-nueva',
+      title: 'Hay una versión nueva del sistema',
+      message: (
+        <Button mt="xs" size="md" onClick={() => window.location.reload()}>
+          Actualizar ahora
+        </Button>
+      ),
+      autoClose: false,
+    });
+  } catch {
+    // Sin red no hay nada que avisar.
+  }
+}
+setInterval(() => void revisarVersion(), 10 * 60_000);
+document.addEventListener('visibilitychange', () => void revisarVersion());
 
 const contenedor = document.getElementById('root');
 if (!contenedor) {
