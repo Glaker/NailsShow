@@ -44,6 +44,7 @@ async function revisarVersion() {
   if (!cargado || document.visibilityState !== 'visible') return;
   try {
     const r = await fetch('/', { cache: 'no-store' });
+    if (!r.ok) return;
     const nuevo = scriptDe(await r.text());
     if (!nuevo || nuevo === cargado) return;
     notifications.show({
