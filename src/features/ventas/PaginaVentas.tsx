@@ -236,7 +236,7 @@ export function PaginaVentas() {
                 {filas.map((v, i) => (
                   <Table.Tr
                     key={v.id}
-                    className="fila-tocable fila-resumen"
+                    className={`fila-tocable fila-resumen${tono(v) ? ' fila-clara' : ''}`}
                     style={{ background: tono(v), '--i': Math.min(i, 12) }}
                     onClick={() => void navigate(`/ventas/${v.id}`)}
                   >

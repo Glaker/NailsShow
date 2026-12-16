@@ -460,6 +460,18 @@ textarea {
   transition: background-color var(--transicion);
 }
 
+/* Fila pintada con fondo claro (verde o naranja de Ventas): en modo oscuro el
+   texto quedaba claro sobre claro (pedido del 2026-12-16). Texto, grises y
+   etiquetas pasan a oscuro, en los dos modos. */
+.fila-clara {
+  --mantine-color-text: #1a1b1e;
+  --mantine-color-dimmed: #495057;
+  color: #1a1b1e;
+}
+.fila-clara .mantine-Badge-root {
+  color: #1a1b1e;
+}
+
 /* --------------------------------------------------------------------- *
  * Movimiento con gusto (pedido del 2026-10-01)
  *
