@@ -43,9 +43,9 @@ const sinAprobar = (v: FilaVenta) =>
 function tono(v: FilaVenta): string | undefined {
   if (sinAprobar(v)) return undefined;
   if (v.entregado_en && v.estado_pago === 'PAGO')
-    return 'var(--mantine-color-estadoAprobado-0)';
+    return 'var(--mantine-color-estadoAprobado-light)';
   if (v.a_producir > 0 || v.stock_ok === false || v.pendiente > 0)
-    return 'var(--mantine-color-orange-0)';
+    return 'var(--mantine-color-orange-light)';
   return undefined;
 }
 
@@ -236,7 +236,7 @@ export function PaginaVentas() {
                 {filas.map((v, i) => (
                   <Table.Tr
                     key={v.id}
-                    className={`fila-tocable fila-resumen${tono(v) ? ' fila-clara' : ''}`}
+                    className="fila-tocable fila-resumen"
                     style={{ background: tono(v), '--i': Math.min(i, 12) }}
                     onClick={() => void navigate(`/ventas/${v.id}`)}
                   >
