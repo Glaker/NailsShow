@@ -2517,3 +2517,14 @@ se puede tildar «Bajar también el stock (ajuste de stock)»: baja lo reservado
 como antes de D-factura-x-2. Sin tildar, solo cierra el pedido. Si después se
 carga la factura X, corrige contra lo que ya salió y no descuenta dos veces.
 **Implementado en** `20261124141900`.
+
+## Rama factura-decide-deposito (número definitivo al integrar en main)
+
+### D-factura-decide-deposito-1 · La factura decide de qué depósito se descuenta — adoptada 2026-12-17
+
+Pedido del usuario: el «Depósito: N» que trae el PDF de Holistor manda sobre
+el depósito del pedido y sobre Berna (Educadores y Minorista). Equivalencias
+dadas por el usuario: **6 Berna, 7 Calle 5, 3 fábrica (PTF)**, en
+`comercial.depositos_holistor`. Un número que no está en la tabla rechaza la
+carga; un PDF sin «Depósito:» sigue como antes. Lo ya cargado no se toca.
+**Implementado en** `20261217120000`.

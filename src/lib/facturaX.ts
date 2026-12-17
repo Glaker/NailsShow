@@ -32,6 +32,11 @@ export interface FacturaX {
   fecha: string | null; // ISO
   cliente: string | null;
   total: number | null;
+  /**
+   * «Depósito:» de Holistor (6 Berna, 7 Calle 5, 3 fábrica): la base descuenta
+   * de ese depósito (pedido del 2026-12-17). null si el PDF no lo trae.
+   */
+  deposito_holistor: number | null;
   renglones: RenglonFacturaX[];
   /** «NOTA DE CREDITO X» (2026-12-11): no descuenta; devuelve si la mercadería volvió. */
   nota_credito?: boolean;
@@ -132,6 +137,9 @@ export function parsearFacturaX(paginas: ItemTexto[][]): FacturaX {
   const fecha = f ? `${f[3]}-${f[2]}-${f[1]}` : null;
   const cliente = alLado(/^Señor\/res:$/, 60);
   const emisor_cuit = alLado(/^CUIT:$/) ?? '';
+  const depTxt =
+    alLado(/^Dep[oó]sito:$/i) ?? buscar(/^Dep[oó]sito:\s*(\d+)$/i)?.[1] ?? '';
+  const deposito_holistor = /^\d+$/.test(depTxt) ? Number(depTxt) : null;
   const totalTxt = (() => {
     const e = todas.find((i) => i.str.trim() === 'TOTAL:');
     if (!e) return null;
@@ -183,6 +191,7 @@ export function parsearFacturaX(paginas: ItemTexto[][]): FacturaX {
     emisor_cuit,
     fecha,
     cliente,
+    deposito_holistor,
     total: totalTxt === null ? null : numeroAr(totalTxt),
     renglones,
   };

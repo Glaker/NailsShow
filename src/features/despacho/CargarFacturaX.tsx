@@ -40,9 +40,17 @@ const norm = (s: string | null | undefined) => (s ?? '').trim().toUpperCase();
 /**
  * Cargar una factura de venta (D-factura-x-1, D-factura-x-2): se lee el PDF
  * en el navegador (no se guarda). Mayorista: factura X de un pedido, se compara
- * con el pedido. Educadores (J) y Minorista (C, B, X de mostrador): sin pedido,
- * baja el stock de Berna. Si un SKU queda en negativo, se cuenta acá.
+ * con el pedido. Educadores (J) y Minorista (C, B, X de mostrador): sin pedido.
+ * Descuenta del «Depósito:» de la factura; si no lo trae, del depósito del
+ * pedido o de Berna. Si un SKU queda en negativo, se cuenta acá.
  */
+/** Solo para mostrarlo: la equivalencia que vale es comercial.depositos_holistor (20261217120000). */
+const DEPOSITO_HOLISTOR: Record<number, string> = {
+  6: 'Berna',
+  7: 'Calle 5',
+  3: 'fábrica',
+};
+
 export function CargarFacturaX({
   abierto,
   cerrar,
@@ -319,6 +327,9 @@ export function CargarFacturaX({
                 {factura.fecha ? ` del ${fecha(factura.fecha)}` : ''} ·{' '}
                 {factura.cliente ?? ''}
                 {factura.total !== null ? ` · total $${numero(factura.total, 2)}` : ''}
+                {factura.deposito_holistor !== null
+                  ? ` · descuenta de ${DEPOSITO_HOLISTOR[factura.deposito_holistor] ?? `el depósito ${factura.deposito_holistor}`}`
+                  : ''}
               </Text>
               {repetida ? (
                 <Alert

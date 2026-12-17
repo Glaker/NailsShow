@@ -274,5 +274,53 @@ await rechaza(
   /Gerencia de Producción/,
 );
 
+// La factura decide el depósito (20261217120000): «Depósito: 7» es Calle 5.
+await como('naza@x');
+const C5 = (await uno(`select id from gmp.depositos where numero='C5'`)).id;
+const saldoEn = async (p, dep) =>
+  N(
+    (
+      await uno(
+        `select sum(cantidad) s from comercial.movimientos_pt where producto_id=$1 and deposito_id=$2`,
+        [p, dep],
+      )
+    ).s,
+  );
+const conDeposito = (json, n) =>
+  JSON.stringify({ ...JSON.parse(json), deposito_holistor: n });
+await prueba('minorista con «Depósito: 7» baja Calle 5, no Berna', async () => {
+  const [ber, c5] = [await saldoEn(p101, BER), await saldoEn(p101, C5)];
+  const r = (
+    await uno(`select comercial.cargar_factura_venta($1::jsonb) j`, [
+      conDeposito(venta('X', '0100-7001', 'MINORISTA', [['101', 2]]), 7),
+    ])
+  ).j;
+  if (r.deposito_id !== C5) throw new Error('depósito ' + r.deposito_id);
+  if ((await saldoEn(p101, C5)) !== c5 - 2)
+    throw new Error('C5 ' + (await saldoEn(p101, C5)));
+  if ((await saldoEn(p101, BER)) !== ber)
+    throw new Error('BER ' + (await saldoEn(p101, BER)));
+});
+await prueba('pedido de Berna con factura de Calle 5: manda la factura', async () => {
+  const v = await pedido('V-DEP7', [[p102, 1]]);
+  const [ber, c5] = [await saldoEn(p102, BER), await saldoEn(p102, C5)];
+  const r = (
+    await uno(`select comercial.cargar_factura_x($1, $2::jsonb) j`, [
+      v,
+      conDeposito(factura('0100-7002', [['102', 1]]), 7),
+    ])
+  ).j;
+  if (r.deposito_id !== C5) throw new Error('depósito ' + r.deposito_id);
+  if ((await saldoEn(p102, C5)) !== c5 - 1)
+    throw new Error('C5 ' + (await saldoEn(p102, C5)));
+  if ((await saldoEn(p102, BER)) !== ber)
+    throw new Error('BER ' + (await saldoEn(p102, BER)));
+});
+await rechaza(
+  'un depósito de Holistor desconocido no se adivina',
+  `select comercial.cargar_factura_venta('${conDeposito(venta('X', '0100-7003', 'MINORISTA', [['101', 1]]), 99)}'::jsonb)`,
+  /Depósito: 99/,
+);
+
 await invariantes();
 fin();
