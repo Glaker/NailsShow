@@ -2574,6 +2574,7 @@ las cantidades viejas (X 00100-00005862 y 00100-00005886 sin monómero). Ahora
 muestra qué cambia por código (cargado / este PDF), «Actualizar» es la acción
 principal e «Ignorar» pide un segundo toque. **Implementado en**
 `20261217150000` (`comercial.renglones_factura_cargada`) y `CargarFacturaX.tsx`.
+
 ### D-facturacion-emisores-1 · Facturar ventas sin pedido (minorista y educadores) · PROPUESTA
 
 **Contexto.** `comercial.facturas` exige un pedido. Minoristas y educadores no lo
