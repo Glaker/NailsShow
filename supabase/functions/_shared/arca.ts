@@ -25,7 +25,8 @@ export const AFIP_SDK_BASE = 'https://app.afipsdk.com/api/v1/afip';
 /** Lo que devuelve `comercial.preparar_factura()`. */
 export interface FacturaParaArca {
   factura_id: string;
-  pedido_numero: string;
+  /** Nulo en la nota de crédito sobre una factura de Holistor. */
+  pedido_numero: string | null;
   ambiente: 'HOMOLOGACION' | 'PRODUCCION';
   cuit_emisor: string;
   punto_venta: number;
@@ -71,7 +72,7 @@ export function entorno(ambiente: FacturaParaArca['ambiente']): 'dev' | 'prod' {
   return ambiente === 'PRODUCCION' ? 'prod' : 'dev';
 }
 
-export function cuerpoAuth(f: FacturaParaArca) {
+export function cuerpoAuth(f: Pick<FacturaParaArca, 'ambiente' | 'cuit_emisor'>) {
   return { environment: entorno(f.ambiente), tax_id: f.cuit_emisor, wsid: 'wsfe' };
 }
 
@@ -84,7 +85,11 @@ export function cuerpoUltimoAutorizado(f: FacturaParaArca, auth: AuthArca) {
   };
 }
 
-export function cuerpoConsultar(f: FacturaParaArca, auth: AuthArca, numero: number) {
+export function cuerpoConsultar(
+  f: Pick<FacturaParaArca, 'ambiente' | 'punto_venta' | 'codigo_arca'>,
+  auth: AuthArca,
+  numero: number,
+) {
   return {
     environment: entorno(f.ambiente),
     method: 'FECompConsultar',
@@ -179,6 +184,70 @@ export function leerUltimoAutorizado(
     };
   }
   return { numero: r.CbteNro };
+}
+
+/**
+ * El comprobante que ARCA tiene con ese número, ¿es el que se estaba emitiendo?
+ * Si otro sistema usó el mismo punto de venta, no hay que quedarse con su CAE.
+ */
+export function esElMismoComprobante(
+  consulta: unknown,
+  f: Pick<FacturaParaArca, 'importe_total' | 'doc_numero'>,
+): boolean {
+  const g = (
+    consulta as { FECompConsultarResult?: { ResultGet?: Record<string, unknown> } }
+  )?.FECompConsultarResult?.ResultGet;
+  return (
+    Number(g?.ImpTotal) === Number(f.importe_total) &&
+    Number(g?.DocNro ?? 0) === Number(f.doc_numero)
+  );
+}
+
+/** Lo que se escribe en la pantalla para la nota de crédito sobre una factura de Holistor. */
+export interface NotaCreditoExterna {
+  emisor_id: string;
+  cliente_id: string;
+  tipo: 'A' | 'B' | 'C';
+  punto_venta: number;
+  numero: number;
+  /** YYYY-MM-DD */
+  fecha: string;
+  /** Con IVA incluido. */
+  importe: number;
+}
+
+/** Forma y tipo de los datos; la base valida el resto. */
+export function esNotaCreditoExterna(
+  v: unknown,
+  esUuid: RegExp,
+): v is NotaCreditoExterna {
+  if (typeof v !== 'object' || v === null) return false;
+  const n = v as Record<string, unknown>;
+  const entero = (x: unknown, max: number) =>
+    Number.isInteger(x) && (x as number) > 0 && (x as number) <= max;
+  return (
+    typeof n.emisor_id === 'string' &&
+    esUuid.test(n.emisor_id) &&
+    typeof n.cliente_id === 'string' &&
+    esUuid.test(n.cliente_id) &&
+    (n.tipo === 'A' || n.tipo === 'B' || n.tipo === 'C') &&
+    entero(n.punto_venta, 99_999) &&
+    entero(n.numero, 99_999_999) &&
+    typeof n.fecha === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(n.fecha) &&
+    typeof n.importe === 'number' &&
+    Number.isFinite(n.importe) &&
+    n.importe > 0
+  );
+}
+
+/** Errores de FECompConsultar («602: No existen datos…»), para mostrarlos. */
+export function erroresConsulta(resp: unknown): string | null {
+  const err = (resp as { FECompConsultarResult?: { Errors?: { Err?: ErrorArca[] } } })
+    ?.FECompConsultarResult?.Errors?.Err;
+  return Array.isArray(err) && err.length > 0
+    ? err.map((e) => `${e.Code}: ${e.Msg}`).join(' | ')
+    : null;
 }
 
 /**

@@ -186,19 +186,21 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
 
   '/facturas': {
     queEs:
-      'Es la lista de las facturas emitidas desde cada pedido, con su estado y el CAE. Arriba hay tres contadores («Autorizadas», con el total; «Rechazadas»; y «Pendientes»), después los filtros y la tabla con comprobante, cliente, pedido, neto, IVA, total, estado y CAE o motivo. Acá solo se miran: las facturas se emiten desde el pedido. En «Emisores» están los que pueden facturar, con su punto de venta.',
+      'Es la lista de las facturas emitidas desde cada pedido, con su estado y el CAE. Arriba hay tres contadores («Autorizadas», con el total; «Rechazadas»; y «Pendientes»), después los filtros y la tabla con comprobante, cliente, pedido, neto, IVA, total, estado y CAE o motivo. Las facturas se emiten desde el pedido; acá se hace la nota de crédito de una factura de Holistor. En «Emisores» están los que pueden facturar, con su punto de venta.',
     porRol: {
       VENTAS: [
         'Arriba hay tres contadores: «Autorizadas» (con el total; las notas de crédito restan), «Rechazadas» y «Pendientes».',
         'Filtrá con «Todas», «Autorizadas», «Rechazadas» o «Pendientes».',
         'Cada fila muestra el comprobante y su fecha, el cliente, el pedido, el neto, el IVA y el total. Tocá el número de pedido para abrirlo.',
         'En «CAE / motivo» ves el CAE si está autorizada. Si está «Rechazada», dice el motivo que dio ARCA. Si está «Pendiente», dice «En curso» y se reintenta desde el pedido.',
-        'Desde esta pantalla no se emite ni se anula nada: se hace desde la ficha del pedido.',
+        'Las facturas de la app se emiten y se anulan desde la ficha del pedido.',
+        'Para una factura hecha en Holistor: «Nota de crédito sobre factura de Holistor». Copiá tipo, punto de venta, número y fecha, elegí el cliente, poné el importe y el motivo, y tocá «Verificar y emitir».',
       ],
       ADMINISTRACION: [
         'Ves todas las facturas y podés filtrarlas por estado con «Todas», «Autorizadas», «Rechazadas» o «Pendientes».',
         'La columna «CAE / motivo» muestra el CAE si está autorizada, o el motivo del rechazo.',
         'Para emitir, reintentar una pendiente o anular con nota de crédito, abrí el pedido (tocá su número) y usá los botones de ahí.',
+        'Para una factura hecha en Holistor: «Nota de crédito sobre factura de Holistor». Copiá tipo, punto de venta, número y fecha, elegí el cliente, poné el importe (todo o una parte) y el motivo, y tocá «Verificar y emitir».',
         'Las notas de crédito aparecen como comprobantes aparte y restan del total autorizado.',
       ],
       GERENCIA: [
@@ -213,6 +215,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       'Al facturar, «A nombre de» se elige en cada caso. Si el cliente ya pagó, se sugiere el emisor de la cuenta donde entró la plata (se define en Tesorería, al editar la cuenta). Si elegís otro, avisa, pero no lo impide.',
       'Con «Ver / imprimir», en cada factura o nota de crédito autorizada, se abre la hoja con el QR de ARCA para imprimirla o guardarla como PDF. Una pendiente o rechazada no se imprime. Los datos son los del día en que se emitió, aunque después cambien el cliente o el precio.',
       'Antes de emitir, completá el domicilio, la localidad y la provincia en «Clientes» y la forma de pago del pedido: salen en la factura y después no se pueden agregar.',
+      'La nota de crédito sobre una factura de Holistor se verifica antes en ARCA: si la factura no existe, no está autorizada, es de otro cliente o el importe la supera, no se emite. No cambia la cuenta corriente de la app, porque esa factura no está cargada. Si quedó «En curso», tocá «Reintentar» en su fila.',
       'Una factura autorizada no se edita ni se borra. Se corrige con una nota de crédito (en el pedido: «Anular con nota de crédito») y después se vuelve a facturar.',
       'Si aparece el aviso de «homologación», esas facturas son pruebas contra ARCA: no tienen validez fiscal.',
     ],

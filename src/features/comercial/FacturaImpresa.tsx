@@ -50,6 +50,9 @@ export function FacturaImpresa({
   const e = f.emisor_datos;
   const r = f.receptor_datos;
   const nota = f.comprobante === 'NOTA_CREDITO';
+  const asociada = f.asociada ?? f.externa;
+  // Lo que se informó a ARCA manda: 99 es sin identificar, como en el QR.
+  const tipoDoc = f.receptor_doc_tipo === 99 ? 'SIN_IDENTIFICAR' : r.tipo_documento;
   const hojas = repartirEnHojas(f.renglones);
 
   return (
@@ -104,14 +107,12 @@ export function FacturaImpresa({
               </p>
               <p>
                 <span>
-                  {r.tipo_documento === 'SIN_IDENTIFICAR'
-                    ? 'Documento'
-                    : TEXTO_DOCUMENTO[r.tipo_documento]}
+                  {tipoDoc === 'SIN_IDENTIFICAR' ? 'Documento' : TEXTO_DOCUMENTO[tipoDoc]}
                   :
                 </span>{' '}
-                {r.tipo_documento === 'SIN_IDENTIFICAR'
+                {tipoDoc === 'SIN_IDENTIFICAR'
                   ? 'Sin identificar'
-                  : r.tipo_documento === 'DNI'
+                  : tipoDoc === 'DNI'
                     ? numero(r.numero_documento)
                     : formatearCuit(r.numero_documento)}
               </p>
@@ -125,8 +126,8 @@ export function FacturaImpresa({
               {nota ? (
                 <p className="factura-asociado">
                   <span>Comprobante asociado:</span>{' '}
-                  {f.asociada
-                    ? `Factura ${f.asociada.tipo} ${nro(f.asociada.punto_venta, f.asociada.numero)} del ${fecha(f.asociada.fecha)}`
+                  {asociada
+                    ? `Factura ${asociada.tipo} ${nro(asociada.punto_venta, asociada.numero)} del ${fecha(asociada.fecha)}`
                     : '—'}
                   . <span>Motivo:</span> {f.motivo}
                 </p>
@@ -153,6 +154,28 @@ export function FacturaImpresa({
                 </tr>
               </thead>
               <tbody>
+                {f.externa ? (
+                  // Sobre una factura de Holistor no hay renglones: va el concepto.
+                  <tr>
+                    <td />
+                    <td className="izq">
+                      <div>
+                        Crédito sobre factura {f.externa.tipo}{' '}
+                        {nro(f.externa.punto_venta, f.externa.numero)}
+                      </div>
+                    </td>
+                    <td>1</td>
+                    <td>unidad</td>
+                    <td>{pesos(Number(f.importe_total))}</td>
+                    <td>0 %</td>
+                    {f.tipo === 'C' ? null : (
+                      <td>
+                        {f.alicuotas.length === 1 ? pct(f.alicuotas[0]!.alicuota) : '—'}
+                      </td>
+                    )}
+                    <td>{pesos(Number(f.importe_total))}</td>
+                  </tr>
+                ) : null}
                 {renglones.map((x) => (
                   <tr key={x.id}>
                     <td className="izq">{x.codigo}</td>

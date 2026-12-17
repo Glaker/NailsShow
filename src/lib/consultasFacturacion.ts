@@ -433,7 +433,9 @@ export function emisorSugerido<E extends Pick<Emisor, 'id' | 'cuit_emisor'>>(
 export type FacturaConDatos = Factura & {
   pedido: { numero: string } | null;
   cliente_ref: { razon_social: string } | null;
+  externa: ComprobanteAsociado | null;
 };
+type ComprobanteAsociado = Pick<Factura, 'tipo' | 'punto_venta' | 'numero' | 'fecha'>;
 
 export function useFacturas() {
   return useQuery({
@@ -442,7 +444,9 @@ export function useFacturas() {
       (await traerTodo((d, h) =>
         comercial()
           .from('facturas')
-          .select('*, pedido:pedidos(numero), cliente_ref:clientes(razon_social)')
+          .select(
+            '*, pedido:pedidos(numero), cliente_ref:clientes(razon_social), externa:facturas_externas(tipo, punto_venta, numero, fecha)',
+          )
           .order('creado_en', { ascending: false })
           .order('id')
           .range(d, h),
@@ -497,7 +501,8 @@ export type FacturaParaImprimir = Omit<
   receptor_datos: ReceptorImpreso;
   alicuotas: { Id: number; BaseImp: number; Importe: number; alicuota: number }[];
   renglones: Database['comercial']['Tables']['factura_renglones']['Row'][];
-  asociada: Pick<Factura, 'tipo' | 'punto_venta' | 'numero' | 'fecha'> | null;
+  asociada: ComprobanteAsociado | null;
+  externa: ComprobanteAsociado | null;
 };
 
 /** La factura con todo lo que va en la hoja impresa. */
@@ -509,7 +514,7 @@ export function useFacturaParaImprimir(id: string | undefined) {
       const { data, error } = await comercial()
         .from('facturas')
         .select(
-          '*, renglones:factura_renglones(*), asociada:factura_asociada_id(tipo, punto_venta, numero, fecha)',
+          '*, renglones:factura_renglones(*), asociada:factura_asociada_id(tipo, punto_venta, numero, fecha), externa:facturas_externas(tipo, punto_venta, numero, fecha)',
         )
         .eq('id', id!)
         .maybeSingle();
@@ -539,7 +544,7 @@ export interface ResultadoEmision {
  * ARCA rechaza (estado RECHAZADA con el motivo): eso no es un error de la
  * llamada, es una respuesta, y se muestra como tal.
  */
-async function emitir(body: Record<string, string>): Promise<ResultadoEmision> {
+async function emitir(body: Record<string, unknown>): Promise<ResultadoEmision> {
   if (MODO_PRACTICA) {
     throw new Error(
       'En el modo práctica no se emiten facturas: es una base de prueba, ARCA no se entera de nada.',
@@ -593,6 +598,40 @@ export function useEmitirFactura() {
         avisarExito(`Factura ${r.tipo} autorizada. CAE ${r.cae}.`);
     },
     // También si la llamada falla: ARCA pudo haber respondido y la factura quedar registrada.
+    onSettled: () => refrescarTrasEmitir(qc),
+    onError: avisarError,
+  });
+}
+
+export interface DatosNotaExterna {
+  emisor_id: string;
+  cliente_id: string;
+  tipo: 'A' | 'B' | 'C';
+  punto_venta: number;
+  numero: number;
+  fecha: string;
+  importe: number;
+}
+
+/**
+ * Nota de crédito sobre una factura de Holistor, o reintento de la que quedó en
+ * curso. La función verifica la original en ARCA antes de emitir.
+ */
+export function useEmitirNotaExterna() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      v: { datos: DatosNotaExterna; motivo: string } | { reintentar: string },
+    ) =>
+      emitir(
+        'datos' in v
+          ? { nota_credito_externa: v.datos, motivo: v.motivo }
+          : { reintentar: v.reintentar },
+      ),
+    onSuccess: (r) => {
+      if (r.estado === 'AUTORIZADA')
+        avisarExito(`Nota de crédito ${r.tipo} autorizada. CAE ${r.cae}.`);
+    },
     onSettled: () => refrescarTrasEmitir(qc),
     onError: avisarError,
   });

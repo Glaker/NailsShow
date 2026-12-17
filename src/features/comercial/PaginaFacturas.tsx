@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Alert,
+  Button,
   Paper,
   SegmentedControl,
   SimpleGrid,
@@ -16,18 +17,22 @@ import {
   IconFileInvoice,
   IconInfoCircle,
 } from '@tabler/icons-react';
+import { useTieneRol } from '@/features/auth/sesion';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { TarjetaIndicador } from '@/components/TarjetaIndicador';
 import { Vacio } from '@/components/Vacio';
 import { mensajeError } from '@/lib/consultas';
 import { fecha, numero } from '@/lib/formato';
 import {
+  ROLES_FACTURAN,
   nombreComprobante,
   numeroComprobante,
+  useEmitirNotaExterna,
   useFacturas,
   type EstadoFactura,
 } from '@/lib/consultasFacturacion';
 import { Emisores } from './Emisores';
+import { NotaCreditoExterna } from './NotaCreditoExterna';
 import {
   BadgeAmbiente,
   BadgeEstadoFactura,
@@ -47,7 +52,7 @@ export function PaginaFacturas() {
     <>
       <EncabezadoPagina
         titulo="Facturas"
-        descripcion="Emitidas desde cada pedido. Una factura autorizada no se modifica: se corrige con nota de crédito."
+        descripcion="Emitidas desde la app. Una factura autorizada no se modifica: se corrige con nota de crédito."
       />
       <SegmentedControl
         size="md"
@@ -66,6 +71,8 @@ export function PaginaFacturas() {
 
 function ListaFacturas() {
   const facturas = useFacturas();
+  const puedeFacturar = useTieneRol(...ROLES_FACTURAN);
+  const reintentar = useEmitirNotaExterna();
   const [vista, setVista] = useState<'todas' | EstadoFactura>('todas');
 
   const todas = facturas.data ?? [];
@@ -108,9 +115,15 @@ function ListaFacturas() {
             valor={String(todas.filter((f) => f.estado === 'PENDIENTE').length)}
             icono={IconFileInvoice}
             color="estadoEnAnalisis"
-            detalle="En curso o sin respuesta: se reintentan desde el pedido."
+            detalle="En curso o sin respuesta: se reintentan desde el pedido, o acá si son de una factura de Holistor."
           />
         </SimpleGrid>
+
+        {puedeFacturar ? (
+          <div>
+            <NotaCreditoExterna />
+          </div>
+        ) : null}
 
         <SegmentedControl
           size="md"
@@ -184,6 +197,11 @@ function ListaFacturas() {
                           >
                             {f.pedido.numero}
                           </Text>
+                        ) : f.externa ? (
+                          <Text size="sm" c="dimmed">
+                            Factura de Holistor {f.externa.tipo}{' '}
+                            {numeroComprobante(f.externa)}
+                          </Text>
                         ) : null}
                       </Table.Td>
                       <Table.Td ta="right">
@@ -213,13 +231,26 @@ function ListaFacturas() {
                             <BotonImprimirFactura factura={f} />
                           </>
                         ) : (
-                          <Text
-                            size="sm"
-                            c={f.estado === 'RECHAZADA' ? 'estadoRechazado' : 'dimmed'}
-                            maw={320}
-                          >
-                            {f.motivo_rechazo ?? 'En curso'}
-                          </Text>
+                          <>
+                            <Text
+                              size="sm"
+                              c={f.estado === 'RECHAZADA' ? 'estadoRechazado' : 'dimmed'}
+                              maw={320}
+                            >
+                              {f.motivo_rechazo ?? 'En curso'}
+                            </Text>
+                            {puedeFacturar && f.estado === 'PENDIENTE' && f.externa ? (
+                              <Button
+                                size="sm"
+                                mt={4}
+                                variant="light"
+                                loading={reintentar.isPending}
+                                onClick={() => reintentar.mutate({ reintentar: f.id })}
+                              >
+                                Reintentar
+                              </Button>
+                            ) : null}
+                          </>
                         )}
                       </Table.Td>
                     </Table.Tr>

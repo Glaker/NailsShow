@@ -2630,3 +2630,22 @@ tiene. Los otros 64 responden «todavía no salió nada» al emitir.
 
 **Mientras tanto.** Los pedidos de venta no se facturan desde la app.
 **Decide.** Administración.
+
+### D-nc-factura-holistor-1 · Dónde resta la nota de crédito sobre una factura de Holistor
+
+**Contexto.** La factura original no está en la app, así que su nota de crédito
+corrige algo que los reportes nunca sumaron.
+**Criterio aplicado (2026-12-17), a confirmar.**
+
+- **Resta** en IVA ventas, ventas del mes y resultado mensual: es un comprobante
+  emitido en el mes.
+- **No resta** en ventas por producto ni en el resultado de gestión (no tiene
+  renglones), en el tope del monotributo ni en la cuenta corriente del cliente
+  (ninguno de los dos sumó la factura). La pantalla avisa que el saldo se corrige
+  donde está cargada la factura.
+
+**Límites.** La app no ve las notas de crédito que ya se hayan hecho en Holistor
+sobre la misma factura: la pantalla pide revisarlo. Una nota parcial sobre una
+factura con más de una alícuota de IVA, o con importes exentos o percepciones, se
+hace en Holistor.
+**Decide.** Administración, con el estudio contable.

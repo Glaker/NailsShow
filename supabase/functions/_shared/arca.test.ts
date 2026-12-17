@@ -3,6 +3,9 @@ import {
   cuerpoAuth,
   cuerpoSolicitar,
   entorno,
+  erroresConsulta,
+  esElMismoComprobante,
+  esNotaCreditoExterna,
   leerUltimoAutorizado,
   respuestaDesdeConsulta,
   sinAuth,
@@ -50,6 +53,56 @@ describe('ambiente', () => {
       tax_id: '20409378472',
       wsid: 'wsfe',
     });
+  });
+});
+
+describe('reintento', () => {
+  const consulta = (ImpTotal: number, DocNro: number | string) => ({
+    FECompConsultarResult: { ResultGet: { ImpTotal, DocNro } },
+  });
+  it('recupera el CAE solo si el comprobante es el mismo', () => {
+    const f = { importe_total: 121, doc_numero: '0' };
+    expect(esElMismoComprobante(consulta(121, 0), f)).toBe(true);
+    expect(esElMismoComprobante(consulta(121, '30111222'), f)).toBe(false);
+    expect(esElMismoComprobante(consulta(122, 0), f)).toBe(false);
+    expect(esElMismoComprobante({}, f)).toBe(false);
+  });
+});
+
+describe('nota de crédito sobre una factura de Holistor', () => {
+  const uuid = /^[0-9a-f-]{36}$/;
+  const id = '00000000-0000-4000-8000-000000000001';
+  const datos = {
+    emisor_id: id,
+    cliente_id: id,
+    tipo: 'A',
+    punto_venta: 20,
+    numero: 1500,
+    fecha: '2026-12-10',
+    importe: 135400,
+  };
+  it('acepta los datos completos', () => {
+    expect(esNotaCreditoExterna(datos, uuid)).toBe(true);
+  });
+  it.each([
+    ['sin emisor', { emisor_id: undefined }],
+    ['tipo inventado', { tipo: 'X' }],
+    ['número como texto', { numero: '1500' }],
+    ['importe negativo', { importe: -1 }],
+    ['importe infinito', { importe: Infinity }],
+    ['fecha con otro formato', { fecha: '10/12/2026' }],
+  ])('rechaza %s', (_n, cambio) => {
+    expect(esNotaCreditoExterna({ ...datos, ...cambio }, uuid)).toBe(false);
+  });
+  it('lee el error de ARCA cuando el comprobante no existe', () => {
+    expect(
+      erroresConsulta({
+        FECompConsultarResult: {
+          Errors: { Err: [{ Code: 602, Msg: 'No existen datos' }] },
+        },
+      }),
+    ).toBe('602: No existen datos');
+    expect(erroresConsulta({ FECompConsultarResult: { ResultGet: {} } })).toBeNull();
   });
 });
 
