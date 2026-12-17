@@ -386,8 +386,19 @@ textarea {
     overflow: visible !important;
   }
 
-  .hoja-factura {
+  /* Toda la app en la misma página con nombre: si lo que sigue a la hoja
+     quedara en la página por defecto, saldría una en blanco. */
+  body:has(.facturas-impresas) {
     page: factura;
+  }
+
+  /* El margen de la pantalla correría la hoja y sumaría una en blanco. */
+  .mantine-AppShell-main:has(.facturas-impresas) {
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+
+  .hoja-factura {
     margin: 0 !important;
     box-shadow: none !important;
     break-after: page;

@@ -49,6 +49,7 @@ export const SUBRUTAS: SubrutaCatalogo[] = [
  */
 export const SUBRUTAS_EXCLUIDAS = [
   '/cotizaciones/:id/pdf',
+  '/facturas/:id/imprimir',
   '/recibos-sueldo/:empleadoId/:mes',
 ];
 

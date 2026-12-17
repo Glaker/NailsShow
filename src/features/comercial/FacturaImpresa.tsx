@@ -171,7 +171,11 @@ export function FacturaImpresa({
             </table>
 
             <footer className="factura-pie">
-              {ultima ? <Totales factura={f} qr={qr} /> : <p>Continúa en la hoja siguiente.</p>}
+              {ultima ? (
+                <Totales factura={f} qr={qr} />
+              ) : (
+                <p>Continúa en la hoja siguiente.</p>
+              )}
               <p className="factura-hoja">
                 Hoja {i + 1} de {hojas.length}
               </p>
@@ -183,7 +187,13 @@ export function FacturaImpresa({
   );
 }
 
-function Totales({ factura: f, qr }: { factura: FacturaParaImprimir; qr: string | null }) {
+function Totales({
+  factura: f,
+  qr,
+}: {
+  factura: FacturaParaImprimir;
+  qr: string | null;
+}) {
   const total = Number(f.importe_total);
   return (
     <>

@@ -1146,6 +1146,14 @@ el CUIT propio en producción.
    Prueba: `probar_iva_total.mjs`, con dos facturas reales de Holistor. Falta
    confirmar en homologación que ARCA acepta esos importes.
 
+3. **Factura imprimible con QR** (`20261217160000`): «Ver / imprimir» en cada
+   comprobante autorizado (`/facturas/:id/imprimir`), A4, con los datos de emisor
+   y receptor guardados al emitir. Ni pendientes ni rechazadas (RN-58). En
+   producción no se emite si al emisor le faltan domicilio, Ingresos Brutos o
+   inicio de actividades. Pruebas: `probar_factura_imprimible.mjs`,
+   `facturaImpresa.test.ts` y `e2e/factura-impresa.spec.ts`. El N° de cliente y
+   el renglón de envío no se imprimen: no existen en la app.
+
 **Bloqueo encontrado (D-facturacion-iva-total-1):** los pedidos de venta no se
 pueden facturar electrónicamente hasta decidir qué cantidades toma la factura.
 

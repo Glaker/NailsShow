@@ -78,9 +78,8 @@ await prueba('mudar al cliente y al emisor no cambia la factura', async () => {
   igual(await foto(fac), original);
 });
 await prueba('la nota de crédito lleva los datos de su factura', async () => {
-  const nc = (
-    await uno(`select comercial.preparar_nota_credito($1,'prueba') f`, [fac])
-  ).f.factura_id;
+  const nc = (await uno(`select comercial.preparar_nota_credito($1,'prueba') f`, [fac])).f
+    .factura_id;
   igual(await foto(nc), original);
   await autorizar(nc, 1);
 });
