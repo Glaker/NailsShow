@@ -47,6 +47,8 @@ const esquema = z
     tipo_documento: z.enum(['CUIT', 'CUIL', 'DNI', 'SIN_IDENTIFICAR']),
     numero_documento: z.string().trim(),
     domicilio: z.string().trim(),
+    localidad: z.string().trim(),
+    provincia: z.string().trim(),
     email: z
       .string()
       .trim()
@@ -129,6 +131,8 @@ export function FormularioCliente({
       numero_documento:
         cliente && cliente.numero_documento !== '0' ? cliente.numero_documento : '',
       domicilio: cliente?.domicilio ?? '',
+      localidad: cliente?.localidad ?? '',
+      provincia: cliente?.provincia ?? '',
       email: cliente?.email ?? '',
       activo: cliente?.activo ?? true,
     },
@@ -161,6 +165,8 @@ export function FormularioCliente({
                   ? '0'
                   : v.numero_documento.replace(/[^0-9]/g, ''),
               domicilio: v.domicilio.trim() || null,
+              localidad: v.localidad.trim() || null,
+              provincia: v.provincia.trim() || null,
               email: v.email.trim() || null,
               activo: v.activo,
             },
@@ -248,6 +254,18 @@ export function FormularioCliente({
           </Alert>
         ) : null}
         <TextInput label="Domicilio" {...form.getInputProps('domicilio')} />
+        <Group grow align="flex-start" wrap="wrap">
+          <TextInput
+            label="Localidad"
+            style={{ minWidth: 160 }}
+            {...form.getInputProps('localidad')}
+          />
+          <TextInput
+            label="Provincia"
+            style={{ minWidth: 160 }}
+            {...form.getInputProps('provincia')}
+          />
+        </Group>
         <TextInput label="Correo" type="email" {...form.getInputProps('email')} />
         {cliente ? (
           <Switch

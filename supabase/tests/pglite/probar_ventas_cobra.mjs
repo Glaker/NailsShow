@@ -2,6 +2,11 @@
 // (20261026160200, D-clientes-cc-1).
 import { banco } from './lib.mjs';
 const { db, q, uno, prueba, rechaza, como, usuario, fin, invariantes } = await banco();
+// Emisor de las facturas en producción, con lo que la factura impresa exige.
+await q(
+  `insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, razon_social, condicion_iva, domicilio, iibb, inicio_actividades, vigente)
+   values ('PRODUCCION','20409378472','Prueba','RESPONSABLE_INSCRIPTO','Calle 1','1','2016-02-05',false)`,
+);
 await usuario('diego@x', 'ADMINISTRACION', 'ADMINISTRACION');
 await usuario('mati@x', 'VENTAS', 'ADMINISTRACION');
 await usuario('op@x', 'PRODUCCION');
@@ -28,7 +33,7 @@ const prod = (
   await uno(`select id from gmp.productos where activo order by codigo_interno limit 1`)
 ).id;
 await q(
-  `insert into comercial.pedido_renglones (pedido_id, producto_id, cantidad, precio_unitario) values ($1,$2,1,1000)`,
+  `insert into comercial.pedido_renglones (pedido_id, producto_id, cantidad, precio_unitario, alicuota_iva) values ($1,$2,1,1000,0)`,
   [ped, prod],
 );
 const fac = (

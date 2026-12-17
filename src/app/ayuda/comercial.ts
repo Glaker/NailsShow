@@ -211,6 +211,8 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
     aTener: [
       '«Emisores»: los datos que se imprimen, el punto de venta de cada canal y el tope del monotributo. Los cambia Gerencia o el Administrador del sistema. Un emisor nuevo queda «Sin activar» hasta que se lo active; en producción, recién cuando su certificado está cargado.',
       'Al facturar, «A nombre de» se elige en cada caso. Si el cliente ya pagó, se sugiere el emisor de la cuenta donde entró la plata (se define en Tesorería, al editar la cuenta). Si elegís otro, avisa, pero no lo impide.',
+      'Con «Ver / imprimir», en cada factura o nota de crédito autorizada, se abre la hoja con el QR de ARCA para imprimirla o guardarla como PDF. Una pendiente o rechazada no se imprime. Los datos son los del día en que se emitió, aunque después cambien el cliente o el precio.',
+      'Antes de emitir, completá el domicilio, la localidad y la provincia en «Clientes» y la forma de pago del pedido: salen en la factura y después no se pueden agregar.',
       'Una factura autorizada no se edita ni se borra. Se corrige con una nota de crédito (en el pedido: «Anular con nota de crédito») y después se vuelve a facturar.',
       'Si aparece el aviso de «homologación», esas facturas son pruebas contra ARCA: no tienen validez fiscal.',
     ],

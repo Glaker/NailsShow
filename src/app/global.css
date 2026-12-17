@@ -381,6 +381,271 @@ textarea {
     size: A4 portrait;
     margin: 8mm;
   }
+
+  .facturas-impresas {
+    overflow: visible !important;
+  }
+
+  /* Toda la app en la misma página con nombre: si lo que sigue a la hoja
+     quedara en la página por defecto, saldría una en blanco. */
+  body:has(.facturas-impresas) {
+    page: factura;
+  }
+
+  /* El margen de la pantalla correría la hoja y sumaría una en blanco. */
+  .mantine-AppShell-main:has(.facturas-impresas) {
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+
+  .hoja-factura {
+    margin: 0 !important;
+    box-shadow: none !important;
+    break-after: page;
+    break-inside: avoid;
+  }
+
+  .hoja-factura:last-child {
+    break-after: auto;
+  }
+
+  /* La hoja ya trae sus márgenes. */
+  @page factura {
+    size: A4 portrait;
+    margin: 0;
+  }
+}
+
+/* --------------------------------------------------------------------- *
+ * Factura (FacturaImpresa): hojas A4 en milímetros, iguales en pantalla y
+ * en papel. Siempre blanco y negro, también en tema oscuro.
+ * --------------------------------------------------------------------- */
+
+.facturas-impresas {
+  overflow-x: auto;
+}
+
+.hoja-factura {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 210mm;
+  /* Un milímetro menos que A4: el redondeo no agrega una hoja en blanco. */
+  height: 296mm;
+  margin: 0 auto 16px;
+  padding: 10mm;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+  font-size: 9pt;
+  line-height: 1.35;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.25);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.hoja-factura p,
+.hoja-factura h1,
+.hoja-factura h2,
+.hoja-factura dl,
+.hoja-factura dd {
+  margin: 0;
+}
+
+.factura-marca {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 280mm;
+  text-align: center;
+  font-size: 32pt;
+  font-weight: 800;
+  color: rgba(200, 0, 0, 0.16);
+  transform: translate(-50%, -50%) rotate(-50deg);
+  pointer-events: none;
+}
+
+.factura-encabezado {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 38mm;
+  border: 0.3mm solid #000;
+}
+
+.factura-letra {
+  position: absolute;
+  top: -0.3mm;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 18mm;
+  padding: 1mm 0;
+  border: 0.3mm solid #000;
+  background: #fff;
+  transform: translateX(-50%);
+}
+
+.factura-letra b {
+  font-size: 24pt;
+  line-height: 1;
+}
+
+.factura-letra span {
+  font-size: 6.5pt;
+  white-space: nowrap;
+}
+
+.factura-emisor {
+  display: flex;
+  gap: 3mm;
+  padding: 3mm 12mm 3mm 3mm;
+}
+
+.factura-emisor img {
+  width: 20mm;
+  height: 20mm;
+  object-fit: contain;
+}
+
+.factura-emisor h1 {
+  font-size: 12pt;
+  line-height: 1.2;
+}
+
+.factura-numero {
+  padding: 3mm 3mm 3mm 13mm;
+  border-left: 0.3mm solid #000;
+}
+
+.factura-numero h2 {
+  font-size: 13pt;
+  line-height: 1.2;
+}
+
+.factura-numero .factura-nro {
+  font-size: 11pt;
+  font-weight: 700;
+}
+
+.factura-receptor {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 0.5mm 4mm;
+  padding: 2mm 3mm;
+  border: 0.3mm solid #000;
+  border-top: 0;
+}
+
+.factura-receptor span,
+.factura-iva-incluido {
+  color: #444;
+}
+
+.factura-asociado {
+  grid-column: 1 / -1;
+}
+
+.factura-renglones {
+  width: 100%;
+  margin-top: 3mm;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 8pt;
+}
+
+.factura-renglones th {
+  height: 6mm;
+  background: #e9ecef;
+  border: 0.3mm solid #000;
+  border-width: 0.3mm 0;
+}
+
+.factura-renglones th,
+.factura-renglones td {
+  padding: 0 1mm;
+  text-align: right;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Alto fijo: repartirEnHojas cuenta renglones, no milímetros. */
+.factura-renglones td {
+  height: 6mm;
+  border-bottom: 0.1mm solid #adb5bd;
+}
+
+.factura-renglones .izq {
+  text-align: left;
+}
+
+/* Hasta dos líneas de descripción en el alto del renglón. */
+.factura-renglones td div {
+  display: -webkit-box;
+  max-height: 5.8mm;
+  overflow: hidden;
+  white-space: normal;
+  font-size: 7.5pt;
+  line-height: 2.85mm;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.factura-pie {
+  margin-top: auto;
+}
+
+.factura-totales {
+  display: flex;
+  justify-content: space-between;
+  gap: 6mm;
+  padding: 2mm 3mm;
+  border: 0.3mm solid #000;
+}
+
+.factura-totales dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.5mm 6mm;
+  white-space: nowrap;
+}
+
+.factura-totales dd {
+  text-align: right;
+}
+
+.factura-totales .grande {
+  font-size: 12pt;
+  font-weight: 700;
+}
+
+.factura-iva-incluido {
+  font-size: 7.5pt;
+}
+
+.factura-transparencia {
+  margin-top: 2mm;
+  padding: 1.5mm 3mm;
+  border: 0.3mm solid #000;
+}
+
+.factura-cae {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  margin-top: 2mm;
+}
+
+.factura-cae img,
+.factura-sin-qr {
+  width: 30mm;
+  height: 30mm;
+}
+
+.factura-hoja {
+  text-align: right;
 }
 
 /* --------------------------------------------------------------------- *

@@ -598,7 +598,9 @@ export type Database = {
           domicilio: string | null
           email: string | null
           id: string
+          localidad: string | null
           numero_documento: string
+          provincia: string | null
           razon_social: string
           tercero_id: string | null
           tipo_documento: Database["comercial"]["Enums"]["tipo_documento_enum"]
@@ -612,7 +614,9 @@ export type Database = {
           domicilio?: string | null
           email?: string | null
           id?: string
+          localidad?: string | null
           numero_documento: string
+          provincia?: string | null
           razon_social: string
           tercero_id?: string | null
           tipo_documento: Database["comercial"]["Enums"]["tipo_documento_enum"]
@@ -625,7 +629,9 @@ export type Database = {
           domicilio?: string | null
           email?: string | null
           id?: string
+          localidad?: string | null
           numero_documento?: string
+          provincia?: string | null
           razon_social?: string
           tercero_id?: string | null
           tipo_documento?: Database["comercial"]["Enums"]["tipo_documento_enum"]
@@ -2899,6 +2905,7 @@ export type Database = {
           comprobante: string
           creado_en: string
           cuit_emisor: string
+          emisor_datos: NonNullable<Json>
           emitida_por: string
           estado: Database["comercial"]["Enums"]["estado_factura_enum"]
           factura_asociada_id: string | null
@@ -2913,6 +2920,7 @@ export type Database = {
           pedido_id: string
           punto_venta: number
           receptor_condicion_iva: number
+          receptor_datos: NonNullable<Json>
           receptor_doc_numero: string
           receptor_doc_tipo: number
           respuesta_arca: Json | null
@@ -2932,6 +2940,7 @@ export type Database = {
           comprobante?: string
           creado_en?: string
           cuit_emisor: string
+          emisor_datos: NonNullable<Json>
           emitida_por?: string
           estado?: Database["comercial"]["Enums"]["estado_factura_enum"]
           factura_asociada_id?: string | null
@@ -2946,6 +2955,7 @@ export type Database = {
           pedido_id: string
           punto_venta: number
           receptor_condicion_iva: number
+          receptor_datos: NonNullable<Json>
           receptor_doc_numero: string
           receptor_doc_tipo: number
           respuesta_arca?: Json | null
@@ -2964,6 +2974,7 @@ export type Database = {
           comprobante?: string
           creado_en?: string
           cuit_emisor?: string
+          emisor_datos?: NonNullable<Json>
           emitida_por?: string
           estado?: Database["comercial"]["Enums"]["estado_factura_enum"]
           factura_asociada_id?: string | null
@@ -2978,6 +2989,7 @@ export type Database = {
           pedido_id?: string
           punto_venta?: number
           receptor_condicion_iva?: number
+          receptor_datos?: NonNullable<Json>
           receptor_doc_numero?: string
           receptor_doc_tipo?: number
           respuesta_arca?: Json | null
@@ -10789,6 +10801,19 @@ export type Database = {
           p_reparto: Json
         }
         Returns: number
+      }
+      renglones_factura_cargada: {
+        Args: {
+          p_emisor_cuit: string
+          p_numero: string
+          p_pdf_sha256: string
+          p_tipo: string
+        }
+        Returns: {
+          cantidad: number
+          codigo: string
+          descripcion: string
+        }[]
       }
       repartir_stock_hermanos: {
         Args: {

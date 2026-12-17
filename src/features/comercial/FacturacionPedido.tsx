@@ -17,7 +17,12 @@ import {
   Textarea,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { IconAlertTriangle, IconFileInvoice, IconReceipt } from '@tabler/icons-react';
+import {
+  IconAlertTriangle,
+  IconFileInvoice,
+  IconPrinter,
+  IconReceipt,
+} from '@tabler/icons-react';
 import { useTieneRol } from '@/features/auth/sesion';
 import { mensajeError } from '@/lib/consultas';
 import { fecha, fechaHora, numero } from '@/lib/formato';
@@ -282,6 +287,22 @@ export function BadgeAmbiente({ ambiente }: { ambiente: 'HOMOLOGACION' | 'PRODUC
   ) : null;
 }
 
+/** Solo para las autorizadas (RN-58); la página lo vuelve a controlar. */
+export function BotonImprimirFactura({ factura }: { factura: Pick<Factura, 'id'> }) {
+  return (
+    <Button
+      component={Link}
+      to={`/facturas/${factura.id}/imprimir`}
+      size="sm"
+      mt={4}
+      variant="light"
+      leftSection={<IconPrinter size={16} />}
+    >
+      Ver / imprimir
+    </Button>
+  );
+}
+
 /**
  * Factura del pedido: las emitidas (autorizadas, rechazadas con su motivo, y
  * las notas de crédito que las anulan) y los botones para emitir y anular. La
@@ -339,6 +360,12 @@ export function SeccionFactura({
   if (!pendiente && vigentes.length > 1 && !emisor)
     faltas.push('elegí a nombre de quién');
 
+  // Lo que la factura impresa muestra y acá falta: se avisa, no se frena.
+  const sinImprimir = [
+    !cliente?.domicilio && 'el domicilio del cliente',
+    !pedido.forma_pago && 'la condición de venta (forma de pago del pedido)',
+  ].filter(Boolean);
+
   function confirmarEmision() {
     const clase = cliente
       ? claseFactura(cliente.condicion_iva, emisor?.condicion_iva)
@@ -357,6 +384,12 @@ export function SeccionFactura({
             . Se pide el CAE a ARCA: una factura autorizada no se modifica ni se borra; se
             corrige con nota de crédito.
           </Text>
+          {sinImprimir.length > 0 ? (
+            <Text size="sm" c="estadoEnAnalisis">
+              La factura impresa va a salir sin {sinImprimir.join(' ni ')}: después no se
+              puede completar.
+            </Text>
+          ) : null}
         </Stack>
       ),
       labels: { confirm: 'Emitir', cancel: 'Volver' },
@@ -538,6 +571,7 @@ export function SeccionFactura({
                             <Text size="xs" c="dimmed">
                               Vence {fecha(f.cae_vencimiento)}
                             </Text>
+                            <BotonImprimirFactura factura={f} />
                           </>
                         ) : (
                           <Text

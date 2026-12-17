@@ -104,8 +104,9 @@ begin
   -- Emisor de práctica en «producción» para que las facturas se vean como
   -- reales en las cuentas corrientes. CUIT inventado; no hay certificado.
   update comercial.configuracion_fiscal set vigente = false where vigente;
-  insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, razon_social, condicion_iva, observacion)
+  insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, razon_social, condicion_iva, domicilio, iibb, inicio_actividades, observacion)
     values ('PRODUCCION', '30711111111', 'Nail Show SRL (práctica)', 'RESPONSABLE_INSCRIPTO',
+            'Domicilio inventado 123', '30711111111', '2016-02-05',
             'Emisor inventado de la base de práctica. No existe en ARCA.');
   insert into comercial.puntos_venta (emisor_id, canal, punto_venta)
     select c.id, k.canal, 9 from comercial.configuracion_fiscal c
