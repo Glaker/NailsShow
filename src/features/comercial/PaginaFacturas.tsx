@@ -28,7 +28,11 @@ import {
   type EstadoFactura,
 } from '@/lib/consultasFacturacion';
 import { Emisores } from './Emisores';
-import { BadgeAmbiente, BadgeEstadoFactura } from './FacturacionPedido';
+import {
+  BadgeAmbiente,
+  BadgeEstadoFactura,
+  BotonImprimirFactura,
+} from './FacturacionPedido';
 
 const pesos = (n: number) => `$ ${numero(n, 2)}`;
 
@@ -202,9 +206,12 @@ function ListaFacturas() {
                       </Table.Td>
                       <Table.Td>
                         {f.estado === 'AUTORIZADA' ? (
-                          <Text size="sm" ff="monospace">
-                            {f.cae}
-                          </Text>
+                          <>
+                            <Text size="sm" ff="monospace">
+                              {f.cae}
+                            </Text>
+                            <BotonImprimirFactura factura={f} />
+                          </>
                         ) : (
                           <Text
                             size="sm"

@@ -216,6 +216,8 @@ export interface DatosCliente {
   tipo_documento: TipoDocumento;
   numero_documento: string;
   domicilio: string | null;
+  localidad: string | null;
+  provincia: string | null;
   email: string | null;
   activo: boolean;
 }
@@ -460,6 +462,61 @@ export function useFacturasDePedido(pedidoId: string | undefined) {
         .order('creado_en', { ascending: false });
       if (error) throw error;
       return (data ?? []) as Factura[];
+    },
+  });
+}
+
+/** Lo que se guardó del emisor al emitir (fn_factura_foto_partes). */
+export interface EmisorImpreso {
+  razon_social: string | null;
+  condicion_iva: CondicionIva;
+  domicilio: string | null;
+  localidad: string | null;
+  codigo_postal: string | null;
+  provincia: string | null;
+  email: string | null;
+  iibb: string | null;
+  inicio_actividades: string | null;
+  logo: string | null;
+}
+export interface ReceptorImpreso {
+  razon_social: string;
+  condicion_iva: CondicionIva;
+  tipo_documento: TipoDocumento;
+  numero_documento: string;
+  domicilio: string | null;
+  localidad: string | null;
+  provincia: string | null;
+  condicion_venta: string | null;
+}
+export type FacturaParaImprimir = Omit<
+  Factura,
+  'emisor_datos' | 'receptor_datos' | 'alicuotas'
+> & {
+  emisor_datos: EmisorImpreso;
+  receptor_datos: ReceptorImpreso;
+  alicuotas: { Id: number; BaseImp: number; Importe: number; alicuota: number }[];
+  renglones: Database['comercial']['Tables']['factura_renglones']['Row'][];
+  asociada: Pick<Factura, 'tipo' | 'punto_venta' | 'numero' | 'fecha'> | null;
+};
+
+/** La factura con todo lo que va en la hoja impresa. */
+export function useFacturaParaImprimir(id: string | undefined) {
+  return useQuery({
+    queryKey: ['facturas', 'imprimir', id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('facturas')
+        .select(
+          '*, renglones:factura_renglones(*), asociada:factura_asociada_id(tipo, punto_venta, numero, fecha)',
+        )
+        .eq('id', id!)
+        .maybeSingle();
+      if (error) throw error;
+      const f = data as unknown as FacturaParaImprimir | null;
+      f?.renglones.sort((a, b) => (a.codigo ?? '').localeCompare(b.codigo ?? ''));
+      return f;
     },
   });
 }
