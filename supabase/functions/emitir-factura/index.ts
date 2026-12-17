@@ -4,6 +4,10 @@
  *
  * POST { "pedido_id": "<uuid>", "emisor_id"?: "<uuid>" }       factura
  * POST { "nota_credito_de": "<factura uuid>", "motivo": "…" }   nota de crédito
+ * POST { "nota_credito_externa": { … }, "motivo": "…" }         nota de crédito
+ *      sobre una factura de Holistor: se consulta la original en ARCA antes de
+ *      preparar, y la base guarda esa respuesta (20261217170000)
+ * POST { "reintentar": "<nota uuid>" }                          la externa en curso
  * con el Authorization del usuario. La nota de crédito sigue el mismo camino
  * que la factura: otra función la prepara y el resto es igual (20260930150000).
  *
@@ -39,6 +43,9 @@ import {
   cuerpoConsultar,
   cuerpoSolicitar,
   cuerpoUltimoAutorizado,
+  erroresConsulta,
+  esElMismoComprobante,
+  esNotaCreditoExterna,
   leerUltimoAutorizado,
   respuestaDesdeConsulta,
   sinAuth,
@@ -73,6 +80,37 @@ async function afipSdk(ruta: string, cuerpo: unknown, token: string) {
   return { status: r.status, datos };
 }
 
+/** Ticket de acceso de ARCA con las credenciales del emisor, del almacén de secretos. */
+async function autorizar(
+  f: Pick<FacturaParaArca, 'ambiente' | 'cuit_emisor'>,
+): Promise<{ auth: AuthArca; tokenSdk: string } | { error: string; datos: unknown }> {
+  const tokenSdk = Deno.env.get('AFIP_SDK_ACCESS_TOKEN');
+  if (!tokenSdk) return { error: 'falta el secreto AFIP_SDK_ACCESS_TOKEN.', datos: null };
+  const cuerpo: Record<string, unknown> = cuerpoAuth(f);
+  if (f.ambiente === 'PRODUCCION') {
+    const cert = Deno.env.get(`AFIP_CERT_${f.cuit_emisor}`) ?? Deno.env.get('AFIP_CERT');
+    const key = Deno.env.get(`AFIP_KEY_${f.cuit_emisor}`) ?? Deno.env.get('AFIP_KEY');
+    if (!cert || !key)
+      return {
+        error: `en producción faltan los secretos AFIP_CERT_${f.cuit_emisor} y AFIP_KEY_${f.cuit_emisor} (o AFIP_CERT y AFIP_KEY).`,
+        datos: null,
+      };
+    cuerpo.cert = cert;
+    cuerpo.key = key;
+  }
+  const a = await afipSdk('auth', cuerpo, tokenSdk);
+  const ta = a.datos as { token?: string; sign?: string; message?: string };
+  if (a.status !== 200 || !ta.token || !ta.sign)
+    return {
+      error: `la autorización de ARCA falló (HTTP ${a.status}): ${ta.message ?? 'sin detalle'}.`,
+      datos: a.datos,
+    };
+  return {
+    auth: { Token: ta.token, Sign: ta.sign, Cuit: Number(f.cuit_emisor) },
+    tokenSdk,
+  };
+}
+
 /** CORS acotado a los orígenes de la app (_shared/http.ts), sobre cualquier respuesta. */
 Deno.serve(async (req) => {
   const r = await manejar(req);
@@ -94,6 +132,8 @@ async function manejar(req: Request): Promise<Response> {
     pedido_id?: string;
     emisor_id?: string;
     nota_credito_de?: string;
+    nota_credito_externa?: unknown;
+    reintentar?: string;
     motivo?: string;
   } = {};
   const texto = await leerCuerpoAcotado(req, MAX_BYTES);
@@ -103,8 +143,14 @@ async function manejar(req: Request): Promise<Response> {
   } catch {
     /* cuerpo inválido */
   }
-  if (!entrada.pedido_id && !entrada.nota_credito_de)
-    return json({ error: 'Falta pedido_id o nota_credito_de.' }, 400);
+  const externa = entrada.nota_credito_externa;
+  if (
+    !entrada.pedido_id &&
+    !entrada.nota_credito_de &&
+    !entrada.reintentar &&
+    externa === undefined
+  )
+    return json({ error: 'Falta decir qué comprobante emitir.' }, 400);
   // Tipo y formato: la base valida igual, pero acá se corta antes de llamar a nadie.
   const malFormado = (v: unknown) =>
     v !== undefined && !(typeof v === 'string' && ES_UUID.test(v));
@@ -112,6 +158,8 @@ async function manejar(req: Request): Promise<Response> {
     malFormado(entrada.pedido_id) ||
     malFormado(entrada.emisor_id) ||
     malFormado(entrada.nota_credito_de) ||
+    malFormado(entrada.reintentar) ||
+    (externa !== undefined && !esNotaCreditoExterna(externa, ES_UUID)) ||
     (entrada.motivo !== undefined &&
       (typeof entrada.motivo !== 'string' || entrada.motivo.length > 500))
   )
@@ -134,15 +182,64 @@ async function manejar(req: Request): Promise<Response> {
     return json({ error: 'Falta el secreto ARCA_REGISTRO_CLAVE de la función.' }, 500);
 
   // 1. La base prepara (o devuelve la pendiente, si es un reintento).
-  const prep = entrada.nota_credito_de
-    ? await db.rpc('preparar_nota_credito', {
-        p_factura_id: entrada.nota_credito_de,
+  //    De una factura de Holistor, antes se verifica la original en ARCA.
+  let consulta: unknown = null;
+  if (esNotaCreditoExterna(externa, ES_UUID)) {
+    const c = await db.rpc('consulta_factura_externa', {
+      p_emisor_id: externa.emisor_id,
+      p_tipo: externa.tipo,
+      p_punto_venta: externa.punto_venta,
+      p_numero: externa.numero,
+    });
+    if (c.error) return json({ error: c.error.message }, 422);
+    const original = c.data as Pick<
+      FacturaParaArca,
+      'ambiente' | 'cuit_emisor' | 'punto_venta' | 'codigo_arca'
+    > & { numero: number };
+    const acceso = await autorizar(original);
+    if ('error' in acceso)
+      return json({ error: `No se pudo consultar en ARCA: ${acceso.error}` }, 502);
+    const r = await afipSdk(
+      'requests',
+      cuerpoConsultar(original, acceso.auth, original.numero),
+      acceso.tokenSdk,
+    );
+    const errores = erroresConsulta(r.datos);
+    if (r.status !== 200 || errores)
+      return json(
+        {
+          error: `ARCA no confirma la factura original (${errores ?? `HTTP ${r.status}`}). No se emitió nada.`,
+        },
+        422,
+      );
+    consulta = r.datos;
+  }
+  const prep = esNotaCreditoExterna(externa, ES_UUID)
+    ? await db.rpc('preparar_nota_credito_externa', {
+        p_emisor_id: externa.emisor_id,
+        p_cliente_id: externa.cliente_id,
+        p_tipo: externa.tipo,
+        p_punto_venta: externa.punto_venta,
+        p_numero: externa.numero,
+        p_fecha: externa.fecha,
+        p_importe: externa.importe,
         p_motivo: entrada.motivo ?? '',
+        p_consulta: consulta,
+        p_clave: clave,
       })
-    : await db.rpc('preparar_factura', {
-        p_pedido_id: entrada.pedido_id,
-        ...(entrada.emisor_id && { p_emisor_id: entrada.emisor_id }),
-      });
+    : entrada.reintentar
+      ? await db.rpc('reintentar_nota_credito_externa', {
+          p_factura_id: entrada.reintentar,
+        })
+      : entrada.nota_credito_de
+        ? await db.rpc('preparar_nota_credito', {
+            p_factura_id: entrada.nota_credito_de,
+            p_motivo: entrada.motivo ?? '',
+          })
+        : await db.rpc('preparar_factura', {
+            p_pedido_id: entrada.pedido_id,
+            ...(entrada.emisor_id && { p_emisor_id: entrada.emisor_id }),
+          });
   if (prep.error) return json({ error: prep.error.message }, 422);
   const f = prep.data as FacturaParaArca;
 
@@ -169,55 +266,53 @@ async function manejar(req: Request): Promise<Response> {
     return json(r.data);
   };
 
-  // 2. Credenciales, del almacén de secretos.
-  const tokenSdk = Deno.env.get('AFIP_SDK_ACCESS_TOKEN');
-  if (!tokenSdk) return registrar(null, null, 'falta el secreto AFIP_SDK_ACCESS_TOKEN.');
-  const cuerpoA: Record<string, unknown> = cuerpoAuth(f);
-  if (f.ambiente === 'PRODUCCION') {
-    const cert = Deno.env.get(`AFIP_CERT_${f.cuit_emisor}`) ?? Deno.env.get('AFIP_CERT');
-    const key = Deno.env.get(`AFIP_KEY_${f.cuit_emisor}`) ?? Deno.env.get('AFIP_KEY');
-    if (!cert || !key)
-      return registrar(
-        null,
-        null,
-        `en producción faltan los secretos AFIP_CERT_${f.cuit_emisor} y AFIP_KEY_${f.cuit_emisor} (o AFIP_CERT y AFIP_KEY).`,
-      );
-    cuerpoA.cert = cert;
-    cuerpoA.key = key;
-  }
+  // Falló antes de enviar. Sin número fijado no salió nada: RECHAZADA. Con
+  // número, un intento anterior pudo haber llegado a ARCA: queda PENDIENTE
+  // hasta poder consultarlo, nunca RECHAZADA sin saberlo.
+  const noSeEnvio = (respuesta: unknown, motivo: string) =>
+    f.numero === null
+      ? registrar(null, respuesta, motivo)
+      : json(
+          {
+            factura_id: f.factura_id,
+            estado: 'PENDIENTE',
+            numero: f.numero,
+            motivo: `Sigue en curso: ${motivo} Reintentá para consultar si el comprobante ${f.numero} quedó autorizado.`,
+          },
+          502,
+        );
 
-  // 3. Ticket de acceso de ARCA.
-  const a = await afipSdk('auth', cuerpoA, tokenSdk);
-  const ta = a.datos as { token?: string; sign?: string; message?: string };
-  if (a.status !== 200 || !ta.token || !ta.sign) {
-    return registrar(
-      null,
-      a.datos,
-      `la autorización de ARCA falló (HTTP ${a.status}): ${ta.message ?? 'sin detalle'}.`,
-    );
-  }
-  const auth: AuthArca = { Token: ta.token, Sign: ta.sign, Cuit: Number(f.cuit_emisor) };
+  // 2 y 3. Credenciales y ticket de acceso de ARCA.
+  const acceso = await autorizar(f);
+  if ('error' in acceso) return noSeEnvio(acceso.datos, acceso.error);
+  const { auth, tokenSdk } = acceso;
 
-  // 4. Número: último autorizado + 1 (RN-55). En un reintento, si el último
-  //    autorizado ES el número que ya habíamos fijado, la emisión anterior
-  //    llegó a ARCA: se recupera su CAE en vez de emitir otra.
+  // 4. Número: último autorizado + 1 (RN-55). En un reintento, si ARCA ya tiene
+  //    el número que habíamos fijado, la emisión anterior llegó: se recupera su
+  //    CAE en vez de emitir otra.
   const u = await afipSdk('requests', cuerpoUltimoAutorizado(f, auth), tokenSdk);
   const ult = leerUltimoAutorizado(u.datos);
   if ('errores' in ult) {
-    return registrar(
-      null,
+    return noSeEnvio(
       u.datos,
       `no se pudo leer el último comprobante: ${ult.errores.map((e) => `${e.Code}: ${e.Msg}`).join(' | ')}.`,
     );
   }
 
-  if (f.numero !== null && ult.numero === f.numero) {
+  if (f.numero !== null && ult.numero >= f.numero) {
     const c = await afipSdk('requests', cuerpoConsultar(f, auth, f.numero), tokenSdk);
     const recuperada = respuestaDesdeConsulta(c.datos);
-    if (recuperada)
-      return registrar(sinAuth(cuerpoConsultar(f, auth, f.numero)), recuperada, null);
+    if (!recuperada)
+      return noSeEnvio(c.datos, `ARCA no devolvió el comprobante ${f.numero}.`);
+    if (!esElMismoComprobante(c.datos, f))
+      return registrar(
+        null,
+        c.datos,
+        `el número ${f.numero} lo usó otro comprobante. Volvé a emitir: toma el siguiente.`,
+      );
+    return registrar(sinAuth(cuerpoConsultar(f, auth, f.numero)), recuperada, null);
   }
-  const numero = f.numero !== null && ult.numero < f.numero ? f.numero : ult.numero + 1;
+  const numero = f.numero ?? ult.numero + 1;
 
   const fijar = await db.rpc('fijar_numero_factura', {
     p_factura_id: f.factura_id,

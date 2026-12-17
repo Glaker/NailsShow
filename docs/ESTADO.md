@@ -1154,6 +1154,13 @@ el CUIT propio en producción.
    `facturaImpresa.test.ts` y `e2e/factura-impresa.spec.ts`. El N° de cliente y
    el renglón de envío no se imprimen: no existen en la app.
 
+4. **Nota de crédito sobre una factura de Holistor** (`20261217170000`): botón en
+   «Facturas». La Edge Function consulta la original en ARCA (FECompConsultar),
+   guarda la respuesta en `comercial.facturas_externas` y emite la nota, total o
+   parcial, en el punto de venta de la app. No entra en la cuenta corriente: la
+   factura original tampoco está. Ver D-nc-factura-holistor-1. Prueba:
+   `probar_nota_credito_externa.mjs`. Falta emitir una en homologación.
+
 **Bloqueo encontrado (D-facturacion-iva-total-1):** los pedidos de venta no se
 pueden facturar electrónicamente hasta decidir qué cantidades toma la factura.
 

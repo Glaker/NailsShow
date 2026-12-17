@@ -2909,6 +2909,7 @@ export type Database = {
           emitida_por: string
           estado: Database["comercial"]["Enums"]["estado_factura_enum"]
           factura_asociada_id: string | null
+          factura_externa_id: string | null
           fecha: string
           id: string
           importe_iva: number
@@ -2917,7 +2918,7 @@ export type Database = {
           motivo: string | null
           motivo_rechazo: string | null
           numero: number | null
-          pedido_id: string
+          pedido_id: string | null
           punto_venta: number
           receptor_condicion_iva: number
           receptor_datos: NonNullable<Json>
@@ -2944,6 +2945,7 @@ export type Database = {
           emitida_por?: string
           estado?: Database["comercial"]["Enums"]["estado_factura_enum"]
           factura_asociada_id?: string | null
+          factura_externa_id?: string | null
           fecha?: string
           id?: string
           importe_iva: number
@@ -2952,7 +2954,7 @@ export type Database = {
           motivo?: string | null
           motivo_rechazo?: string | null
           numero?: number | null
-          pedido_id: string
+          pedido_id?: string | null
           punto_venta: number
           receptor_condicion_iva: number
           receptor_datos: NonNullable<Json>
@@ -2978,6 +2980,7 @@ export type Database = {
           emitida_por?: string
           estado?: Database["comercial"]["Enums"]["estado_factura_enum"]
           factura_asociada_id?: string | null
+          factura_externa_id?: string | null
           fecha?: string
           id?: string
           importe_iva?: number
@@ -2986,7 +2989,7 @@ export type Database = {
           motivo?: string | null
           motivo_rechazo?: string | null
           numero?: number | null
-          pedido_id?: string
+          pedido_id?: string | null
           punto_venta?: number
           receptor_condicion_iva?: number
           receptor_datos?: NonNullable<Json>
@@ -3025,6 +3028,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_facturas_pendientes_cobro"
             referencedColumns: ["factura_id"]
+          },
+          {
+            foreignKeyName: "facturas_factura_externa_id_fkey"
+            columns: ["factura_externa_id"]
+            isOneToOne: false
+            referencedRelation: "facturas_externas"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "facturas_pedido_id_fkey"
@@ -3083,6 +3093,52 @@ export type Database = {
             referencedColumns: ["pedido_id"]
           },
         ]
+      }
+      facturas_externas: {
+        Row: {
+          ambiente: Database["comercial"]["Enums"]["ambiente_fiscal_enum"]
+          codigo_arca: number
+          creado_en: string
+          cuit_emisor: string
+          fecha: string
+          id: string
+          importe_total: number
+          numero: number
+          punto_venta: number
+          registrada_por: string
+          respuesta_arca: NonNullable<Json>
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente: Database["comercial"]["Enums"]["ambiente_fiscal_enum"]
+          codigo_arca: number
+          creado_en?: string
+          cuit_emisor: string
+          fecha: string
+          id?: string
+          importe_total: number
+          numero: number
+          punto_venta: number
+          registrada_por?: string
+          respuesta_arca: NonNullable<Json>
+          tipo: string
+        }
+        Update: {
+          ambiente?: Database["comercial"]["Enums"]["ambiente_fiscal_enum"]
+          codigo_arca?: number
+          creado_en?: string
+          cuit_emisor?: string
+          fecha?: string
+          id?: string
+          importe_total?: number
+          numero?: number
+          punto_venta?: number
+          registrada_por?: string
+          respuesta_arca?: NonNullable<Json>
+          tipo?: string
+        }
+        Relationships: []
       }
       facturas_x: {
         Row: {
@@ -10179,6 +10235,15 @@ export type Database = {
         }
         Returns: number
       }
+      consulta_factura_externa: {
+        Args: {
+          p_emisor_id: string
+          p_numero: number
+          p_punto_venta: number
+          p_tipo: string
+        }
+        Returns: Json
+      }
       consumir_mp_orden: { Args: { p_id: string }; Returns: undefined }
       convertir_cantidad: {
         Args: {
@@ -10704,6 +10769,21 @@ export type Database = {
         Args: { p_factura_id: string; p_motivo: string }
         Returns: Json
       }
+      preparar_nota_credito_externa: {
+        Args: {
+          p_clave: string
+          p_cliente_id: string
+          p_consulta: Json
+          p_emisor_id: string
+          p_fecha: string
+          p_importe: number
+          p_motivo: string
+          p_numero: number
+          p_punto_venta: number
+          p_tipo: string
+        }
+        Returns: Json
+      }
       proponer_fecha: {
         Args: {
           p_demorados?: Json
@@ -10801,6 +10881,10 @@ export type Database = {
           p_reparto: Json
         }
         Returns: number
+      }
+      reintentar_nota_credito_externa: {
+        Args: { p_factura_id: string }
+        Returns: Json
       }
       renglones_factura_cargada: {
         Args: {

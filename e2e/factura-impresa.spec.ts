@@ -121,7 +121,7 @@ async function abrir(page: Page, factura: unknown, ruta: string) {
   const exp = Math.floor(Date.now() / 1000) + 86400;
   const id = '00000000-0000-4000-8000-000000000001';
   const sesion = {
-    access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, exp, role: 'authenticated', rol: 'ADMINISTRACION', app_metadata: { rol: 'ADMINISTRACION' } })}.firma`,
+    access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, exp, role: 'authenticated', rol: 'ADMINISTRACION', roles: ['ADMINISTRACION'], app_metadata: { rol: 'ADMINISTRACION' } })}.firma`,
     refresh_token: 'r',
     token_type: 'bearer',
     expires_in: 86400,
@@ -252,4 +252,92 @@ for (const [caso, n] of [
     await abrir(page, CASOS[caso], '/facturas');
     await expect(page.getByText('0004-').first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Ver / imprimir' })).toHaveCount(n);
+  });
+
+/* Nota de crédito sobre una factura de Holistor (D-nc-factura-holistor-1). */
+const EXTERNA = {
+  ...CASOS.NC,
+  renglones: [],
+  asociada: null,
+  externa: { tipo: 'A', punto_venta: 20, numero: 555, fecha: '2026-12-10' },
+};
+
+test('nota sobre factura de Holistor: lista e impresión', async ({ page }) => {
+  await abrir(page, EXTERNA, '/facturas');
+  await expect(page.getByText('Factura de Holistor A')).toBeVisible();
+  await page.goto('/facturas/f1/imprimir');
+  const hoja = page.locator('.hoja-factura');
+  await expect(hoja).toContainText('Crédito sobre factura A 00020-00000555');
+  await expect(page.getByTestId('qr-arca')).toBeVisible();
+});
+
+for (const ancho of [390, 1280])
+  test(`formulario de la nota externa a ${ancho} px`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await abrir(page, EXTERNA, '/facturas');
+    await page.route('**/rest/v1/configuracion_fiscal*', (r) =>
+      r.fulfill({
+        json: [
+          {
+            id: 'e1',
+            razon_social: 'EMISOR DE PRUEBA S.R.L.',
+            cuit_emisor: '20409378472',
+            condicion_iva: 'RESPONSABLE_INSCRIPTO',
+            ambiente: 'HOMOLOGACION',
+            vigente: true,
+            puntos: [],
+          },
+        ],
+      }),
+    );
+    await page.route('**/rest/v1/clientes*', (r) =>
+      r.fulfill({
+        json: [
+          {
+            id: 'c1',
+            razon_social: 'Comercio de prueba',
+            tipo_documento: 'CUIT',
+            numero_documento: '30711111111',
+          },
+        ],
+      }),
+    );
+    let enviado: unknown = null;
+    await page.route('**/functions/v1/emitir-factura', (r) => {
+      enviado = r.request().postDataJSON();
+      return r.fulfill({
+        json: { estado: 'RECHAZADA', tipo: 'A', motivo: 'Motivo de prueba' },
+      });
+    });
+    await page.reload();
+    await page
+      .getByRole('button', { name: 'Nota de crédito sobre factura de Holistor' })
+      .click();
+    const modal = page.getByRole('dialog');
+    await modal.getByRole('button', { name: 'Verificar y emitir' }).click();
+    await expect(modal.getByText('Elegí el cliente.')).toBeVisible();
+    expect(enviado).toBeNull();
+    await modal.getByRole('textbox', { name: 'Cliente' }).click();
+    await page.getByRole('option', { name: /Comercio de prueba/ }).click();
+    await modal.getByLabel('Punto de venta').fill('20');
+    await modal.getByLabel('Número').fill('555');
+    await modal.getByLabel('Fecha de la factura').fill('2026-12-10');
+    await modal.getByLabel('Importe a acreditar').fill('1000,50');
+    await modal.getByLabel('Motivo').fill('Precio mal cargado');
+    if (process.env.CAPTURAS)
+      await page.screenshot({ path: `test-results/nc-externa-${ancho}.png` });
+    await modal.getByRole('button', { name: 'Verificar y emitir' }).click();
+    await expect(modal.getByText('ARCA rechazó la nota de crédito')).toBeVisible();
+    expect(enviado).toEqual({
+      nota_credito_externa: {
+        emisor_id: 'e1',
+        cliente_id: 'c1',
+        tipo: 'A',
+        punto_venta: 20,
+        numero: 555,
+        fecha: '2026-12-10',
+        importe: 1000.5,
+      },
+      motivo: 'Precio mal cargado',
+    });
   });
