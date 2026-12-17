@@ -28,6 +28,7 @@ import {
   useCargarFacturaX,
   useFacturaYaCargada,
   useProductosPorCodigo,
+  useRenglonesFacturaCargada,
   useRenglonesPedido,
   type Canal,
   type ResultadoFacturaX,
@@ -78,6 +79,28 @@ export function CargarFacturaX({
   const repetida = yaCargada.data ?? null;
   // Mismo comprobante con otro PDF: se modificó en Holistor y se puede actualizar.
   const actualizable = !!repetida && !repetida.pdf_igual;
+  // Qué cambia entre lo cargado y este PDF (pedido del 2026-12-17): sin verlo,
+  // «ya está cargada» se leía como repetida y se ignoraba.
+  const cargada = useRenglonesFacturaCargada(factura, actualizable);
+  const cambios = useMemo(() => {
+    if (!factura || !cargada.data) return null;
+    const antes = new Map(cargada.data.map((r) => [r.codigo, r]));
+    const ahora = facturadoPorCodigo(factura);
+    const desc = new Map(
+      factura.renglones.map((r) => [r.codigo.toUpperCase(), r.descripcion]),
+    );
+    return [...new Set([...antes.keys(), ...ahora.keys()])]
+      .map((codigo) => ({
+        codigo,
+        descripcion: desc.get(codigo) ?? antes.get(codigo)?.descripcion ?? '',
+        antes: antes.get(codigo)?.cantidad ?? 0,
+        ahora: ahora.get(codigo) ?? 0,
+      }))
+      .filter((c) => c.antes !== c.ahora)
+      .sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true }));
+  }, [factura, cargada.data]);
+  // «Ignorar» un PDF distinto pide un segundo toque: el stock queda con lo viejo.
+  const [confirmaIgnorar, setConfirmaIgnorar] = useState(false);
 
   // El pedido sugerido: el elegido a mano, el que vino de la fila, o el abierto del mismo cliente.
   const sugerido = useMemo(() => {
@@ -155,6 +178,7 @@ export function CargarFacturaX({
     setCanalElegido(null);
     setResultado(null);
     setConteo({});
+    setConfirmaIgnorar(false);
     actualizar.reset();
     cerrar();
   };
@@ -164,6 +188,7 @@ export function CargarFacturaX({
     setErrorPdf(null);
     setPedidoElegido(null);
     setCanalElegido(null);
+    setConfirmaIgnorar(false);
     if (!archivo) return;
     setLeyendo(true);
     try {
@@ -343,8 +368,44 @@ export function CargarFacturaX({
                   {fechaHora(repetida.cargada_en)} (factura {repetida.tipo}{' '}
                   {repetida.numero}).{' '}
                   {actualizable
-                    ? 'Este PDF es distinto: si la modificaste después, actualizala. La anterior queda anulada y el stock se ajusta a esta. Si no, ignorala.'
+                    ? 'Este PDF es distinto: se modificó después de cargarlo. Actualizala: la anterior queda anulada y el stock se ajusta a esta.'
                     : 'No se puede cargar de nuevo: el stock ya bajó.'}
+                  {actualizable && cambios ? (
+                    cambios.length === 0 ? (
+                      <Text size="sm" mt="xs">
+                        Las cantidades son las mismas: cambió otra cosa (precio, cliente o
+                        fecha). El stock no se mueve al actualizar.
+                      </Text>
+                    ) : (
+                      <Table fz="sm" verticalSpacing={4} mt="xs">
+                        <Table.Thead>
+                          <Table.Tr>
+                            <Table.Th>Qué cambia</Table.Th>
+                            <Table.Th ta="right">Cargado</Table.Th>
+                            <Table.Th ta="right">Este PDF</Table.Th>
+                          </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                          {cambios.map((c) => (
+                            <Table.Tr key={c.codigo}>
+                              <Table.Td>
+                                <Text size="sm" fw={600} span>
+                                  {c.codigo}
+                                </Text>{' '}
+                                {c.descripcion}
+                              </Table.Td>
+                              <Table.Td ta="right" ff="monospace">
+                                {numero(c.antes)}
+                              </Table.Td>
+                              <Table.Td ta="right" ff="monospace" fw={700}>
+                                {numero(c.ahora)}
+                              </Table.Td>
+                            </Table.Tr>
+                          ))}
+                        </Table.Tbody>
+                      </Table>
+                    )
+                  ) : null}
                 </Alert>
               ) : null}
               <SegmentedControl
@@ -360,7 +421,12 @@ export function CargarFacturaX({
               />
               {!mayorista ? (
                 <Text size="sm" c="dimmed">
-                  Sin pedido: lo facturado baja del stock de Berna.
+                  Sin pedido: lo facturado baja del stock de{' '}
+                  {factura.deposito_holistor !== null
+                    ? (DEPOSITO_HOLISTOR[factura.deposito_holistor] ??
+                      `el depósito ${factura.deposito_holistor}`)
+                    : 'Berna'}
+                  .
                 </Text>
               ) : null}
               {mayorista ? (
@@ -440,8 +506,22 @@ export function CargarFacturaX({
                 </Table>
               ) : null}
               <Group justify="flex-end">
-                <Button variant="default" size="md" disabled={ocupado} onClick={salir}>
-                  {repetida ? 'Ignorar' : 'Cancelar'}
+                <Button
+                  variant={confirmaIgnorar ? 'filled' : 'default'}
+                  color={confirmaIgnorar ? 'red' : 'gray'}
+                  size="md"
+                  disabled={ocupado}
+                  onClick={() =>
+                    actualizable && !confirmaIgnorar ? setConfirmaIgnorar(true) : salir()
+                  }
+                >
+                  {actualizable
+                    ? confirmaIgnorar
+                      ? 'Sí, ignorar: el stock queda como estaba'
+                      : 'Ignorar'
+                    : repetida
+                      ? 'Ignorar'
+                      : 'Cancelar'}
                 </Button>
                 {actualizable ? (
                   <Button
