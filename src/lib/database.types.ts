@@ -837,6 +837,7 @@ export type Database = {
       }
       comprobantes_proveedor: {
         Row: {
+          adjunto_ruta: string | null
           anulado_en: string | null
           anulado_por: string | null
           comprobante_asociado_id: string | null
@@ -859,6 +860,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          adjunto_ruta?: string | null
           anulado_en?: string | null
           anulado_por?: string | null
           comprobante_asociado_id?: string | null
@@ -880,6 +882,7 @@ export type Database = {
           vencimiento_pago?: string | null
         }
         Update: {
+          adjunto_ruta?: string | null
           anulado_en?: string | null
           anulado_por?: string | null
           comprobante_asociado_id?: string | null

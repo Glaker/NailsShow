@@ -1,0 +1,219 @@
+/**
+ * Adjuntar la factura de un proveedor en «Cargar comprobante»: se lee el QR de
+ * un PDF y de una foto torcida, se completan los datos y se guarda el archivo.
+ */
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import QRCode from 'qrcode';
+
+// Leer un PDF carga pdf.js entero: con la máquina ocupada tarda mucho más que el resto.
+test.setTimeout(420_000);
+
+const PROVEEDOR = {
+  id: 'p1',
+  razon_social: 'Proveedor de prueba',
+  cuit: '30-71111111-1',
+  activo: true,
+};
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+
+async function factura(browser: Browser, formato: 'pdf' | 'foto', cuit = 30711111111) {
+  const qr = `https://www.afip.gob.ar/fe/qr/?p=${Buffer.from(
+    JSON.stringify({
+      ver: 1,
+      fecha: '2026-12-10',
+      cuit,
+      ptoVta: 12,
+      tipoCmp: 1,
+      nroCmp: 3456,
+      importe: 125500,
+      moneda: 'PES',
+      ctz: 1,
+      tipoDocRec: 80,
+      nroDocRec: 30715187821,
+      tipoCodAut: 'E',
+      codAut: 76123456789012,
+    }),
+  ).toString('base64')}`;
+  const page = await browser.newPage({
+    viewport: { width: 900, height: 1270 },
+    // La foto, con la resolución de un teléfono.
+    deviceScaleFactor: formato === 'foto' ? 3 : 1,
+  });
+  await page.setContent(`
+    <body style="font:16px sans-serif;background:#999;margin:0">
+    <div style="background:#fdfcf7;padding:40px;margin:${formato === 'foto' ? '40px' : '0'};height:1080px;${formato === 'foto' ? 'transform:rotate(5deg)' : ''}">
+    <h1>FACTURA A</h1><p>Punto de Venta: 00012 Comp. Nro: 00003456</p>
+    <p>Envase x 1000 · 50,00 · $ 50.000,00</p><p>Tapa x 1000 · 50,00 · $ 50.000,00</p>
+    <p>Importe Neto Gravado: $ 100.000,00</p><p>IVA 21%: $ 21.000,00</p>
+    <p>Percepción IIBB: $ 4.500,00</p><p>Importe Total: $ 125.500,00</p>
+    <img src="${await QRCode.toDataURL(qr)}" width="150"></div>`);
+  const buffer =
+    formato === 'pdf'
+      ? await page.pdf({ format: 'A4', printBackground: true })
+      : await page.screenshot({ type: 'jpeg', quality: 70 });
+  await page.close();
+  return formato === 'pdf'
+    ? { name: 'factura.pdf', mimeType: 'application/pdf', buffer }
+    : { name: 'foto.jpg', mimeType: 'image/jpeg', buffer };
+}
+
+async function abrir(page: Page) {
+  const guardado: { ruta?: string; fila?: Record<string, unknown>; bytes?: Buffer } = {};
+  const exp = Math.floor(Date.now() / 1000) + 86400;
+  const id = '00000000-0000-4000-8000-000000000001';
+  const claims = { sub: id, exp, role: 'authenticated', rol: 'ADMINISTRACION' };
+  await page.addInitScript(
+    (s) => localStorage.setItem('sb-falso-auth-token', s),
+    JSON.stringify({
+      access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ ...claims, roles: ['ADMINISTRACION'] })}.firma`,
+      refresh_token: 'r',
+      token_type: 'bearer',
+      expires_in: 86400,
+      expires_at: exp,
+      user: { id, aud: 'authenticated', role: 'authenticated', email: 'demo@x.test' },
+    }),
+  );
+  await page.route('http://falso.supabase.test/**', async (route) => {
+    const pedido = route.request();
+    const { pathname } = new URL(pedido.url());
+    const una = (pedido.headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    if (pathname.includes('/storage/v1/object/')) {
+      if (pedido.method() === 'POST') {
+        guardado.ruta = pathname.split('/').pop()!;
+        return route.fulfill({ json: { Key: guardado.ruta, Id: 'o1' } });
+      }
+      return route.fulfill({ body: guardado.bytes!, contentType: 'application/pdf' });
+    }
+    if (pathname.endsWith('/proveedores')) return route.fulfill({ json: [PROVEEDOR] });
+    if (pathname.endsWith('/comprobantes_proveedor')) {
+      if (pedido.method() === 'POST') {
+        guardado.fila = pedido.postDataJSON() as Record<string, unknown>;
+        return route.fulfill({ status: 201, json: null });
+      }
+      return route.fulfill({
+        json: guardado.fila ? [{ id: 'c1', ...guardado.fila }] : [],
+      });
+    }
+    if (pathname.endsWith('/v_cuenta_corriente_proveedores'))
+      return route.fulfill({
+        json: guardado.fila
+          ? [
+              {
+                proveedor_id: 'p1',
+                fecha: '2026-12-10',
+                detalle_tipo: 'FACTURA_A',
+                referencia: '0012-00003456',
+                comprobante_id: 'c1',
+                pago_id: null,
+                debe: 125500,
+                haber: 0,
+                vencimiento_pago: null,
+              },
+            ]
+          : [],
+      });
+    if (pathname.endsWith('/usuarios')) {
+      const u = {
+        id,
+        email: 'demo@x.test',
+        nombre_completo: 'Prueba',
+        rol: claims.rol,
+        activo: true,
+      };
+      return route.fulfill({ json: una ? u : [u] });
+    }
+    return route.fulfill({ json: una ? null : [] });
+  });
+  await page.goto('/cuentas-proveedores');
+  await page.getByPlaceholder('Ir a un proveedor').click({ timeout: 120_000 });
+  await page.getByRole('option', { name: PROVEEDOR.razon_social }).click();
+  await page.getByRole('button', { name: 'Cargar comprobante' }).click();
+  return guardado;
+}
+
+const modal = (page: Page) => page.getByRole('dialog', { name: 'Cargar comprobante' });
+const elegir = (page: Page, archivo: Awaited<ReturnType<typeof factura>>) =>
+  modal(page).locator('input[type=file]').setInputFiles(archivo);
+
+test('PDF: completa todo, guarda el archivo y después se ve', async ({
+  page,
+  browser,
+}) => {
+  const pdf = await factura(browser, 'pdf');
+  const guardado = await abrir(page);
+  guardado.bytes = pdf.buffer;
+  await elegir(page, pdf);
+  const m = modal(page);
+  await expect(m.getByText('Datos leídos del QR de ARCA')).toBeVisible({
+    timeout: 120_000,
+  });
+  await expect(m.getByAltText('Página 1 del documento')).toBeVisible();
+  await expect(m.getByLabel('Punto de venta')).toHaveValue('12');
+  await expect(m.getByLabel('Número')).toHaveValue('3456');
+  await expect(m.getByLabel('Fecha')).toHaveValue('10/12/2026');
+  await expect(m.getByText('La factura es del CUIT')).toHaveCount(0);
+  if (process.env.CAPTURAS)
+    await page.screenshot({ path: 'test-results/compra-pdf.png' });
+  await m.getByRole('button', { name: 'Cargar', exact: true }).click();
+  await expect(m).toBeHidden({ timeout: 120_000 });
+  expect(guardado.ruta).toMatch(/^[0-9a-f]{64}\.pdf$/);
+  expect(guardado.fila).toMatchObject({
+    tipo: 'FACTURA_A',
+    punto_venta: 12,
+    numero: 3456,
+    fecha: '2026-12-10',
+    importe_neto: 100000,
+    importe_iva: 21000,
+    importe_otros: 4500,
+    importe_total: 125500,
+    adjunto_ruta: guardado.ruta,
+  });
+  await page.getByRole('button', { name: 'Ver documento' }).click();
+  await expect(
+    page
+      .getByRole('dialog', { name: /Comprobante 0012/ })
+      .getByAltText('Página 1 del documento'),
+  ).toBeVisible({ timeout: 120_000 });
+});
+
+test('foto torcida en el teléfono: lee el QR y pide el IVA', async ({
+  page,
+  browser,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const foto = await factura(browser, 'foto');
+  await abrir(page);
+  await elegir(page, foto);
+  const m = modal(page);
+  await expect(m.getByText('completalos a mano')).toBeVisible({ timeout: 120_000 });
+  await expect(m.getByLabel('Número')).toHaveValue('3456');
+  const cargar = m.getByRole('button', { name: 'Cargar', exact: true });
+  await expect(cargar).toBeDisabled();
+  await m.getByLabel('Neto gravado').fill('100000');
+  await m.getByLabel('IVA', { exact: true }).fill('21000');
+  await expect(m.getByText('La factura dice')).toBeVisible();
+  await m.getByLabel('Otros').fill('4500');
+  await expect(m.getByText('La factura dice')).toHaveCount(0);
+  await expect(cargar).toBeEnabled();
+  if (process.env.CAPTURAS)
+    await page.screenshot({ path: 'test-results/compra-foto.png' });
+});
+
+test('avisa si es de otro proveedor o si el archivo no sirve', async ({
+  page,
+  browser,
+}) => {
+  const otra = await factura(browser, 'pdf', 30500000007);
+  await abrir(page);
+  await elegir(page, otra);
+  const m = modal(page);
+  await expect(m.getByText('La factura es del CUIT 30500000007')).toBeVisible({
+    timeout: 120_000,
+  });
+  await elegir(page, {
+    name: 'a.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('<html>'),
+  });
+  await expect(m.getByText('tiene que ser un PDF o una foto')).toBeVisible();
+});
