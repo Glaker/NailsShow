@@ -276,7 +276,7 @@ export function useCargarFacturaVenta() {
       avisarExito(
         r.negativos.length
           ? `Factura cargada. ${r.negativos.length} SKU quedaron en negativo: contalos.`
-          : 'Factura cargada: el stock de Berna bajó por lo facturado.',
+          : 'Factura cargada: el stock bajó por lo facturado.',
       );
     },
     onError: avisarError,

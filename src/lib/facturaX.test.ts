@@ -16,6 +16,8 @@ const cabecera = (copia: string) => [
   i(80, 643, 'ADRIEL SEBASTIAN GRECO'),
   i(493, 643, 'Nº Cliente:'),
   i(569, 642, '2811'),
+  i(497, 591, 'Depósito:'),
+  i(582, 591, '6'),
   i(43, 575, 'Código'),
   i(284, 575, 'Cantidad'),
 ];
@@ -74,6 +76,7 @@ describe('parsearFacturaX', () => {
     expect(f.fecha).toBe('2026-11-17');
     expect(f.cliente).toBe('ADRIEL SEBASTIAN GRECO');
     expect(f.total).toBe(1000146);
+    expect(f.deposito_holistor).toBe(6);
   });
 
   it('lee solo el ORIGINAL, con los renglones bonificados y sin el pie', () => {
