@@ -261,6 +261,13 @@ export type Database = {
             foreignKeyName: "avisos_compra_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "avisos_compra_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
@@ -1039,36 +1046,63 @@ export type Database = {
       configuracion_fiscal: {
         Row: {
           ambiente: Database["comercial"]["Enums"]["ambiente_fiscal_enum"]
+          codigo_postal: string | null
           condicion_iva: Database["comercial"]["Enums"]["condicion_iva_enum"]
           creado_en: string
           cuit_emisor: string
+          domicilio: string | null
+          email: string | null
           id: string
+          iibb: string | null
+          inicio_actividades: string | null
+          localidad: string | null
+          logo: string | null
+          nombre_fantasia: string | null
           observacion: string | null
-          punto_venta: number
+          provincia: string | null
           razon_social: string | null
+          tope_anual: number | null
           vigente: boolean
         }
         ComputedFields: never
         Insert: {
           ambiente: Database["comercial"]["Enums"]["ambiente_fiscal_enum"]
+          codigo_postal?: string | null
           condicion_iva: Database["comercial"]["Enums"]["condicion_iva_enum"]
           creado_en?: string
           cuit_emisor: string
+          domicilio?: string | null
+          email?: string | null
           id?: string
+          iibb?: string | null
+          inicio_actividades?: string | null
+          localidad?: string | null
+          logo?: string | null
+          nombre_fantasia?: string | null
           observacion?: string | null
-          punto_venta: number
+          provincia?: string | null
           razon_social?: string | null
+          tope_anual?: number | null
           vigente?: boolean
         }
         Update: {
           ambiente?: Database["comercial"]["Enums"]["ambiente_fiscal_enum"]
+          codigo_postal?: string | null
           condicion_iva?: Database["comercial"]["Enums"]["condicion_iva_enum"]
           creado_en?: string
           cuit_emisor?: string
+          domicilio?: string | null
+          email?: string | null
           id?: string
+          iibb?: string | null
+          inicio_actividades?: string | null
+          localidad?: string | null
+          logo?: string | null
+          nombre_fantasia?: string | null
           observacion?: string | null
-          punto_venta?: number
+          provincia?: string | null
           razon_social?: string | null
+          tope_anual?: number | null
           vigente?: boolean
         }
         Relationships: []
@@ -2119,6 +2153,7 @@ export type Database = {
           creado_en: string
           creado_por: string
           de_tercero: boolean
+          emisor_cuit: string | null
           id: string
           moneda: string
           nombre: string
@@ -2133,6 +2168,7 @@ export type Database = {
           creado_en?: string
           creado_por?: string
           de_tercero?: boolean
+          emisor_cuit?: string | null
           id?: string
           moneda?: string
           nombre: string
@@ -2146,12 +2182,32 @@ export type Database = {
           creado_en?: string
           creado_por?: string
           de_tercero?: boolean
+          emisor_cuit?: string | null
           id?: string
           moneda?: string
           nombre?: string
           numero?: string | null
           tipo?: Database["comercial"]["Enums"]["tipo_cuenta_fondos_enum"]
           titular?: string | null
+        }
+        Relationships: []
+      }
+      depositos_holistor: {
+        Row: {
+          creado_en: string
+          deposito_id: string
+          numero: number
+        }
+        ComputedFields: never
+        Insert: {
+          creado_en?: string
+          deposito_id: string
+          numero: number
+        }
+        Update: {
+          creado_en?: string
+          deposito_id?: string
+          numero?: number
         }
         Relationships: []
       }
@@ -2342,6 +2398,13 @@ export type Database = {
             foreignKeyName: "despacho_diferencias_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "despacho_diferencias_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
@@ -2448,6 +2511,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "despachos_pt_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -2805,6 +2875,7 @@ export type Database = {
           ambiente: Database["comercial"]["Enums"]["ambiente_fiscal_enum"]
           cae: string | null
           cae_vencimiento: string | null
+          canal: string
           cliente_id: string
           codigo_arca: number
           comprobante: string
@@ -2837,6 +2908,7 @@ export type Database = {
           ambiente: Database["comercial"]["Enums"]["ambiente_fiscal_enum"]
           cae?: string | null
           cae_vencimiento?: string | null
+          canal?: string
           cliente_id: string
           codigo_arca: number
           comprobante?: string
@@ -2868,6 +2940,7 @@ export type Database = {
           ambiente?: Database["comercial"]["Enums"]["ambiente_fiscal_enum"]
           cae?: string | null
           cae_vencimiento?: string | null
+          canal?: string
           cliente_id?: string
           codigo_arca?: number
           comprobante?: string
@@ -2935,6 +3008,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "facturas_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -3049,6 +3129,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "facturas_x_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -3208,6 +3295,13 @@ export type Database = {
             foreignKeyName: "faltantes_resueltos_pedido_destino_id_fkey"
             columns: ["pedido_destino_id"]
             isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_destino_id_fkey"
+            columns: ["pedido_destino_id"]
+            isOneToOne: false
             referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
@@ -3251,6 +3345,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "faltantes_resueltos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -3461,6 +3562,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "fotos_pedido_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -3896,6 +4004,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cobros_cliente"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imputaciones_cobro_cobro_id_fkey"
+            columns: ["cobro_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["cobro_id"]
           },
           {
             foreignKeyName: "imputaciones_cobro_factura_id_fkey"
@@ -4443,6 +4558,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cobros_cliente"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movimientos_fondos_cobro_id_fkey"
+            columns: ["cobro_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["cobro_id"]
           },
           {
             foreignKeyName: "movimientos_fondos_cuenta_id_fkey"
@@ -5022,6 +5144,13 @@ export type Database = {
             foreignKeyName: "pedido_cajas_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_cajas_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
@@ -5154,6 +5283,13 @@ export type Database = {
             foreignKeyName: "pedido_consumos_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_consumos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
@@ -5240,6 +5376,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_etiquetados_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -5336,6 +5479,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_ordenes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -5462,6 +5612,13 @@ export type Database = {
             foreignKeyName: "pedido_origen_insumos_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_origen_insumos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
@@ -5567,6 +5724,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedido_renglones_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -5776,6 +5940,13 @@ export type Database = {
             foreignKeyName: "pedidos_para_pedido_id_fkey"
             columns: ["para_pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "pedidos_para_pedido_id_fkey"
+            columns: ["para_pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
@@ -5966,6 +6137,13 @@ export type Database = {
             foreignKeyName: "propuestas_fecha_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "propuestas_fecha_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
@@ -6033,6 +6211,49 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "pedido_renglones"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      puntos_venta: {
+        Row: {
+          canal: string
+          creado_en: string
+          emisor_id: string
+          id: string
+          punto_venta: number
+          vigente: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          canal: string
+          creado_en?: string
+          emisor_id: string
+          id?: string
+          punto_venta: number
+          vigente?: boolean
+        }
+        Update: {
+          canal?: string
+          creado_en?: string
+          emisor_id?: string
+          id?: string
+          punto_venta?: number
+          vigente?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "puntos_venta_emisor_id_fkey"
+            columns: ["emisor_id"]
+            isOneToOne: false
+            referencedRelation: "configuracion_fiscal"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "puntos_venta_emisor_id_fkey"
+            columns: ["emisor_id"]
+            isOneToOne: false
+            referencedRelation: "v_facturado_emisores"
+            referencedColumns: ["emisor_id"]
           },
         ]
       }
@@ -6304,6 +6525,13 @@ export type Database = {
             foreignKeyName: "reservas_pt_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "reservas_pt_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
@@ -6466,6 +6694,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "reservas_stock_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -7083,6 +7318,19 @@ export type Database = {
             referencedColumns: ["cuenta_id"]
           },
         ]
+      }
+      v_cobros_de_pedido: {
+        Row: {
+          cobro_id: string | null
+          cuenta: string | null
+          emisor_cuit: string | null
+          fecha: string | null
+          importe: number | null
+          imputado: boolean | null
+          pedido_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       v_compras_trazadas: {
         Row: {
@@ -7906,6 +8154,19 @@ export type Database = {
           },
         ]
       }
+      v_facturado_emisores: {
+        Row: {
+          ambiente:
+            | Database["comercial"]["Enums"]["ambiente_fiscal_enum"]
+            | null
+          cuit_emisor: string | null
+          emisor_id: string | null
+          facturado_12_meses: number | null
+          tope_anual: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_facturas_pendientes_cobro: {
         Row: {
           acreditado: number | null
@@ -7952,6 +8213,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "facturas_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
             referencedColumns: ["pedido_id"]
           },
           {
@@ -8685,6 +8953,13 @@ export type Database = {
             foreignKeyName: "reservas_stock_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "reservas_stock_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
             referencedRelation: "v_faltantes_pedido"
             referencedColumns: ["pedido_id"]
           },
@@ -8896,6 +9171,7 @@ export type Database = {
           banco: string | null
           cuenta_id: string | null
           de_tercero: boolean | null
+          emisor_cuit: string | null
           moneda: string | null
           nombre: string | null
           numero: string | null
@@ -9949,6 +10225,10 @@ export type Database = {
       }
       cuit_valido: { Args: { p: string }; Returns: boolean }
       densidad_insumo: { Args: { p_insumo_id: string }; Returns: number }
+      deposito_de_factura: {
+        Args: { p_defecto: string; p_factura: Json }
+        Returns: string
+      }
       deposito_de_venta: { Args: { p_pedido_id: string }; Returns: string }
       descartar_articulo: {
         Args: { p_articulo_id: string; p_motivo: string }
@@ -10162,6 +10442,10 @@ export type Database = {
       }
       fijar_numero_factura: {
         Args: { p_clave: string; p_factura_id: string; p_numero: number }
+        Returns: undefined
+      }
+      fijar_punto_venta: {
+        Args: { p_canal: string; p_emisor_id: string; p_punto_venta: number }
         Returns: undefined
       }
       finalizar_pedido_venta: {
@@ -10383,6 +10667,10 @@ export type Database = {
           p_pedido_id: string
         }
         Returns: string
+      }
+      punto_venta_de: {
+        Args: { p_canal: string; p_emisor_id: string }
+        Returns: number
       }
       quitar_producto_cotizacion: { Args: { p_id: string }; Returns: undefined }
       recalcular_venta: { Args: { p_pedido_id: string }; Returns: undefined }

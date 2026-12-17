@@ -104,9 +104,12 @@ begin
   -- Emisor de práctica en «producción» para que las facturas se vean como
   -- reales en las cuentas corrientes. CUIT inventado; no hay certificado.
   update comercial.configuracion_fiscal set vigente = false where vigente;
-  insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, punto_venta, razon_social, condicion_iva, observacion)
-    values ('PRODUCCION', '30711111111', 9, 'Nail Show SRL (práctica)', 'RESPONSABLE_INSCRIPTO',
+  insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, razon_social, condicion_iva, observacion)
+    values ('PRODUCCION', '30711111111', 'Nail Show SRL (práctica)', 'RESPONSABLE_INSCRIPTO',
             'Emisor inventado de la base de práctica. No existe en ARCA.');
+  insert into comercial.puntos_venta (emisor_id, canal, punto_venta)
+    select c.id, k.canal, 9 from comercial.configuracion_fiscal c
+     cross join (values ('MAYORISTA'), ('MINORISTA_EDUCADORES')) k(canal) where c.vigente;
 
   -- Facturas a clientes, ya «autorizadas» (respuesta de ARCA simulada).
   select id into mono from gmp.productos where codigo_interno = '101';

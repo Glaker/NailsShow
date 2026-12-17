@@ -27,7 +27,7 @@ export interface FacturaX {
   numero: string;
   /** Letra del comprobante: X, J, B, C… */
   tipo: string;
-  /** CUIT del emisor: Virginia Arleo y Athene del Plata pueden repetir número. */
+  /** CUIT que figura en el comprobante: dos emisores pueden repetir número. */
   emisor_cuit: string;
   fecha: string | null; // ISO
   cliente: string | null;
