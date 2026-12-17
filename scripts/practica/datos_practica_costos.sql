@@ -318,8 +318,10 @@ begin
         values (ped, prods[k], cant, round(precios[k] * ipcm / ipc0, 4), 21);
       end loop;
       update comercial.pedidos set estado = 'CONFIRMADO' where id = ped;
-      select round(sum(cantidad * precio_unitario), 2) into neto from comercial.pedido_renglones where pedido_id = ped;
-      iva := round(neto * 0.21, 2);
+      -- La misma cuenta que comercial.preparar_factura: sobre el total con IVA (20261217140000).
+      select round(sum(subtotal_iva) / 1.21, 2), sum(subtotal_iva) into neto, iva
+        from comercial.fn_renglones_a_facturar(ped);
+      iva := iva - neto;
       insert into comercial.facturas
         (pedido_id, cliente_id, ambiente, cuit_emisor, tipo, codigo_arca, punto_venta, numero, fecha,
          receptor_doc_tipo, receptor_doc_numero, receptor_condicion_iva, importe_neto, importe_iva, importe_total,

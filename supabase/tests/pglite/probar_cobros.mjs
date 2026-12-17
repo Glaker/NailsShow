@@ -41,7 +41,7 @@ const fac = async (
   pedido = ped,
 ) =>
   (await q(
-    `insert into comercial.pedido_renglones (pedido_id, producto_id, cantidad, precio_unitario) values ($1,$2,1,$3)`,
+    `insert into comercial.pedido_renglones (pedido_id, producto_id, cantidad, precio_unitario, alicuota_iva) values ($1,$2,1,$3,0)`,
     [pedido, prodF, total],
   ),
   await uno(

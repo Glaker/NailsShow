@@ -2802,34 +2802,52 @@ export type Database = {
       factura_renglones: {
         Row: {
           alicuota_iva: number
+          bonificacion_pct: number | null
           cantidad: number
+          codigo: string | null
           creado_en: string
+          descripcion: string | null
           factura_id: string
           id: string
           importe_neto: number
+          precio_iva: number | null
+          precio_lista_iva: number | null
           precio_unitario: number
           producto_id: string
+          subtotal_iva: number | null
         }
         ComputedFields: never
         Insert: {
           alicuota_iva: number
+          bonificacion_pct?: number | null
           cantidad: number
+          codigo?: string | null
           creado_en?: string
+          descripcion?: string | null
           factura_id: string
           id?: string
           importe_neto: number
+          precio_iva?: number | null
+          precio_lista_iva?: number | null
           precio_unitario: number
           producto_id: string
+          subtotal_iva?: number | null
         }
         Update: {
           alicuota_iva?: number
+          bonificacion_pct?: number | null
           cantidad?: number
+          codigo?: string | null
           creado_en?: string
+          descripcion?: string | null
           factura_id?: string
           id?: string
           importe_neto?: number
+          precio_iva?: number | null
+          precio_lista_iva?: number | null
           precio_unitario?: number
           producto_id?: string
+          subtotal_iva?: number | null
         }
         Relationships: [
           {
@@ -10466,6 +10484,21 @@ export type Database = {
       }
       fn_clave_arca_valida: { Args: { p_clave: string }; Returns: boolean }
       fn_factura_para_arca: { Args: { p_factura_id: string }; Returns: Json }
+      fn_renglones_a_facturar: {
+        Args: { p_pedido_id: string }
+        Returns: {
+          alicuota_iva: number
+          bonificacion_pct: number
+          cantidad: number
+          codigo: string
+          descripcion: string
+          precio_iva: number
+          precio_lista_iva: number
+          precio_unitario: number
+          producto_id: string
+          subtotal_iva: number
+        }[]
+      }
       formula_para_costo: {
         Args: { p_producto_id: string }
         Returns: {

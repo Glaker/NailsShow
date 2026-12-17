@@ -2600,3 +2600,22 @@ implementar.
    estudio contable.
 
 **Decide.** Administración, con el estudio contable.
+
+### D-facturacion-iva-total-1 · Qué cantidades factura un pedido de venta y qué mueve el stock
+
+**Contexto.** `preparar_factura` factura lo despachado de un pedido de venta:
+las salidas de stock registradas contra el pedido. Desde el 2026-11-24
+«Despachado» ya no mueve stock (lo baja la factura X cargada, D-factura-x-2), así
+que esas salidas casi no existen: al 2026-12-17, 1 de 65 pedidos de venta la
+tiene. Los otros 64 responden «todavía no salió nada» al emitir.
+**Opciones.**
+
+1. **La factura electrónica reemplaza a la de Holistor**: factura lo pedido (con
+   las cantidades a la vista para corregir lo que no salió) y, al autorizarse,
+   baja el stock del depósito del pedido, como hoy la X. Es la recomendada: queda
+   una sola carga. Si el pedido ya tiene una factura X cargada, no vuelve a bajar.
+2. **La X se sigue cargando** y la electrónica copia sus cantidades, sin tocar
+   stock. Es menos cambio, pero obliga a cargar dos comprobantes por venta.
+
+**Mientras tanto.** Los pedidos de venta no se facturan desde la app.
+**Decide.** Administración.

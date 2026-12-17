@@ -132,6 +132,44 @@ export function claseFactura(
   return receptor === 'RESPONSABLE_INSCRIPTO' || receptor === 'MONOTRIBUTO' ? 'A' : 'B';
 }
 
+const centavos = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/**
+ * Neto e IVA sobre el total con IVA de cada alícuota, como
+ * `comercial.preparar_factura` (20261217140000). Solo para mostrarlo antes de
+ * emitir: decide la base.
+ */
+export function totalesConIva(
+  renglones: {
+    cantidad: number;
+    precio_unitario: number | null;
+    alicuota_iva: number;
+    precio_final?: number | null;
+  }[],
+) {
+  const porAlicuota = new Map<number, number>();
+  for (const r of renglones) {
+    const alic = Number(r.alicuota_iva);
+    const calculado =
+      Math.round(Number(r.precio_unitario ?? 0) * (1 + alic / 100) * 1e4) / 1e4;
+    const final = r.precio_final == null ? null : Number(r.precio_final);
+    const precio =
+      final !== null && Math.abs(final - calculado) < 0.02 ? final : calculado;
+    porAlicuota.set(
+      alic,
+      (porAlicuota.get(alic) ?? 0) + centavos(Number(r.cantidad) * precio),
+    );
+  }
+  let neto = 0;
+  let iva = 0;
+  for (const [alic, total] of porAlicuota) {
+    const base = centavos(total / (1 + alic / 100));
+    neto += base;
+    iva += total - base;
+  }
+  return { neto: centavos(neto), iva: centavos(iva) };
+}
+
 /** «Factura B» o «Nota de crédito B». */
 export function nombreComprobante(f: Pick<Factura, 'comprobante' | 'tipo'>): string {
   return `${f.comprobante === 'NOTA_CREDITO' ? 'Nota de crédito' : 'Factura'} ${f.tipo}`;
