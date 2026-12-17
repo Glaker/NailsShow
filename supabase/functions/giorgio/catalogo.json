@@ -176,7 +176,7 @@
         "VENTAS",
         "GERENCIA"
       ],
-      "queEs": "Es la lista de las facturas emitidas desde cada pedido, con su estado y el CAE. Arriba hay tres contadores («Autorizadas», con el total; «Rechazadas»; y «Pendientes»), después los filtros y la tabla con comprobante, cliente, pedido, neto, IVA, total, estado y CAE o motivo. Acá solo se miran: las facturas se emiten desde el pedido."
+      "queEs": "Es la lista de las facturas emitidas desde cada pedido, con su estado y el CAE. Arriba hay tres contadores («Autorizadas», con el total; «Rechazadas»; y «Pendientes»), después los filtros y la tabla con comprobante, cliente, pedido, neto, IVA, total, estado y CAE o motivo. Acá solo se miran: las facturas se emiten desde el pedido. En «Emisores» están los que pueden facturar, con su punto de venta."
     },
     {
       "ruta": "/clientes",

@@ -186,7 +186,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
 
   '/facturas': {
     queEs:
-      'Es la lista de las facturas emitidas desde cada pedido, con su estado y el CAE. Arriba hay tres contadores («Autorizadas», con el total; «Rechazadas»; y «Pendientes»), después los filtros y la tabla con comprobante, cliente, pedido, neto, IVA, total, estado y CAE o motivo. Acá solo se miran: las facturas se emiten desde el pedido.',
+      'Es la lista de las facturas emitidas desde cada pedido, con su estado y el CAE. Arriba hay tres contadores («Autorizadas», con el total; «Rechazadas»; y «Pendientes»), después los filtros y la tabla con comprobante, cliente, pedido, neto, IVA, total, estado y CAE o motivo. Acá solo se miran: las facturas se emiten desde el pedido. En «Emisores» están los que pueden facturar, con su punto de venta.',
     porRol: {
       VENTAS: [
         'Arriba hay tres contadores: «Autorizadas» (con el total; las notas de crédito restan), «Rechazadas» y «Pendientes».',
@@ -209,6 +209,8 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ],
     },
     aTener: [
+      '«Emisores»: los datos que se imprimen, el punto de venta de cada canal y el tope del monotributo. Los cambia Gerencia o el Administrador del sistema. Un emisor nuevo queda «Sin activar» hasta que se lo active; en producción, recién cuando su certificado está cargado.',
+      'Al facturar, «A nombre de» se elige en cada caso. Si el cliente ya pagó, se sugiere el emisor de la cuenta donde entró la plata (se define en Tesorería, al editar la cuenta). Si elegís otro, avisa, pero no lo impide.',
       'Una factura autorizada no se edita ni se borra. Se corrige con una nota de crédito (en el pedido: «Anular con nota de crédito») y después se vuelve a facturar.',
       'Si aparece el aviso de «homologación», esas facturas son pruebas contra ARCA: no tienen validez fiscal.',
     ],

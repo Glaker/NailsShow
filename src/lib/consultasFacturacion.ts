@@ -234,6 +234,158 @@ export function useEmisores() {
   });
 }
 
+export type CanalPunto = 'MAYORISTA' | 'MINORISTA_EDUCADORES';
+export type FacturadoEmisor =
+  Database['comercial']['Views']['v_facturado_emisores']['Row'];
+export type CobroDePedido = Database['comercial']['Views']['v_cobros_de_pedido']['Row'];
+
+/** Todos, también los que no se activaron: para la pantalla de emisores. */
+export function useEmisoresTodos() {
+  return useQuery({
+    queryKey: ['emisores', 'todos'],
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('configuracion_fiscal')
+        .select('*')
+        .order('vigente', { ascending: false })
+        .order('creado_en');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function usePuntosVenta() {
+  return useQuery({
+    queryKey: ['emisores', 'puntos-venta'],
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('puntos_venta')
+        .select('*')
+        .eq('vigente', true);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useFacturadoEmisores() {
+  return useQuery({
+    // Bajo «facturas»: emitir lo cambia.
+    queryKey: ['facturas', 'facturado-emisores'],
+    queryFn: async () => {
+      const { data, error } = await comercial().from('v_facturado_emisores').select('*');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+/** Aviso desde el 80 % del tope del monotributo y rojo desde el 95 %. */
+export function nivelTope(facturado: number, tope: number): 'amarillo' | 'rojo' | null {
+  const uso = facturado / tope;
+  return uso >= 0.95 ? 'rojo' : uso >= 0.8 ? 'amarillo' : null;
+}
+
+type DatosEmisor = Omit<
+  Database['comercial']['Tables']['configuracion_fiscal']['Update'],
+  'id' | 'ambiente' | 'cuit_emisor' | 'vigente' | 'creado_en'
+> & { condicion_iva: CondicionIva };
+
+export function useGuardarEmisor() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: {
+      id: string | null;
+      ambiente: Emisor['ambiente'];
+      cuit_emisor: string;
+      datos: DatosEmisor;
+      puntos: Record<CanalPunto, number | null>;
+    }) => {
+      const tabla = comercial().from('configuracion_fiscal');
+      const { data, error } = v.id
+        ? await tabla.update(v.datos).eq('id', v.id).select('id')
+        : await tabla
+            .insert({
+              ...v.datos,
+              ambiente: v.ambiente,
+              cuit_emisor: v.cuit_emisor,
+              vigente: false,
+            })
+            .select('id');
+      if (error) throw error;
+      const id = data?.[0]?.id;
+      if (!id) throw new Error('Tu rol no puede cambiar emisores.');
+      for (const canal of ['MAYORISTA', 'MINORISTA_EDUCADORES'] as const) {
+        const r = await comercial().rpc('fijar_punto_venta', {
+          p_emisor_id: id,
+          p_canal: canal,
+          // Nulo lo deja sin punto de venta; el tipo generado no marca nulables.
+          p_punto_venta: v.puntos[canal] as number,
+        });
+        if (r.error) throw r.error;
+      }
+    },
+    onSuccess: () => avisarExito('Emisor guardado.'),
+    // También si falla: el emisor pudo guardarse y fallar su punto de venta.
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['emisores'] }),
+    onError: avisarError,
+  });
+}
+
+export function useVigenciaEmisor() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, vigente }: { id: string; vigente: boolean }) => {
+      const { data, error } = await comercial()
+        .from('configuracion_fiscal')
+        .update({ vigente })
+        .eq('id', id)
+        .select('id');
+      if (error) throw error;
+      if (!data?.length) throw new Error('Tu rol no puede cambiar emisores.');
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['emisores'] });
+      avisarExito('Listo.');
+    },
+    onError: avisarError,
+  });
+}
+
+export function useCobrosDePedido(pedidoId: string) {
+  return useQuery({
+    queryKey: ['facturas', 'cobros-pedido', pedidoId],
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('v_cobros_de_pedido')
+        .select('*')
+        .eq('pedido_id', pedidoId)
+        .order('fecha', { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+/**
+ * A nombre de quién sugerir la factura (D-37): factura quien recibió el
+ * dinero. Mandan los cobros imputados al pedido; si no hay, los del cliente
+ * sin imputar. Si apuntan a más de un emisor, o a uno que no factura, no se
+ * sugiere nada.
+ */
+export function emisorSugerido<E extends Pick<Emisor, 'id' | 'cuit_emisor'>>(
+  cobros: Pick<CobroDePedido, 'cuenta' | 'emisor_cuit' | 'imputado'>[],
+  emisores: E[],
+): { emisor: E; cuenta: string } | null {
+  const imputados = cobros.filter((c) => c.imputado);
+  const base = imputados.length > 0 ? imputados : cobros;
+  const cuits = new Set(base.map((c) => c.emisor_cuit));
+  if (cuits.size !== 1) return null;
+  const emisor = emisores.find((e) => e.cuit_emisor === base[0]!.emisor_cuit);
+  return emisor ? { emisor, cuenta: base[0]!.cuenta ?? '' } : null;
+}
+
 /* ------------------------------------------------------------------------- *
  * Facturas
  * ------------------------------------------------------------------------- */

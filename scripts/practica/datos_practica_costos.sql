@@ -325,7 +325,7 @@ begin
          receptor_doc_tipo, receptor_doc_numero, receptor_condicion_iva, importe_neto, importe_iva, importe_total,
          alicuotas, estado, cae, cae_vencimiento, respuesta_arca, resuelta_en)
       values (ped, cli.id, 'PRODUCCION', emisor.cuit_emisor, 'A', comercial.codigo_comprobante_arca('A', 'FACTURA'),
-              emisor.punto_venta, 5000 + n, v_fecha, 80, cli.numero_documento, 1, neto, iva, neto + iva,
+              comercial.punto_venta_de(emisor.id, 'MAYORISTA'), 5000 + n, v_fecha, 80, cli.numero_documento, 1, neto, iva, neto + iva,
               jsonb_build_array(jsonb_build_object('Id', 5, 'BaseImp', neto, 'Importe', iva, 'alicuota', 21)),
               'AUTORIZADA', '99999999999999', v_mes + 40, '{"practica": true}'::jsonb, v_fecha::timestamptz)
       returning id into fac;

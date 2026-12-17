@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Paper,
@@ -27,6 +27,7 @@ import {
   useFacturas,
   type EstadoFactura,
 } from '@/lib/consultasFacturacion';
+import { Emisores } from './Emisores';
 import { BadgeAmbiente, BadgeEstadoFactura } from './FacturacionPedido';
 
 const pesos = (n: number) => `$ ${numero(n, 2)}`;
@@ -36,6 +37,30 @@ const pesos = (n: number) => `$ ${numero(n, 2)}`;
  * pruebas contra ARCA, no comprobantes fiscales.
  */
 export function PaginaFacturas() {
+  const [params, setParams] = useSearchParams();
+  const emisores = params.get('vista') === 'emisores';
+  return (
+    <>
+      <EncabezadoPagina
+        titulo="Facturas"
+        descripcion="Emitidas desde cada pedido. Una factura autorizada no se modifica: se corrige con nota de crédito."
+      />
+      <SegmentedControl
+        size="md"
+        mb="md"
+        value={emisores ? 'emisores' : 'facturas'}
+        onChange={(v) => setParams(v === 'emisores' ? { vista: 'emisores' } : {})}
+        data={[
+          { value: 'facturas', label: 'Facturas' },
+          { value: 'emisores', label: 'Emisores' },
+        ]}
+      />
+      {emisores ? <Emisores /> : <ListaFacturas />}
+    </>
+  );
+}
+
+function ListaFacturas() {
   const facturas = useFacturas();
   const [vista, setVista] = useState<'todas' | EstadoFactura>('todas');
 
@@ -46,11 +71,6 @@ export function PaginaFacturas() {
 
   return (
     <>
-      <EncabezadoPagina
-        titulo="Facturas"
-        descripcion="Emitidas desde cada pedido. Una factura autorizada no se modifica: se corrige con nota de crédito."
-      />
-
       <Stack gap="md">
         {hayHomologacion ? (
           <Alert
