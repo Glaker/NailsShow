@@ -2564,6 +2564,17 @@ dadas por el usuario: **6 Berna, 7 Calle 5, 3 fábrica (PTF)**, en
 carga; un PDF sin «Depósito:» sigue como antes. Lo ya cargado no se toca.
 **Implementado en** `20261217120000`.
 
+## Rama factura-repetida-diferencias (número definitivo al integrar en main)
+
+### D-factura-repetida-diferencias-1 · Factura modificada: mostrar qué cambia — adoptada 2026-12-17
+
+Pedido del usuario (Diego): con el mismo comprobante y otro PDF, el cartel
+«ya está cargada» se leía como repetida y se ignoraba, y el stock quedaba con
+las cantidades viejas (X 00100-00005862 y 00100-00005886 sin monómero). Ahora
+muestra qué cambia por código (cargado / este PDF), «Actualizar» es la acción
+principal e «Ignorar» pide un segundo toque. **Implementado en**
+`20261217150000` (`comercial.renglones_factura_cargada`) y `CargarFacturaX.tsx`.
+
 ### D-facturacion-emisores-1 · Facturar ventas sin pedido (minorista y educadores) · PROPUESTA
 
 **Contexto.** `comercial.facturas` exige un pedido. Minoristas y educadores no lo

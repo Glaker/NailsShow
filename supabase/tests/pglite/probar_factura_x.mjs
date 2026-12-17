@@ -322,5 +322,21 @@ await rechaza(
   /Depósito: 99/,
 );
 
+// Qué tiene cargado la factura repetida (20261217150000), para mostrar qué cambia.
+await prueba('renglones_factura_cargada devuelve lo cargado por código', async () => {
+  const r = await q(
+    `select codigo, cantidad from comercial.renglones_factura_cargada(null, 'X', '', '0100-7001')`,
+  );
+  if (r.length !== 1 || r[0].codigo !== '101' || N(r[0].cantidad) !== 2)
+    throw new Error(JSON.stringify(r));
+});
+await como('cc@x');
+await prueba('Calidad no ve los renglones de una factura', async () => {
+  const r = await q(
+    `select * from comercial.renglones_factura_cargada(null, 'X', '', '0100-7001')`,
+  );
+  if (r.length !== 0) throw new Error(JSON.stringify(r));
+});
+
 await invariantes();
 fin();

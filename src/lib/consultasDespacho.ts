@@ -191,6 +191,42 @@ export function useFacturaYaCargada(factura: FacturaX | null) {
   });
 }
 
+export interface RenglonCargado {
+  codigo: string;
+  descripcion: string | null;
+  cantidad: number;
+}
+
+/**
+ * Lo que tiene cargado, por código, la factura repetida (20261217150000): con
+ * el PDF modificado, la pantalla muestra qué cambia antes de actualizar o ignorar.
+ */
+export function useRenglonesFacturaCargada(factura: FacturaX | null, activo: boolean) {
+  return useQuery({
+    queryKey: [
+      'facturas-x',
+      'renglones-cargada',
+      factura?.pdf_sha256,
+      factura?.tipo,
+      factura?.numero,
+    ],
+    enabled: activo && !!factura,
+    queryFn: async (): Promise<RenglonCargado[]> => {
+      const r = (await (comercial() as unknown as SupabaseClient).rpc(
+        'renglones_factura_cargada',
+        {
+          p_pdf_sha256: factura!.pdf_sha256 ?? null,
+          p_tipo: factura!.tipo,
+          p_emisor_cuit: factura!.emisor_cuit,
+          p_numero: factura!.numero,
+        },
+      )) as { data: RenglonCargado[] | null; error: Error | null };
+      if (r.error) throw r.error;
+      return (r.data ?? []).map((x) => ({ ...x, cantidad: Number(x.cantidad) }));
+    },
+  });
+}
+
 /** Anula una factura cargada por error: el stock vuelve y se puede cargar de nuevo. */
 export function useAnularFactura() {
   const qc = useQueryClient();
