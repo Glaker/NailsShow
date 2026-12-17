@@ -56,6 +56,8 @@ export interface PedidoRow {
   /** Entregado al cliente: salió del depósito PTF. */
   entregado_en: string | null;
   entregado_por: string | null;
+  /** Texto libre que carga Ventas: orienta a nombre de quién facturar (D-37). */
+  forma_pago?: string | null;
   creado_por: string;
   creado_en: string;
   /** Pedido de la central de Ventas (20261001130000): se arma desde Calle 5. */

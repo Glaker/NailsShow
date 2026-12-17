@@ -34,11 +34,12 @@ const autorizar = async (id, numero) => {
 await como('gg@x');
 const monotributo = (
   await uno(
-    `insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, punto_venta, razon_social, condicion_iva)
-  values ('HOMOLOGACION', $1, 2, 'Virginia Arleo (prueba)', 'MONOTRIBUTO') returning id`,
+    `insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, razon_social, condicion_iva)
+  values ('HOMOLOGACION', $1, 'Nazarena Bakas (prueba)', 'MONOTRIBUTO') returning id`,
     [CUIT_MONO],
   )
 ).id;
+await q(`select comercial.fijar_punto_venta($1, 'MAYORISTA', 2)`, [monotributo]);
 const ri = (
   await uno(
     `select id from comercial.configuracion_fiscal where vigente and condicion_iva='RESPONSABLE_INSCRIPTO'`,
@@ -46,7 +47,7 @@ const ri = (
 ).id;
 await rechaza(
   'los emisores vigentes van todos en el mismo ambiente',
-  `insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, punto_venta, razon_social, condicion_iva) values ('PRODUCCION','${cuit('3012345678')}',3,'Athene','RESPONSABLE_INSCRIPTO')`,
+  `insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, razon_social, condicion_iva) values ('PRODUCCION','${cuit('3012345678')}','Athene','RESPONSABLE_INSCRIPTO')`,
   /mismo ambiente/,
 );
 

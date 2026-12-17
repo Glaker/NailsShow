@@ -424,7 +424,9 @@ que elegir cosas que la planilla no dice. Están marcadas para revisar:
   etiqueta, hasta que se resuelva D-18.
   **Decide.** Dirección Técnica.
 
-### D-30 · Factura a monotributistas: A, no B
+### D-30 · Factura a monotributistas: A, no B · RESUELTA
+
+**Confirmada por Administración el 2026-12-16**: a monotributistas, Factura A.
 
 **Contexto.** La indicación fue «A a Responsable Inscripto, B a Consumidor
 Final o Monotributista». Probado en homologación de ARCA el 2026-09-24: una
@@ -450,6 +452,13 @@ Gerencia de Producción o si Matias y Diego pasan a un rol comercial.
 **Decide.** Gerencia.
 
 ### D-32 · El resultado de ARCA lo registra la sesión del usuario
+
+**Al 2026-12-17.** Desde `20261016120000`, `fijar_numero_factura` y
+`registrar_resultado_factura` exigen la clave `ARCA_REGISTRO_CLAVE`, que solo
+tienen la Edge Function y Vault: una llamada suelta con la sesión de un usuario
+ya no puede registrar un CAE. Queda decidir si con eso alcanza para producción o
+si además se pide el rol dedicado o la verificación diaria. Hasta que se decida,
+no se activa ningún emisor de producción.
 
 **Contexto.** La Edge Function corre con el token de quien aprieta «Emitir»
 (CLAUDE.md §5), y registra la respuesta de ARCA con esa misma sesión. Un
@@ -513,6 +522,32 @@ y no tiene costo de lo vendido.
 mano de obra.
 
 ### D-37 · Tres emisores de factura sobre un mismo stock
+
+**Decidido por Administración (2026-12-16 y 2026-12-17).** Corrige lo de abajo
+donde difiera.
+
+- Emiten **Nail Show SRL** y **Athene del Plata SRL** (Responsables Inscriptos, A
+  y B) y **Nazarena Mariel Bakas** (monotributo, C). **Virginia Arleo no
+  factura.**
+- Factura quien recibió el dinero, y se elige caso por caso: Santander y
+  Provincia → Nail Show; ICBC y Mercado Pago → Athene; Pago Nube → Nazarena.
+- Un solo punto de venta por emisor para todos los canales, a prueba: Nail Show
+  4, Athene 3. El de Nazarena lo da de alta el estudio contable.
+- Ninguno es agente de percepción de IIBB: `ImpTrib` queda en 0.
+- Tope anual de Nazarena (categoría C): $ 24.670.494,31. Al 2026-12-17 llevaba
+  $ 24.530.813,14 en 12 meses (99,4 %), emitidos fuera de la app.
+
+**Implementado (`20261217130000`).** `comercial.puntos_venta` (emisor y canal),
+canal en cada factura, emisor asociado a cada cuenta de fondos, aviso del tope
+sin bloqueo y pestaña «Emisores» en Facturas. La configuran Gerencia y el
+Administrador del sistema (§3.3), no el rol Administración.
+**Límite.** Un cobro no se ata a un pedido: si no está imputado a una factura
+suya, la sugerencia sale de los cobros del cliente sin imputar.
+**Sigue abierto.** Punto de venta y certificado de Nazarena, certificados de los
+tres CUIT, fecha de corte con Holistor, que Holistor no emita por el punto 3 de
+Athene, y la pregunta 4 de abajo.
+
+**Planteo original (2026-09-30).**
 
 **Contexto.** Indicación del usuario (2026-09-30): las facturas se pueden
 emitir a nombre de **Virginia Arleo** (la dueña, persona física), **Athene
@@ -2539,3 +2574,39 @@ las cantidades viejas (X 00100-00005862 y 00100-00005886 sin monómero). Ahora
 muestra qué cambia por código (cargado / este PDF), «Actualizar» es la acción
 principal e «Ignorar» pide un segundo toque. **Implementado en**
 `20261217150000` (`comercial.renglones_factura_cargada`) y `CargarFacturaX.tsx`.
+### D-facturacion-emisores-1 · Facturar ventas sin pedido (minorista y educadores) · PROPUESTA
+
+**Contexto.** `comercial.facturas` exige un pedido. Minoristas y educadores no lo
+tienen: hoy se cargan a mano con `cargar_factura_venta`, que crea la
+`facturas_x` y baja el stock. Pedido del 2026-12-16: proponer antes de
+implementar.
+
+**Propuesta: la venta cargada en `facturas_x` es el origen.**
+
+1. La venta se sigue cargando como hoy. Esa carga **es la única que mueve
+   stock**. La factura electrónica no genera ningún movimiento, así que no hay
+   forma de descontar dos veces.
+2. `comercial.facturas` suma `factura_x_id`, y cada factura sale de un pedido o de
+   una venta, nunca de los dos. Un índice impide dos facturas vigentes de la misma
+   venta.
+3. Botón «Emitir factura electrónica» en la venta cargada: se elige «A nombre de»,
+   los renglones y precios salen de la venta y el canal es el suyo.
+4. La X o J cargada queda como respaldo interno de la salida. Una **B o C cargada
+   que ya fue emitida en ARCA por otro sistema no se puede volver a emitir**: el
+   botón no aparece.
+5. Anular la factura electrónica (nota de crédito) no devuelve stock. Si la
+   mercadería vuelve, se anula la venta cargada, como hoy.
+6. Tienda Nube: una venta por orden y una Factura C por venta a nombre de
+   Nazarena, a consumidor final. Al principio se cargan a mano; importarlas de
+   Tienda Nube sería otro pedido.
+
+**Preguntas.**
+
+1. Una venta X ya emitida en mostrador, ¿se puede facturar electrónicamente
+   después, o la factura tiene que salir en el momento?
+2. Para una venta que arranca en la app sin PDF, ¿alcanza con una carga manual de
+   renglones?
+3. ¿Desde qué importe hay que identificar al consumidor final? Lo confirma el
+   estudio contable.
+
+**Decide.** Administración, con el estudio contable.

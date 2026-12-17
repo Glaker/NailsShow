@@ -180,6 +180,7 @@ export const useCrearCuentaFondos = () =>
       numero: string | null;
       de_tercero: boolean;
       titular: string | null;
+      emisor_cuit: string | null;
     }) => avisarSiFalla(comercial().from('cuentas_fondos').insert(c)),
     'Cuenta creada.',
   );
@@ -241,6 +242,7 @@ export const useEditarCuentaFondos = () =>
       numero: string | null;
       titular: string | null;
       activo: boolean;
+      emisor_cuit: string | null;
     }) =>
       avisarSiFalla(
         comercial()
@@ -251,6 +253,7 @@ export const useEditarCuentaFondos = () =>
             numero: c.numero,
             titular: c.titular,
             activo: c.activo,
+            emisor_cuit: c.emisor_cuit,
           })
           .eq('id', c.id),
       ),

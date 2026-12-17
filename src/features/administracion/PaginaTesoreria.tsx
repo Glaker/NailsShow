@@ -41,6 +41,7 @@ import {
   type SaldoFondos,
   type TipoCuentaFondos,
 } from '@/lib/consultasAdministracion';
+import { useEmisoresTodos } from '@/lib/consultasFacturacion';
 import {
   ErrorDeCarga,
   MONEDA,
@@ -390,6 +391,32 @@ function Movimientos({
   );
 }
 
+/** A nombre de quién se factura lo que entra en la cuenta: se sugiere al facturar (D-37). */
+function SelectEmisor({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (cuit: string | null) => void;
+}) {
+  const emisores = useEmisoresTodos();
+  // Un CUIT puede estar dos veces: en homologación y en producción.
+  const opciones = new Map(
+    (emisores.data ?? []).map((e) => [e.cuit_emisor, e.razon_social ?? e.cuit_emisor]),
+  );
+  if (value && !opciones.has(value)) opciones.set(value, value);
+  return (
+    <Select
+      label="Lo que entra acá lo factura"
+      description="Se sugiere al emitir la factura. Se puede dejar vacío."
+      clearable
+      data={[...opciones].map(([cuit, label]) => ({ value: cuit, label }))}
+      value={value}
+      onChange={onChange}
+    />
+  );
+}
+
 /** #37: editar la caja o cuenta. Se precarga con lo que tiene; el tipo no se cambia. */
 function ModalEditarCuenta({
   cuenta,
@@ -404,6 +431,7 @@ function ModalEditarCuenta({
   const [numero, setNumero] = useState(cuenta.numero ?? '');
   const [titular, setTitular] = useState(cuenta.titular ?? '');
   const [activo, setActivo] = useState(cuenta.activo ?? true);
+  const [emisor, setEmisor] = useState(cuenta.emisor_cuit);
   return (
     <Modal opened onClose={onCerrar} title={`Editar ${cuenta.nombre ?? ''}`} centered>
       <Stack gap="sm">
@@ -433,6 +461,7 @@ function ModalEditarCuenta({
             onChange={(e) => setTitular(e.currentTarget.value)}
           />
         ) : null}
+        <SelectEmisor value={emisor} onChange={setEmisor} />
         <Checkbox
           label="Activa (si no, no aparece para pagar ni cobrar; su historia queda)"
           checked={activo}
@@ -454,6 +483,7 @@ function ModalEditarCuenta({
                   numero: numero.trim() || null,
                   titular: titular.trim() || null,
                   activo,
+                  emisor_cuit: emisor,
                 },
                 { onSuccess: onCerrar },
               )
@@ -474,6 +504,7 @@ function ModalCuenta({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => 
   const [banco, setBanco] = useState('');
   const [numero, setNumero] = useState('');
   const [deTercero, setDeTercero] = useState(false);
+  const [emisor, setEmisor] = useState<string | null>(null);
   const [titular, setTitular] = useState('');
   return (
     <Modal opened={abierto} onClose={onCerrar} title="Nueva caja o cuenta" centered>
@@ -508,6 +539,7 @@ function ModalCuenta({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => 
             />
           </Group>
         ) : null}
+        <SelectEmisor value={emisor} onChange={setEmisor} />
         <Checkbox
           label="Es de un tercero"
           description="Cuenta que no es de Nail Show pero por la que pasan operaciones suyas: queda identificada para auditarla."
@@ -535,6 +567,7 @@ function ModalCuenta({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => 
                   numero: numero.trim() || null,
                   de_tercero: deTercero,
                   titular: deTercero ? titular.trim() : null,
+                  emisor_cuit: emisor,
                 },
                 {
                   onSuccess: () => {
@@ -544,6 +577,7 @@ function ModalCuenta({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => 
                     setNumero('');
                     setDeTercero(false);
                     setTitular('');
+                    setEmisor(null);
                     onCerrar();
                   },
                 },

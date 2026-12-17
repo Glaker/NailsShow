@@ -33,18 +33,22 @@ import {
   ROLES_FACTURAN,
   TEXTO_CONDICION,
   claseFactura,
+  emisorSugerido,
   formatearCuit,
   nombreComprobante,
   numeroComprobante,
   useClientes,
+  useCobrosDePedido,
   useEmisores,
   useEmitirFactura,
   useEmitirNotaCredito,
+  useFacturadoEmisores,
   useFacturasDePedido,
   type EstadoFactura,
   type Factura,
   type ResultadoEmision,
 } from '@/lib/consultasFacturacion';
+import { AvisoTope } from './Emisores';
 
 const pesos = (n: number) => `$ ${numero(n, 2)}`;
 
@@ -303,6 +307,8 @@ export function SeccionFactura({
   const facturas = useFacturasDePedido(pedido.id);
   const clientes = useClientes();
   const emisores = useEmisores();
+  const cobros = useCobrosDePedido(pedido.id);
+  const facturado = useFacturadoEmisores();
   const emitir = useEmitirFactura();
   const emitirNc = useEmitirNotaCredito();
   const puedeFacturar = useTieneRol(...ROLES_FACTURAN);
@@ -325,8 +331,12 @@ export function SeccionFactura({
   const cliente = (clientes.data ?? []).find((c) => c.id === pedido.cliente_id);
   const vigentes = emisores.data ?? [];
   // Con uno solo no se pregunta; la pendiente ya tiene el suyo.
+  // Sugerencia, no decisión: se puede cambiar y se dice por qué (D-37).
+  const sugerido = emisorSugerido(cobros.data ?? [], vigentes);
   const emisor =
-    vigentes.length === 1 ? vigentes[0] : vigentes.find((e) => e.id === emisorElegido);
+    vigentes.length === 1
+      ? vigentes[0]
+      : vigentes.find((e) => e.id === (emisorElegido ?? sugerido?.emisor.id));
 
   const faltas: string[] = [];
   if (pedido.estado === 'BORRADOR') faltas.push('el pedido está en borrador');
@@ -393,7 +403,7 @@ export function SeccionFactura({
                     value: e.id,
                     label: `${e.razon_social ?? formatearCuit(e.cuit_emisor)} · ${TEXTO_CONDICION[e.condicion_iva]}`,
                   }))}
-                  value={emisorElegido}
+                  value={emisor?.id ?? null}
                   onChange={setEmisorElegido}
                 />
               ) : null}
@@ -414,6 +424,34 @@ export function SeccionFactura({
           <Text size="sm" c="dimmed">
             Para facturar: {faltas.join(', ')}.
           </Text>
+        ) : null}
+
+        {puedeFacturar && !autorizada && !pendiente && vigentes.length > 1 ? (
+          <Stack gap="xs">
+            {sugerido && emisor && sugerido.emisor.id !== emisor.id ? (
+              <Alert
+                color="yellow"
+                variant="light"
+                radius="md"
+                icon={<IconAlertTriangle size={18} />}
+              >
+                El cliente pagó a {sugerido.cuenta}, que corresponde a{' '}
+                {sugerido.emisor.razon_social}. Estás por facturar a nombre de{' '}
+                {emisor.razon_social}.
+              </Alert>
+            ) : sugerido ? (
+              <Text size="sm" c="dimmed">
+                Pagó a {sugerido.cuenta} → {sugerido.emisor.razon_social}.
+              </Text>
+            ) : pedido.forma_pago ? (
+              <Text size="sm" c="dimmed">
+                Forma de pago del pedido: {pedido.forma_pago}.
+              </Text>
+            ) : null}
+            <AvisoTope
+              facturado={(facturado.data ?? []).find((f) => f.emisor_id === emisor?.id)}
+            />
+          </Stack>
         ) : null}
 
         {ultimo && ultimo.estado === 'RECHAZADA' ? (

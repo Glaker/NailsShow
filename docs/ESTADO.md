@@ -1135,9 +1135,17 @@ ARCA rechaza la nuestra con 10016 (número o fecha) hasta que pase esa fecha:
 pasó el 2026-09-24 con una B de otro usuario fechada el 25/09. No ocurre con
 el CUIT propio en producción.
 
-**Falta para producción:** CUIT real, punto de venta habilitado en ARCA,
-certificado y clave como secretos (AFIP_CERT, AFIP_KEY), y una fila nueva en
-`comercial.configuracion_fiscal`.
+**Camino a producción (2026-12-17).** Cuatro partes, cada una en su PR:
+
+1. **Emisores y puntos de venta** (`20261217130000`): pestaña «Emisores» en
+   Facturas, punto de venta por emisor y canal, emisor sugerido según el cobro,
+   tope del monotributo. Ver D-37. Prueba: `probar_emisores.mjs`.
+
+**Falta para producción:** cargar los emisores en «Emisores», los certificados de
+cada CUIT como secretos (AFIP_CERT_<CUIT> y AFIP_KEY_<CUIT>), el punto de venta de
+Nazarena, la fecha de corte con Holistor y la decisión D-32. Recién ahí se da de
+baja el emisor de demostración y se activan los reales: todos los activos van en
+el mismo ambiente.
 
 ---
 

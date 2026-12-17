@@ -14,8 +14,10 @@ await invariantes();
 // despareja: 7.000, 1.500, 800, 450, 250 (total 10.000).
 await db.exec('reset role');
 await q(`update comercial.configuracion_fiscal set vigente = false where vigente`);
-await q(`insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, punto_venta, razon_social, condicion_iva)
-         values ('PRODUCCION', '30711111111', 9, 'Nail Show SRL (prueba)', 'RESPONSABLE_INSCRIPTO')`);
+await q(`with e as (
+           insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, razon_social, condicion_iva)
+           values ('PRODUCCION', '30711111111', 'Nail Show SRL (prueba)', 'RESPONSABLE_INSCRIPTO') returning id)
+         insert into comercial.puntos_venta (emisor_id, canal, punto_venta) select id, 'MAYORISTA', 9 from e`);
 const prods = (
   await q(`select id from gmp.productos where activo order by codigo_interno limit 5`)
 ).map((r) => r.id);
