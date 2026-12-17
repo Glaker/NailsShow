@@ -1161,6 +1161,15 @@ el CUIT propio en producción.
    factura original tampoco está. Ver D-nc-factura-holistor-1. Prueba:
    `probar_nota_credito_externa.mjs`. Falta emitir una en homologación.
 
+**Documento de la factura de compra** (`20261217180000`, 2026-12-17): en «Cargar
+comprobante» se adjunta el PDF o la foto, se ve en pantalla y el QR de ARCA
+completa tipo, número, fecha y total (`comprobanteCompra.ts`, con jsQR: en el
+navegador, sin servicio externo). El neto y el IVA no están en el QR: en un PDF
+se buscan por cuenta exacta; si no cierran, se completan a mano. El archivo queda
+en el almacén privado `comprobantes-proveedor`, con su SHA-256 como nombre, sin
+reemplazo ni borrado. Pruebas: `probar_adjunto_comprobante.mjs`,
+`comprobanteCompra.test.ts`, `e2e/factura-compra.spec.ts`.
+
 **Bloqueo encontrado (D-facturacion-iva-total-1):** los pedidos de venta no se
 pueden facturar electrónicamente hasta decidir qué cantidades toma la factura.
 

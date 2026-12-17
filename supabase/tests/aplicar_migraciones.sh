@@ -23,6 +23,12 @@ p() { psql "$URL" -q -X -v ON_ERROR_STOP=1 "$@"; }
 SOLO_PRODUCCION="$(sed -n '/SOLO_PRODUCCION = new Set/,/^\]);/p' "$RAIZ/supabase/tests/pglite/reconstruir.mjs" \
   | grep -o "[0-9]\{14\}_[^']*\.sql")"
 
+# El CI levanta Supabase sin storage-api: si faltan sus tablas, las del andamio.
+if [[ "$(p -tAc "select to_regclass('storage.buckets') is null")" == t ]]; then
+  sed -n '/^-- Almacén de archivos/,$p' "$RAIZ/supabase/tests/andamio.sql" \
+    | sed 's/^create schema storage/create schema if not exists storage/' | p -1
+fi
+
 for f in "$RAIZ"/supabase/migrations/*.sql; do
   b="$(basename "$f")"
   if grep -qxF "$b" <<<"$SOLO_PRODUCCION"; then

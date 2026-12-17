@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Anchor,
   Badge,
@@ -56,6 +56,8 @@ import {
   ErrorDeCarga,
   r2,
 } from './compartidos';
+import { AdjuntarComprobante, ModalDocumento } from './DocumentoComprobante';
+import { leerDocumento, type DocumentoLeido } from '@/lib/comprobanteCompra';
 
 /**
  * Cuenta corriente de proveedores (§2.2 del documento de Administración):
@@ -212,6 +214,13 @@ function FichaProveedor({
     'GERENCIA',
     'ADMINISTRADOR_SISTEMA',
   );
+  const comprobantes = useComprobantesProveedor({ proveedorId });
+  const adjuntos = new Map(
+    (comprobantes.data ?? []).flatMap((c) =>
+      c.adjunto_ruta ? [[c.id, c.adjunto_ruta] as const] : [],
+    ),
+  );
+  const [documento, setDocumento] = useState<{ ruta: string; ref: string } | null>(null);
   const [historial, setHistorial] = useState<{ id: string; ref: string } | null>(null);
   const anularPago = useAnularPagoProveedor();
   const anularComp = useAnularComprobante();
@@ -302,6 +311,21 @@ function FichaProveedor({
                     <Text size="xs" c="dimmed" ff="monospace">
                       {m.referencia}
                     </Text>
+                    {m.comprobante_id && adjuntos.has(m.comprobante_id) ? (
+                      <Anchor
+                        size="sm"
+                        mr="sm"
+                        component="button"
+                        onClick={() =>
+                          setDocumento({
+                            ruta: adjuntos.get(m.comprobante_id!)!,
+                            ref: m.referencia ?? '',
+                          })
+                        }
+                      >
+                        Ver documento
+                      </Anchor>
+                    ) : null}
                     {veHistorial && (m.pago_id ?? m.comprobante_id) ? (
                       <Anchor
                         size="xs"
@@ -357,6 +381,11 @@ function FichaProveedor({
           </Table>
         </Table.ScrollContainer>
       )}
+      <ModalDocumento
+        ruta={documento?.ruta ?? null}
+        titulo={`Comprobante ${documento?.ref ?? ''}`}
+        onCerrar={() => setDocumento(null)}
+      />
       <ModalHistorial
         registroId={historial?.id ?? null}
         titulo={`Historial ${historial?.ref ?? ''}`}
@@ -445,6 +474,48 @@ export function ModalComprobante({
   const [total, setTotal] = useState<number | string>('');
   const [asociada, setAsociada] = useState<string | null>(null);
   const [obs, setObs] = useState('');
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [leyendo, setLeyendo] = useState(false);
+  const [leido, setLeido] = useState<DocumentoLeido | null>(null);
+  const [errorDoc, setErrorDoc] = useState<string | null>(null);
+  // Si se cambia el archivo mientras se lee, vale solo la última lectura.
+  const lectura = useRef(0);
+  const proveedores = useProveedores();
+  const cuit = proveedores.data?.find((p) => p.id === proveedorId)?.cuit ?? null;
+
+  const adjuntar = async (nuevo: File | null) => {
+    const turno = ++lectura.current;
+    setArchivo(null);
+    setLeido(null);
+    setErrorDoc(null);
+    setLeyendo(nuevo !== null);
+    if (!nuevo) return;
+    try {
+      const doc = await leerDocumento(nuevo, true);
+      if (turno !== lectura.current) return;
+      setArchivo(nuevo);
+      setLeido(doc);
+      const q = doc.qr;
+      if (!q?.tipo) return;
+      setTipo(q.tipo);
+      setAsociada(null);
+      setPv(q.punto_venta);
+      setNum(q.numero);
+      setDia(desdeCalendario(q.fecha));
+      // Lo que no se leyó queda vacío: nunca un importe de otra factura.
+      setTotal(q.enPesos && !discriminaIva(q.tipo) ? q.total : '');
+      setNeto(q.enPesos ? (doc.importes?.neto ?? '') : '');
+      setIva(q.enPesos ? (doc.importes?.iva ?? '') : '');
+      setOtros(q.enPesos ? doc.importes?.otros || '' : '');
+    } catch (e) {
+      if (turno !== lectura.current) return;
+      setErrorDoc(
+        e instanceof Error && e.message ? e.message : 'No se pudo abrir el archivo.',
+      );
+    } finally {
+      if (turno === lectura.current) setLeyendo(false);
+    }
+  };
   const conIva = discriminaIva(tipo);
   const esNc = tipo.startsWith('NOTA_CREDITO');
   const sinFactura = tipo === 'SIN_FACTURA';
@@ -454,7 +525,10 @@ export function ModalComprobante({
   const facturasMismaClase = (comprobantes.data ?? []).filter(
     (c) => !c.anulado_en && c.tipo === `FACTURA_${tipo.slice(-1)}`,
   );
+  const totalQr = leido?.qr?.enPesos ? leido.qr.total : null;
+  const noCierra = totalQr !== null && importe > 0 && Math.abs(importe - totalQr) >= 0.01;
   const valido =
+    !leyendo &&
     (sinFactura || (aNumero(pv) > 0 && aNumero(num) > 0 && importe > 0)) &&
     (!conIva || (neto !== '' && iva !== '')) &&
     (!esNc || asociada !== null);
@@ -468,6 +542,14 @@ export function ModalComprobante({
       centered
     >
       <Stack gap="md">
+        <AdjuntarComprobante
+          archivo={archivo}
+          leyendo={leyendo}
+          leido={leido}
+          error={errorDoc}
+          proveedorCuit={cuit}
+          onArchivo={(a) => void adjuntar(a)}
+        />
         <SegmentedControl
           fullWidth
           value={tipo}
@@ -542,6 +624,12 @@ export function ModalComprobante({
           value={obs}
           onChange={(e) => setObs(e.currentTarget.value)}
         />
+        {noCierra ? (
+          <Text size="sm" c="red" role="status">
+            La factura dice {pesos(totalQr)} y acá suma {pesos(importe)}: revisá los
+            importes.
+          </Text>
+        ) : null}
         <Group justify="space-between">
           <Text fw={600}>Total {pesos(importe)}</Text>
           <Button
@@ -565,9 +653,11 @@ export function ModalComprobante({
                   importe_total: total === '' && !conIva ? null : importe,
                   comprobante_asociado_id: esNc ? asociada : null,
                   observacion: obs.trim() || null,
+                  adjunto: archivo,
                 },
                 {
                   onSuccess: () => {
+                    void adjuntar(null);
                     // El modal queda montado: sin limpiar, el próximo comprobante
                     // arranca con los datos de este.
                     setPv('');

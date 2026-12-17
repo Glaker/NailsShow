@@ -229,7 +229,8 @@ export const NAVEGACION: ItemNavegacion[] = [
     etiqueta: 'Facturas',
     etiquetaCorta: 'Facturas',
     icono: IconFileInvoice,
-    roles: ['ADMINISTRACION', 'VENTAS', 'GERENCIA'],
+    // Los mismos que emiten (ROLES_FACTURAN): Nazarena, por pedido del 2026-12-17.
+    roles: ['ADMINISTRACION', 'VENTAS', 'GERENCIA', 'GERENCIA_PRODUCCION'],
   },
   {
     ruta: '/clientes',

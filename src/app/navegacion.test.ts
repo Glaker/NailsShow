@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { itemsVisibles, ve } from './navegacion';
+import { ROLES_FACTURAN } from '@/lib/consultasFacturacion';
 import type { VisibilidadRow } from '@/lib/consultasVisibilidad';
 
 const excepcion = (
@@ -97,6 +98,9 @@ describe('reparto por rol del 2026-10-01', () => {
     const r = rutas('VENTAS');
     expect(r).toContain('/ventas');
     expect(r).not.toContain('/pedidos');
+  });
+  it('Facturas: todos los roles que emiten', () => {
+    for (const r of ROLES_FACTURAN) expect(rutas(r)).toContain('/facturas');
   });
   it('Gerencia de Producción no ve Especificaciones (D-ventas-pedidos-2)', () => {
     const r = rutas('GERENCIA_PRODUCCION');

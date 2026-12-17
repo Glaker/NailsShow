@@ -7,7 +7,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Database } from './database.types';
 import { avisarError, avisarExito } from './consultas';
-import { comercial } from './supabase';
+import { comercial, supabase } from './supabase';
+import { rutaAdjunto } from './comprobanteCompra';
 import { invalidarAdministracion } from './consultasAdministracion';
 import { traerTodo } from './traerTodo';
 
@@ -35,6 +36,7 @@ export type NuevoComprobanteProveedor = Pick<
       | 'importe_total'
       | 'comprobante_asociado_id'
       | 'observacion'
+      | 'adjunto_ruta'
     >
   >;
 
@@ -108,11 +110,45 @@ export function useComprobantesProveedor(filtro: { proveedorId?: string } = {}) 
   });
 }
 
+const ALMACEN = 'comprobantes-proveedor';
+
+/** Sube el documento con su huella como nombre. Si ya estaba, es el mismo archivo. */
+async function subirAdjunto(archivo: File): Promise<string> {
+  const { ruta, mime } = await rutaAdjunto(archivo);
+  const { error } = await supabase.storage
+    .from(ALMACEN)
+    .upload(ruta, archivo, { contentType: mime });
+  if (error && !/already exists|duplicate/i.test(error.message)) {
+    throw new Error(`No se pudo guardar el documento: ${error.message}`);
+  }
+  return ruta;
+}
+
+/** El documento guardado, para verlo en la app. */
+export function useAdjunto(ruta: string | null) {
+  return useQuery({
+    queryKey: ['adjunto-comprobante', ruta],
+    enabled: ruta !== null,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from(ALMACEN).download(ruta!);
+      if (error) throw error;
+      return new File([data], ruta!, { type: data.type });
+    },
+  });
+}
+
 export function useRegistrarComprobanteProveedor() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (c: NuevoComprobanteProveedor) => {
-      const { error } = await comercial().from('comprobantes_proveedor').insert(c);
+    mutationFn: async ({
+      adjunto,
+      ...c
+    }: NuevoComprobanteProveedor & { adjunto?: File | null }) => {
+      const ruta = adjunto ? await subirAdjunto(adjunto) : null;
+      const { error } = await comercial()
+        .from('comprobantes_proveedor')
+        .insert(ruta ? { ...c, adjunto_ruta: ruta } : c);
       if (error) throw error;
     },
     // Un comprobante mueve la cuenta corriente, el IVA y los saldos de proveedores.

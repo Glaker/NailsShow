@@ -209,7 +209,8 @@ export const facturadoPorCodigo = (f: FacturaX) => {
 export const MAX_BYTES_PDF = 5 * 1024 * 1024;
 export const MAX_PAGINAS_PDF = 20;
 
-export async function leerPdfFacturaX(archivo: File): Promise<FacturaX> {
+/** Abre un PDF verificado por tamaño, contenido y cantidad de páginas. */
+export async function abrirPdf(archivo: File) {
   if (archivo.size > MAX_BYTES_PDF)
     throw new Error('El PDF pesa más de 5 MB: no parece una factura.');
   const bytes = new Uint8Array(await archivo.arrayBuffer());
@@ -217,8 +218,10 @@ export async function leerPdfFacturaX(archivo: File): Promise<FacturaX> {
   // La norma admite bytes antes del encabezado: se busca en el primer kilobyte.
   if (!String.fromCharCode(...bytes.subarray(0, 1024)).includes('%PDF-'))
     throw new Error('El archivo no es un PDF.');
-  const pdfjs = await import('pdfjs-dist');
-  const { default: worker } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+  // «legacy»: la compilación moderna usa funciones que solo tienen los navegadores de este año.
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const { default: worker } =
+    await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url');
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
   const doc = await pdfjs.getDocument({
     data: bytes,
@@ -230,6 +233,11 @@ export async function leerPdfFacturaX(archivo: File): Promise<FacturaX> {
       `El PDF tiene ${n} páginas: una factura no pasa de ${MAX_PAGINAS_PDF}.`,
     );
   }
+  return doc;
+}
+
+export async function leerPdfFacturaX(archivo: File): Promise<FacturaX> {
+  const doc = await abrirPdf(archivo);
   const paginas: ItemTexto[][] = [];
   for (let n = 1; n <= doc.numPages; n++) {
     const contenido = await (await doc.getPage(n)).getTextContent();

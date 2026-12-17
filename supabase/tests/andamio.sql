@@ -62,3 +62,18 @@ create schema vault;
 create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
 insert into vault.decrypted_secrets values
   ('arca_registro_clave', 'clave-de-prueba-arca-0123456789abcdef');
+
+-- Almacén de archivos de Supabase: lo mínimo para las políticas de los adjuntos.
+create schema storage;
+create table storage.buckets (
+  id text primary key, name text not null unique, public boolean default false,
+  file_size_limit bigint, allowed_mime_types text[]
+);
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets(id), name text, owner_id text,
+  unique (bucket_id, name)
+);
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated, anon;
+grant select, insert, update, delete on storage.objects to authenticated, anon;
