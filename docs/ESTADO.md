@@ -1140,6 +1140,14 @@ el CUIT propio en producción.
 1. **Emisores y puntos de venta** (`20261217130000`): pestaña «Emisores» en
    Facturas, punto de venta por emisor y canal, emisor sugerido según el cobro,
    tope del monotributo. Ver D-37. Prueba: `probar_emisores.mjs`.
+2. **IVA sobre el total** (`20261217140000`): neto e IVA salen del total con IVA
+   de cada alícuota, como en Holistor. Cada renglón guarda precio de lista,
+   bonificación y subtotal con IVA, y su neto cierra exacto con el de la factura.
+   Prueba: `probar_iva_total.mjs`, con dos facturas reales de Holistor. Falta
+   confirmar en homologación que ARCA acepta esos importes.
+
+**Bloqueo encontrado (D-facturacion-iva-total-1):** los pedidos de venta no se
+pueden facturar electrónicamente hasta decidir qué cantidades toma la factura.
 
 **Falta para producción:** cargar los emisores en «Emisores», los certificados de
 cada CUIT como secretos (AFIP_CERT_<CUIT> y AFIP_KEY_<CUIT>), el punto de venta de

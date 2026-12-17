@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emisorSugerido, nivelTope } from './consultasFacturacion';
+import { emisorSugerido, nivelTope, totalesConIva } from './consultasFacturacion';
 
 const NAIL = { id: 'n', cuit_emisor: '30715187821' };
 const ATHENE = { id: 'a', cuit_emisor: '30717978575' };
@@ -44,4 +44,18 @@ it('tope del monotributo: aviso al 80 % y rojo al 95 %', () => {
   expect(nivelTope(tope * 0.79, tope)).toBeNull();
   expect(nivelTope(tope * 0.8, tope)).toBe('amarillo');
   expect(nivelTope(24530813.14, tope)).toBe('rojo');
+});
+
+it('totales sobre el total con IVA: las facturas reales de Holistor', () => {
+  const r = (cantidad: number, final: number) => ({
+    cantidad,
+    precio_unitario: Math.round((final / 1.21) * 1e4) / 1e4,
+    alicuota_iva: 21,
+    precio_final: final,
+  });
+  expect(totalesConIva([r(4, 8330), r(4, 25520)])).toEqual({
+    neto: 111900.83,
+    iva: 23499.17,
+  });
+  expect(totalesConIva([r(13, 16182), r(32, 26477)]).iva).toBe(183555.62);
 });

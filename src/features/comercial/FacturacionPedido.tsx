@@ -37,6 +37,7 @@ import {
   formatearCuit,
   nombreComprobante,
   numeroComprobante,
+  totalesConIva,
   useClientes,
   useCobrosDePedido,
   useEmisores,
@@ -224,20 +225,10 @@ export function CeldasPrecio({
   );
 }
 
-/** Totales del pedido. Estimados: la base recalcula al emitir, redondeando por alícuota. */
+/** Totales del pedido, con la cuenta de la factura. La base recalcula al emitir. */
 export function TotalesPedido({ renglones }: { renglones: PedidoRenglonRow[] }) {
   const sinPrecio = renglones.filter((r) => r.precio_unitario === null).length;
-  const neto = renglones.reduce(
-    (a, r) => a + Number(r.cantidad) * Number(r.precio_unitario ?? 0),
-    0,
-  );
-  const iva = renglones.reduce(
-    (a, r) =>
-      a +
-      (Number(r.cantidad) * Number(r.precio_unitario ?? 0) * Number(r.alicuota_iva)) /
-        100,
-    0,
-  );
+  const { neto, iva } = totalesConIva(renglones);
   return (
     <Group justify="flex-end" gap="xl">
       {sinPrecio > 0 ? (
