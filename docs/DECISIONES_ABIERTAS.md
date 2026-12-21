@@ -1299,6 +1299,31 @@ Dirección Técnica.
 **Dónde está.** `supabase/functions/giorgio/index.ts` (`consultarDatos`),
 `supabase/functions/_shared/giorgio.ts` (`HERRAMIENTAS_DATOS`, `textoBusqueda`).
 
+### D-giorgio-cotizacion-1 · Giorgio propone cotizaciones — adoptada 2026-12-21
+
+**Pedido del codirector técnico** («armar una cotización con Sonnet 5.5»; eligió
+que Giorgio solo la proponga). A quien ve Cotizaciones, Giorgio le arma una
+propuesta: título, producto cuyos costos se copian, cliente, cantidad, margen y
+observaciones. Para el margen, primero busca cotizaciones anteriores del mismo
+producto o cliente (`consultar_cotizaciones`, solo lectura, mismos límites que
+D-giorgio-datos-1). Si nadie pidió un margen y no hay ninguna cotización de
+referencia, lo deja vacío. La arma el modelo experto (Sonnet 5.5): el base
+escala con `consultar_experto`.
+**No escribe.** `proponer_cotizacion` identifica el producto (por código
+interno) y el cliente (solo si hay una sola coincidencia) con el token del
+usuario. Después ofrece un botón a «Nueva cotización» precargada; la propuesta
+viaja en la dirección. La persona crea la cotización y, en el borrador, aprieta
+«Aplicar» para cargar cliente, cantidad, margen y observaciones. Las dos
+escrituras son suyas, con RLS y los CHECK de siempre. El precio lo calcula la
+app con los costos, no la IA. La pantalla valida la propuesta con zod porque
+cualquiera puede escribir una dirección. Así sigue valiendo D-57: Giorgio no
+carga, modifica ni borra datos.
+**Dónde está.** `supabase/functions/_shared/giorgio.ts`
+(`HERRAMIENTA_PROPONER_COTIZACION`, `leerPedidoCotizacion`, `rutaPropuesta`),
+`supabase/functions/giorgio/index.ts` (`armarPropuesta`, `consultar_cotizaciones`),
+`src/features/costos/propuestaGiorgio.ts`, `PaginaCotizaciones.tsx`,
+`PaginaCotizacion.tsx`.
+
 ### D-codigo-editable-1 · El código de un insumo con lotes se puede cambiar — adoptada 2026-10-30
 
 **Decisión del codirector técnico.** Gerencia de Producción (y cualquier rol que

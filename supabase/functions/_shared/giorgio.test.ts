@@ -18,6 +18,8 @@ import {
   limpiarClaveApi,
   herramientasDatos,
   textoBusqueda,
+  leerPedidoCotizacion,
+  rutaPropuesta,
 } from './giorgio';
 
 describe('clave de API', () => {
@@ -425,5 +427,58 @@ describe('herramientas de lectura (D-giorgio-datos-1)', () => {
     expect(textoBusqueda({ texto: '%' })).toBeNull();
     expect(textoBusqueda({})).toBeNull();
     expect(textoBusqueda({ texto: 'x'.repeat(100) })).toHaveLength(60);
+  });
+});
+
+describe('propuesta de cotización (D-giorgio-cotizacion-1)', () => {
+  const ok = {
+    titulo: 'Removedor 120 ml',
+    producto_base: '192',
+    cliente: 'Bella',
+    cantidad: 500,
+    margen_pct: 35,
+    observaciones: null,
+    motivo: 'Como la COT-12/2026',
+  };
+
+  it('pasa el margen a fracción y descarta lo que no sirve', () => {
+    expect(leerPedidoCotizacion(ok)).toMatchObject({ margen: 0.35, cantidad: 500 });
+    expect(
+      leerPedidoCotizacion({
+        ...ok,
+        margen_pct: -3,
+        cantidad: 2.5,
+        producto_base: "1'or",
+      }),
+    ).toMatchObject({ margen: null, cantidad: null, producto_base: null });
+    expect(leerPedidoCotizacion({ ...ok, titulo: '  ' })).toBeNull();
+    expect(leerPedidoCotizacion(null)).toBeNull();
+  });
+
+  it('la ruta va a /cotizaciones con la propuesta en base64url', () => {
+    const r = rutaPropuesta({
+      titulo: 'Ñandú «extra»',
+      producto: null,
+      cliente: null,
+      cliente_texto: 'Peña',
+      cantidad: null,
+      margen: 0.3,
+      observaciones: null,
+      motivo: 'm',
+    });
+    expect(r).toMatch(/^\/cotizaciones\?propuesta=[A-Za-z0-9_-]+$/);
+  });
+
+  it('el prompt habla de cotizaciones solo a quien las ve; el base escala', () => {
+    const pantalla = (ruta: string) => ({ ruta, etiqueta: ruta, roles: [], queEs: null });
+    expect(armarSistema([pantalla('/stock')], [])).not.toContain(
+      'Después llamá a proponer',
+    );
+    expect(armarSistema([pantalla('/cotizaciones')], [])).toContain(
+      'Después llamá a proponer_cotizacion',
+    );
+    expect(armarSistema([pantalla('/cotizaciones')], [], true)).toContain(
+      'usá consultar_experto',
+    );
   });
 });

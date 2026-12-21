@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ActionIcon,
   Alert,
@@ -72,6 +72,7 @@ import {
 } from '@/lib/consultasCotizador';
 import { ORIGEN_PRECIO } from './comun';
 import { ImagenesCotizacion } from './ImagenesCotizacion';
+import type { PropuestaGiorgio } from './propuestaGiorgio';
 
 const pesos = (v: number, d = 2) => `$ ${numero(v, d)}`;
 const pct = (v: number | null) => (v === null ? '—' : `${numero(v * 100, 1)} %`);
@@ -92,6 +93,14 @@ export function PaginaCotizacion() {
   const guardar = useGuardarCotizacion();
   const duplicar = useDuplicarCotizacion();
   const [anulando, setAnulando] = useState(false);
+  // Propuesta de Giorgio que trae la creación (D-giorgio-cotizacion-1).
+  const location = useLocation();
+  const [propuesta, setPropuesta] = useState(
+    (location.state as { propuesta?: PropuestaGiorgio | null } | null)?.propuesta ?? null,
+  );
+  // Los campos usan defaultValue: al aplicar se remontan con otra key.
+  const [version, setVersion] = useState(0);
+  const [aplicando, setAplicando] = useState(false);
 
   const c = cot.data;
   if (cot.isLoading || lineas.isLoading) return <Skeleton h={480} />;
@@ -105,6 +114,30 @@ export function PaginaCotizacion() {
   // Producto agregado a otra cotización: se emite, se anula y se imprime desde la principal.
   const principal = c.cotizacion_principal_id;
   const cambiar = (cambios: Partial<Cotizacion>) => guardar.mutate({ id: c.id, cambios });
+
+  const aplicarPropuesta = async (p: PropuestaGiorgio) => {
+    const cambios: Partial<Cotizacion> = {};
+    if (p.cliente)
+      Object.assign(cambios, {
+        destino: p.cliente.tipo,
+        cliente_id: p.cliente.tipo === 'CLIENTE' ? p.cliente.id : null,
+        cliente_potencial_id: p.cliente.tipo === 'POTENCIAL' ? p.cliente.id : null,
+      });
+    if (p.cantidad) cambios.cantidad_cotizada = p.cantidad;
+    if (p.margen) Object.assign(cambios, { fija: 'MARGEN', margen_objetivo: p.margen });
+    if (p.observaciones) cambios.observaciones = p.observaciones;
+    setAplicando(true);
+    try {
+      await guardar.mutateAsync({ id: c.id, cambios });
+      await cot.refetch();
+      setVersion((v) => v + 1);
+      setPropuesta(null);
+    } catch {
+      /* useGuardarCotizacion ya avisa */
+    } finally {
+      setAplicando(false);
+    }
+  };
 
   return (
     <Stack gap="lg">
@@ -197,8 +230,46 @@ export function PaginaCotizacion() {
         <Productos c={c} />
       )}
 
+      {borrador && propuesta ? (
+        <Alert color="grape" title="Propuesta de Giorgio">
+          <Stack gap="xs">
+            <Text size="sm">{propuesta.motivo}</Text>
+            <Text size="sm">
+              {[
+                propuesta.cliente
+                  ? `Cliente: ${propuesta.cliente.nombre}`
+                  : propuesta.cliente_texto
+                    ? `Cliente «${propuesta.cliente_texto}»: elegilo abajo`
+                    : null,
+                propuesta.cantidad ? `${numero(propuesta.cantidad)} unidades` : null,
+                propuesta.margen
+                  ? `margen ${numero(Math.round(propuesta.margen * 1000) / 10)} %`
+                  : null,
+                propuesta.observaciones
+                  ? `observaciones: ${propuesta.observaciones}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ') || 'Nada más para aplicar.'}
+            </Text>
+            <Group gap="xs">
+              <Button
+                size="md"
+                loading={aplicando}
+                onClick={() => void aplicarPropuesta(propuesta)}
+              >
+                Aplicar
+              </Button>
+              <Button size="md" variant="default" onClick={() => setPropuesta(null)}>
+                Descartar
+              </Button>
+            </Group>
+          </Stack>
+        </Alert>
+      ) : null}
+
       {borrador ? (
-        <Cabecera key={c.id} c={c} onCambiar={cambiar} />
+        <Cabecera key={`${c.id}-${version}`} c={c} onCambiar={cambiar} />
       ) : (
         <Text fw={600} size="lg">
           {c.titulo}
@@ -206,6 +277,7 @@ export function PaginaCotizacion() {
       )}
 
       <Composicion
+        key={version}
         c={c}
         lineas={lineas.data ?? []}
         referencias={referencias.data ?? []}
