@@ -2204,17 +2204,20 @@ export type Database = {
       depositos_holistor: {
         Row: {
           creado_en: string
+          cuit_emisor: string | null
           deposito_id: string
           numero: number
         }
         ComputedFields: never
         Insert: {
           creado_en?: string
+          cuit_emisor?: string | null
           deposito_id: string
           numero: number
         }
         Update: {
           creado_en?: string
+          cuit_emisor?: string | null
           deposito_id?: string
           numero?: number
         }
