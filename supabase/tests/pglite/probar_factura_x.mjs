@@ -322,6 +322,32 @@ await rechaza(
   /Depósito: 99/,
 );
 
+// Athene numera sus depósitos aparte (20261221120000): 1 es Berna.
+const deAthene = (json, n) =>
+  JSON.stringify({
+    ...JSON.parse(json),
+    emisor_cuit: '30-71797857-5',
+    deposito_holistor: n,
+  });
+await prueba('factura de Athene con «Depósito: 1» baja Berna', async () => {
+  const r = (
+    await uno(`select comercial.cargar_factura_venta($1::jsonb) j`, [
+      deAthene(venta('B', '0007-7101', 'MINORISTA', [['101', 1]]), 1),
+    ])
+  ).j;
+  if (r.deposito_id !== BER) throw new Error('depósito ' + r.deposito_id);
+});
+await rechaza(
+  'en Athene el 7 no es Calle 5: no se adivina',
+  `select comercial.cargar_factura_venta('${deAthene(venta('B', '0007-7102', 'MINORISTA', [['101', 1]]), 7)}'::jsonb)`,
+  /Depósito: 7.*1 Berna/,
+);
+await rechaza(
+  'el 1 no vale para los demás emisores',
+  `select comercial.cargar_factura_venta('${conDeposito(venta('X', '0100-7104', 'MINORISTA', [['101', 1]]), 1)}'::jsonb)`,
+  /Depósito: 1/,
+);
+
 // Qué tiene cargado la factura repetida (20261217150000), para mostrar qué cambia.
 await prueba('renglones_factura_cargada devuelve lo cargado por código', async () => {
   const r = await q(

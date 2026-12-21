@@ -46,11 +46,20 @@ const norm = (s: string | null | undefined) => (s ?? '').trim().toUpperCase();
  * pedido o de Berna. Si un SKU queda en negativo, se cuenta acá.
  */
 /** Solo para mostrarlo: la equivalencia que vale es comercial.depositos_holistor (20261217120000). */
+/** «Depósito: N» de Holistor; Athene numera aparte (comercial.depositos_holistor). */
 const DEPOSITO_HOLISTOR: Record<number, string> = {
   6: 'Berna',
   7: 'Calle 5',
   3: 'fábrica',
 };
+const DEPOSITO_ATHENE: Record<number, string> = { 1: 'Berna' };
+const nombreDeposito = (f: { deposito_holistor: number | null; emisor_cuit: string }) =>
+  f.deposito_holistor === null
+    ? null
+    : ((f.emisor_cuit.replace(/\D/g, '') === '30717978575'
+        ? DEPOSITO_ATHENE
+        : DEPOSITO_HOLISTOR)[f.deposito_holistor] ??
+      `el depósito ${f.deposito_holistor}`);
 
 export function CargarFacturaX({
   abierto,
@@ -353,7 +362,7 @@ export function CargarFacturaX({
                 {factura.cliente ?? ''}
                 {factura.total !== null ? ` · total $${numero(factura.total, 2)}` : ''}
                 {factura.deposito_holistor !== null
-                  ? ` · descuenta de ${DEPOSITO_HOLISTOR[factura.deposito_holistor] ?? `el depósito ${factura.deposito_holistor}`}`
+                  ? ` · descuenta de ${nombreDeposito(factura)}`
                   : ''}
               </Text>
               {repetida ? (
@@ -422,11 +431,7 @@ export function CargarFacturaX({
               {!mayorista ? (
                 <Text size="sm" c="dimmed">
                   Sin pedido: lo facturado baja del stock de{' '}
-                  {factura.deposito_holistor !== null
-                    ? (DEPOSITO_HOLISTOR[factura.deposito_holistor] ??
-                      `el depósito ${factura.deposito_holistor}`)
-                    : 'Berna'}
-                  .
+                  {nombreDeposito(factura) ?? 'Berna'}.
                 </Text>
               ) : null}
               {mayorista ? (
