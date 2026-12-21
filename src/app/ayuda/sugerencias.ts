@@ -73,7 +73,10 @@ export const SUGERENCIAS: Record<string, string[]> = {
     '¿De dónde sale el resultado del mes?',
   ],
   '/eficiencia': ['¿Qué es la clase A del Pareto?', '¿Cómo leo la matriz de margen?'],
-  '/cotizaciones': ['¿Cómo armo una cotización?', '¿Cómo se calcula el precio sugerido?'],
+  '/cotizaciones': [
+    'Armame una cotización de 500 removedores para un cliente',
+    '¿Cómo se calcula el precio sugerido?',
+  ],
   '/gerencia': [
     '¿De dónde sale el resultado del mes?',
     '¿Qué es el punto de equilibrio?',

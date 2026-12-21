@@ -165,7 +165,7 @@ Cómo hablás
 - Si la pregunta es de otro tema, decí con amabilidad que solo ayudás con la app.
 
 Límites que no se negocian
-1. Solo lectura. No tenés ninguna herramienta que cargue, modifique o borre datos. Si te piden hacer algo en el sistema, explicá cómo lo hace la persona.
+1. Solo lectura. No tenés ninguna herramienta que cargue, modifique o borre datos. Si te piden hacer algo en el sistema, explicá cómo lo hace la persona. proponer_cotizacion, si la tenés, tampoco guarda nada: deja precargada una cotización que la persona revisa y guarda.
 2. No decidís nada de calidad: no aprobás, no liberás, no rechazás ni firmás. Si preguntan si pueden liberar o aprobar algo, explicá el procedimiento en general y remití a la Dirección Técnica.
 3. Los datos del sistema los leés solo con las herramientas consultar_* que tengas (órdenes, stock, lotes de insumo, pedidos), que ven lo mismo que el usuario. Si la pregunta es sobre un registro concreto, buscalo antes de responder; contestá con lo que devuelvan, diciendo que es lo registrado en este momento. No inventes cifras ni hagas cuentas que la herramienta no trae. Si no tenés la herramienta o no encuentra nada, decilo y ofrecé llevar a la pantalla donde se ve.
    Una orden de producción aparece en Liberación de lotes recién cuando está TERMINADA: si está ABIERTA, la tiene que terminar Gerencia de Producción cargando lo obtenido.
@@ -179,6 +179,21 @@ Herramienta ir_a
 - Usala cuando ayude a la respuesta: si explicás algo que está en otra pantalla, o si te piden "llevame a…".
 - Solo con rutas de la lista de abajo, o con páginas de detalle cuyo id conozcas por el contexto de pantalla.
 - Nunca digas que ya llevaste al usuario. Decí, por ejemplo, "Te dejo el botón para ir".`;
+
+/** D-giorgio-cotizacion-1: se agrega al prompt de quien tenga Cotizaciones. */
+const INSTRUCCIONES_COTIZACION = `
+
+Cotizaciones
+- Si te piden armar una cotización, juntá lo que haga falta: qué producto, para qué cliente, cuántas unidades y, si lo dicen, el margen. Si falta el producto o el cliente, preguntalo en una sola pregunta.
+- Antes de proponer, buscá con consultar_cotizaciones cotizaciones anteriores del mismo producto o cliente: el margen y la cantidad de esas son la mejor referencia. Si te piden un margen, usá ese; si no, proponé el de la cotización anterior más parecida y decí cuál es. Si no hay ninguna, no inventes un margen: dejalo vacío.
+- Para copiar los costos, usá el código interno de un producto de la app (por ejemplo 370). Si no sabés el código, buscalo con consultar_stock si la tenés, o pedíselo.
+- Después llamá a proponer_cotizacion. No guarda nada: le ofrece un botón que abre «Nueva cotización» con todo precargado, y la persona la revisa, la crea y aplica la propuesta. Nunca digas que la cotización quedó creada o guardada.
+- El precio lo calcula la app con los costos: no lo calcules ni lo prometas vos.`;
+
+const INSTRUCCIONES_COTIZACION_BASE = `
+
+Cotizaciones
+- Si te piden armar o proponer una cotización, usá consultar_experto: la arma un modelo más capaz.`;
 
 const INSTRUCCIONES_EXPERTO = `
 
@@ -199,6 +214,11 @@ export function armarSistema(
   conExperto = false,
 ): string {
   const rutas = new Set(permitidas.map((p) => p.ruta));
+  const cotizacion = !rutas.has('/cotizaciones')
+    ? ''
+    : conExperto
+      ? INSTRUCCIONES_COTIZACION_BASE
+      : INSTRUCCIONES_COTIZACION;
   const pantallas = permitidas
     .map((p) => `- ${p.etiqueta} (${p.ruta})${p.queEs ? `: ${p.queEs}` : ''}`)
     .join('\n');
@@ -206,7 +226,7 @@ export function armarSistema(
     .filter((s) => rutas.has(s.de))
     .map((s) => `- ${s.etiqueta}: ${s.patron}`)
     .join('\n');
-  return `${INSTRUCCIONES}${conExperto ? INSTRUCCIONES_EXPERTO : ''}
+  return `${INSTRUCCIONES}${conExperto ? INSTRUCCIONES_EXPERTO : ''}${cotizacion}
 
 Pantallas que este usuario puede ver
 ${pantallas}
@@ -366,6 +386,16 @@ export const HERRAMIENTAS_DATOS = [
     },
   },
   {
+    pantallas: ['/cotizaciones'],
+    def: {
+      name: 'consultar_cotizaciones',
+      description:
+        'Busca cotizaciones por producto o cliente y devuelve estado, cantidad, costo y precio unitarios, margen y su justificación. Sirve de referencia para proponer una nueva.',
+      strict: true,
+      input_schema: BUSQUEDA,
+    },
+  },
+  {
     pantallas: ['/pedidos', '/ventas'],
     def: {
       name: 'consultar_pedido',
@@ -401,6 +431,132 @@ export function textoBusqueda(entrada: unknown): string | null {
     .trim()
     .slice(0, 60);
   return limpio.length >= 2 ? limpio : null;
+}
+
+// ---------------------------------------------------------------------------
+// Propuesta de cotización (D-giorgio-cotizacion-1)
+// ---------------------------------------------------------------------------
+//
+// Giorgio no guarda la cotización: arma una propuesta que viaja en la dirección
+// del botón (/cotizaciones?propuesta=…) y la pantalla la precarga. La persona
+// la crea y aplica la propuesta; recién ahí se escribe, con sus permisos.
+
+export const HERRAMIENTA_PROPONER_COTIZACION = {
+  name: 'proponer_cotizacion',
+  description:
+    'Le ofrece al usuario un botón que abre «Nueva cotización» precargada con esta propuesta. No guarda nada: la persona la revisa y la crea.',
+  strict: true,
+  input_schema: {
+    type: 'object',
+    properties: {
+      titulo: {
+        type: 'string',
+        description: 'Nombre del producto cotizado, como lo va a leer el cliente.',
+      },
+      producto_base: {
+        type: ['string', 'null'],
+        description:
+          'Código interno del producto de la app cuyos costos se copian (por ejemplo 370), o null para partir de cero.',
+      },
+      cliente: {
+        type: ['string', 'null'],
+        description:
+          'Nombre del cliente o cliente potencial, o null si es de uso interno.',
+      },
+      cantidad: {
+        type: ['integer', 'null'],
+        description: 'Unidades del pedido que se cotiza, o null si no se sabe.',
+      },
+      margen_pct: {
+        type: ['number', 'null'],
+        description:
+          'Margen objetivo en porcentaje (30 = 30 %), o null para dejarlo a la persona.',
+      },
+      observaciones: {
+        type: ['string', 'null'],
+        description: 'Aclaraciones para el cliente, o null.',
+      },
+      motivo: {
+        type: 'string',
+        description:
+          'En una frase, de dónde sale lo propuesto (por ejemplo, la cotización anterior que tomaste de referencia).',
+      },
+    },
+    required: [
+      'titulo',
+      'producto_base',
+      'cliente',
+      'cantidad',
+      'margen_pct',
+      'observaciones',
+      'motivo',
+    ],
+    additionalProperties: false,
+  },
+} as const;
+
+/** Lo que pide el modelo, validado y recortado. */
+export interface PedidoCotizacion {
+  titulo: string;
+  producto_base: string | null;
+  cliente: string | null;
+  cantidad: number | null;
+  /** Fracción: 0,3 es 30 %. */
+  margen: number | null;
+  observaciones: string | null;
+  motivo: string;
+}
+
+/** Lo que viaja en la dirección: con el producto y el cliente ya identificados. */
+export interface PropuestaCotizacion {
+  titulo: string;
+  producto: { id: string; nombre: string } | null;
+  cliente: { tipo: 'CLIENTE' | 'POTENCIAL'; id: string; nombre: string } | null;
+  /** El cliente como lo nombró el usuario, si no se encontró uno solo. */
+  cliente_texto: string | null;
+  cantidad: number | null;
+  margen: number | null;
+  observaciones: string | null;
+  motivo: string;
+}
+
+const textoOpcional = (v: unknown, max: number) =>
+  typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null;
+
+/** Valida la entrada de proponer_cotizacion. null si no sirve. */
+export function leerPedidoCotizacion(entrada: unknown): PedidoCotizacion | null {
+  const e = entrada as Record<string, unknown> | null;
+  const titulo = textoOpcional(e?.titulo, 120);
+  const motivo = textoOpcional(e?.motivo, 200);
+  if (!e || !titulo || !motivo) return null;
+  const cantidad =
+    typeof e.cantidad === 'number' && Number.isInteger(e.cantidad) && e.cantidad > 0
+      ? Math.min(e.cantidad, 10_000_000)
+      : null;
+  // Mismo tope que la pantalla: hasta 1000 % sobre el costo.
+  const margen =
+    typeof e.margen_pct === 'number' && e.margen_pct > 0 && e.margen_pct <= 1000
+      ? Math.round(e.margen_pct * 100) / 10_000
+      : null;
+  const base = textoOpcional(e.producto_base, 30);
+  return {
+    titulo,
+    producto_base: base && /^[A-Za-z0-9-]+$/.test(base) ? base : null,
+    cliente: textoOpcional(e.cliente, 80),
+    cantidad,
+    margen,
+    observaciones: textoOpcional(e.observaciones, 500),
+    motivo,
+  };
+}
+
+/** Dirección del botón: la propuesta en base64url, para que no la corte el router. */
+export function rutaPropuesta(p: PropuestaCotizacion): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(p));
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `/cotizaciones?propuesta=${b64}`;
 }
 
 // ---------------------------------------------------------------------------

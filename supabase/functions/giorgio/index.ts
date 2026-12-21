@@ -27,6 +27,9 @@
  *   core.giorgio_registrar. ir_a valida la ruta contra la lista cerrada del
  *   usuario y ofrece un botón: no navega ni escribe nada. consultar_experto
  *   no se ejecuta: hace que la pregunta se repita con el experto.
+ *   proponer_cotizacion (D-giorgio-cotizacion-1) tampoco escribe: identifica
+ *   producto y cliente con el token del usuario y ofrece un botón a
+ *   «Nueva cotización» precargada; la persona la crea.
  */
 
 import Anthropic from 'npm:@anthropic-ai/sdk@0.131.0';
@@ -36,6 +39,7 @@ import {
   AVISOS,
   HERRAMIENTA_EXPERTO,
   HERRAMIENTA_IR_A,
+  HERRAMIENTA_PROPONER_COTIZACION,
   MAX_TOKENS_SALIDA,
   armarMensajes,
   armarSistema,
@@ -43,10 +47,12 @@ import {
   contextoPantalla,
   herramientasDatos,
   irA,
+  leerPedidoCotizacion,
   limpiarClaveApi,
   pantallasPermitidas,
   parametrosModelo,
   responder,
+  rutaPropuesta,
   sanearHistorial,
   sanearIds,
   textoBusqueda,
@@ -54,6 +60,7 @@ import {
   type NombreHerramientaDatos,
   type Evento,
   type Excepcion,
+  type PropuestaCotizacion,
   type ResultadoBucle,
   type RespuestaModelo,
 } from '../_shared/giorgio.ts';
@@ -183,6 +190,45 @@ async function consultarDatos(
     return data ?? [];
   }
 
+  if (nombre === 'consultar_cotizaciones') {
+    const { clientes, potenciales } = await buscarClientes(db, texto);
+    const filtros = [`titulo.ilike.${como}`];
+    if (clientes.length) filtros.push(`cliente_id.in.(${clientes.map((x) => x.id)})`);
+    if (potenciales.length)
+      filtros.push(`cliente_potencial_id.in.(${potenciales.map((x) => x.id)})`);
+    const { data, error } = await comercial
+      .from('cotizaciones')
+      .select(
+        'numero, anio, estado, titulo, destino, cliente_id, cliente_potencial_id, cantidad_cotizada, costo_unitario, precio_unitario, modo_margen, fija, margen_objetivo, justificacion_margen, creado_en',
+      )
+      .or(filtros.join(','))
+      .neq('estado', 'ANULADA')
+      .order('creado_en', { ascending: false })
+      .limit(MAX_FILAS);
+    falla(error);
+    // El nombre del cliente de las que salieron por título.
+    const filas = (data ?? []) as Record<string, unknown>[];
+    const faltan = (campo: string, ya: { id: string }[]) =>
+      [...new Set(filas.map((f) => f[campo] as string | null))].filter(
+        (id): id is string => !!id && !ya.some((x) => x.id === id),
+      );
+    const [masC, masP] = await Promise.all([
+      nombres(comercial, 'clientes', faltan('cliente_id', clientes)),
+      nombres(
+        comercial,
+        'clientes_potenciales',
+        faltan('cliente_potencial_id', potenciales),
+      ),
+    ]);
+    const todos = [...clientes, ...potenciales, ...masC, ...masP];
+    return filas.map(({ cliente_id, cliente_potencial_id, ...f }) => ({
+      ...f,
+      cliente:
+        todos.find((x) => x.id === (cliente_id ?? cliente_potencial_id))?.razon_social ??
+        null,
+    }));
+  }
+
   // consultar_pedido
   const { data, error } = await comercial
     .from('pedidos')
@@ -193,6 +239,123 @@ async function consultarDatos(
     .limit(MAX_FILAS);
   falla(error);
   return data ?? [];
+}
+
+interface ConNombre {
+  id: string;
+  razon_social: string;
+}
+
+async function nombres(
+  comercial: ReturnType<ReturnType<typeof createClient>['schema']>,
+  tabla: 'clientes' | 'clientes_potenciales',
+  ids: string[],
+): Promise<ConNombre[]> {
+  if (!ids.length) return [];
+  const { data, error } = await comercial
+    .from(tabla)
+    .select('id, razon_social')
+    .in('id', ids);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ConNombre[];
+}
+
+/** Clientes y clientes potenciales cuyo nombre contiene `texto` (ya saneado). */
+async function buscarClientes(db: ReturnType<typeof createClient>, texto: string) {
+  const comercial = db.schema('comercial');
+  const [c, p] = await Promise.all([
+    comercial
+      .from('clientes')
+      .select('id, razon_social')
+      .ilike('razon_social', `%${texto}%`)
+      .limit(MAX_FILAS),
+    comercial
+      .from('clientes_potenciales')
+      .select('id, razon_social')
+      .ilike('razon_social', `%${texto}%`)
+      .limit(MAX_FILAS),
+  ]);
+  if (c.error) throw new Error(c.error.message);
+  if (p.error) throw new Error(p.error.message);
+  return {
+    clientes: (c.data ?? []) as ConNombre[],
+    potenciales: (p.data ?? []) as ConNombre[],
+  };
+}
+
+/**
+ * Arma la propuesta de proponer_cotizacion: producto por código interno y
+ * cliente por nombre, solo si hay una coincidencia (o una exacta). No escribe.
+ */
+async function armarPropuesta(
+  db: ReturnType<typeof createClient>,
+  entrada: unknown,
+): Promise<{ propuesta: PropuestaCotizacion; avisos: string[] } | null> {
+  const pedido = leerPedidoCotizacion(entrada);
+  if (!pedido) return null;
+  const avisos: string[] = [];
+
+  let producto: PropuestaCotizacion['producto'] = null;
+  if (pedido.producto_base) {
+    const { data, error } = await db
+      .schema('gmp')
+      .from('productos')
+      .select('id, nombre')
+      .eq('codigo_interno', pedido.producto_base)
+      .eq('activo', true)
+      .limit(1);
+    if (error) throw new Error(error.message);
+    producto = (data?.[0] as { id: string; nombre: string } | undefined) ?? null;
+    if (!producto)
+      avisos.push(
+        `No hay un producto activo con código ${pedido.producto_base}: queda en blanco.`,
+      );
+  }
+
+  let cliente: PropuestaCotizacion['cliente'] = null;
+  const buscado = pedido.cliente ? textoBusqueda({ texto: pedido.cliente }) : null;
+  if (buscado) {
+    const { clientes, potenciales } = await buscarClientes(db, buscado);
+    const todos = [
+      ...clientes.map((x) => ({
+        tipo: 'CLIENTE' as const,
+        id: x.id,
+        nombre: x.razon_social,
+      })),
+      ...potenciales.map((x) => ({
+        tipo: 'POTENCIAL' as const,
+        id: x.id,
+        nombre: x.razon_social,
+      })),
+    ];
+    const exactos = todos.filter((x) => x.nombre.toLowerCase() === buscado.toLowerCase());
+    const elegido =
+      exactos.length === 1 ? exactos[0] : todos.length === 1 ? todos[0] : null;
+    cliente = elegido ?? null;
+    if (!elegido)
+      avisos.push(
+        todos.length
+          ? `«${pedido.cliente}» coincide con varios clientes (${todos
+              .slice(0, 5)
+              .map((x) => x.nombre)
+              .join(', ')}): la persona elige.`
+          : `No hay ningún cliente «${pedido.cliente}»: la persona lo elige o lo carga como potencial.`,
+      );
+  }
+
+  return {
+    propuesta: {
+      titulo: pedido.titulo,
+      producto,
+      cliente,
+      cliente_texto: cliente ? null : pedido.cliente,
+      cantidad: pedido.cantidad,
+      margen: pedido.margen,
+      observaciones: pedido.observaciones,
+      motivo: pedido.motivo,
+    },
+    avisos,
+  };
 }
 
 function json(cuerpo: unknown, status = 200) {
@@ -316,6 +479,8 @@ async function manejar(req: Request): Promise<Response> {
   const sistemaExperto = armarSistema(permitidas, catalogo.subrutas);
   // Las de lectura que corresponden a sus pantallas (D-giorgio-datos-1).
   const datos = herramientasDatos(permitidas);
+  // Quien ve Cotizaciones puede recibir una propuesta (D-giorgio-cotizacion-1).
+  const cotiza = permitidas.some((p) => p.ruta === '/cotizaciones');
   const mensajes = armarMensajes(historial, contextoPantalla(ruta, ids));
 
   const { readable, writable } = new TransformStream<Uint8Array>();
@@ -349,10 +514,15 @@ async function manejar(req: Request): Promise<Response> {
                 cache_control: { type: 'ephemeral' },
               },
             ],
+            // La propuesta la arma el experto; el base, solo si no hay experto.
             tools:
               esBase && modelos.experto
                 ? [HERRAMIENTA_IR_A, ...datos, HERRAMIENTA_EXPERTO]
-                : [HERRAMIENTA_IR_A, ...datos],
+                : [
+                    HERRAMIENTA_IR_A,
+                    ...datos,
+                    ...(cotiza ? [HERRAMIENTA_PROPONER_COTIZACION] : []),
+                  ],
             tool_choice: { type: conHerramientas ? 'auto' : 'none' },
             messages: conversacion,
             ...parametrosModelo(modelo),
@@ -387,6 +557,37 @@ async function manejar(req: Request): Promise<Response> {
                 contenido: comoDatos({
                   error: 'No se pudo consultar. Ofrecé ir a la pantalla.',
                 }),
+                error: true,
+              };
+            }
+          }
+          if (nombre === HERRAMIENTA_PROPONER_COTIZACION.name && cotiza) {
+            try {
+              const r = await armarPropuesta(db, entradaHerramienta);
+              if (!r)
+                return {
+                  contenido: comoDatos({ error: 'Falta el título o el motivo.' }),
+                  error: true,
+                };
+              void emitir({
+                t: 'boton',
+                ruta: rutaPropuesta(r.propuesta),
+                etiqueta: 'Nueva cotización precargada',
+                motivo: r.propuesta.motivo,
+              });
+              return {
+                contenido: comoDatos({
+                  ofrecido: 'Botón a «Nueva cotización» precargada. No se guardó nada.',
+                  producto: r.propuesta.producto?.nombre ?? null,
+                  cliente: r.propuesta.cliente?.nombre ?? null,
+                  avisos: r.avisos,
+                }),
+                error: false,
+              };
+            } catch (err) {
+              console.error(`${nombre}:`, err instanceof Error ? err.message : err);
+              return {
+                contenido: comoDatos({ error: 'No se pudo armar la propuesta.' }),
                 error: true,
               };
             }

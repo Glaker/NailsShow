@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   Anchor,
   Badge,
   Button,
@@ -20,9 +21,10 @@ import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { z } from 'zod';
 import { IconFileText, IconPlus, IconSearch } from '@tabler/icons-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { Vacio } from '@/components/Vacio';
+import { leerPropuesta, type PropuestaGiorgio } from './propuestaGiorgio';
 import { useTieneRol } from '@/features/auth/sesion';
 import { useClientes } from '@/lib/consultasFacturacion';
 import {
@@ -73,17 +75,24 @@ function NuevaCotizacion({
   onCerrar,
   productos,
   vigenciaDias,
+  propuesta,
 }: {
   abierta: boolean;
   onCerrar: () => void;
   productos: CostoProducto[];
   vigenciaDias: number;
+  /** De Giorgio (D-giorgio-cotizacion-1): precarga, no guarda. */
+  propuesta: PropuestaGiorgio | null;
 }) {
   const crear = useCrearCotizacion();
   const navigate = useNavigate();
   const form = useForm<ValoresNueva>({
     mode: 'controlled',
-    initialValues: { titulo: '', partir: 'blanco', producto_id: null },
+    initialValues: {
+      titulo: propuesta?.titulo ?? '',
+      partir: propuesta?.producto ? 'copiar' : 'blanco',
+      producto_id: propuesta?.producto?.id ?? null,
+    },
     validate: zod4Resolver(esquemaNueva),
   });
 
@@ -103,7 +112,8 @@ function NuevaCotizacion({
         onSuccess: (id) => {
           form.reset();
           onCerrar();
-          void navigate(`/cotizaciones/${id}`);
+          // El resto de la propuesta se aplica en la cotización, con su botón.
+          void navigate(`/cotizaciones/${id}`, { state: { propuesta } });
         },
       },
     ),
@@ -113,6 +123,12 @@ function NuevaCotizacion({
     <Modal opened={abierta} onClose={cerrar} title="Nueva cotización" size="lg" centered>
       <form onSubmit={enviar}>
         <Stack gap="md">
+          {propuesta ? (
+            <Alert color="grape" title="Propuesta de Giorgio">
+              {propuesta.motivo} Revisala antes de crearla: al crearla vas a poder aplicar
+              el cliente, la cantidad y el margen.
+            </Alert>
+          ) : null}
           <TextInput
             label="Título del producto"
             placeholder="Protector solar para manos 60 g"
@@ -178,6 +194,8 @@ export function PaginaCotizaciones() {
   const [desde, setDesde] = useState<Date | null>(null);
   const [hasta, setHasta] = useState<Date | null>(null);
   const [abierta, setAbierta] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const propuesta = leerPropuesta(params.get('propuesta'));
 
   if (cotizaciones.isLoading || clientes.isLoading || potenciales.isLoading) {
     return <Skeleton h={300} />;
@@ -427,8 +445,14 @@ export function PaginaCotizaciones() {
 
       {puedeCotizar ? (
         <NuevaCotizacion
-          abierta={abierta}
-          onCerrar={() => setAbierta(false)}
+          // Otra propuesta con la página abierta vuelve a precargar el formulario.
+          key={params.get('propuesta') ?? ''}
+          propuesta={propuesta}
+          abierta={abierta || propuesta !== null}
+          onCerrar={() => {
+            setAbierta(false);
+            if (propuesta) setParams({}, { replace: true });
+          }}
           productos={productos.data ?? []}
           vigenciaDias={parametros.data?.vigencia_cotizacion_dias ?? 7}
         />
