@@ -1411,6 +1411,17 @@ botón «o…» de cada material. Se cargó el removedor de 120 ml: «envase con
 (opción 1) o «envase con tetón + pico» (opción 2).
 **Dónde está.** `20261102150000_gmp_materiales_alternativos.sql`, `TareasCarga.tsx`.
 
+### D-ventas-ve-costos-1 · Ventas ve el costo de cada producto al vender — adoptada 2026-12-22
+
+**Decisión del codirector técnico.** En la planilla del pedido mayorista, cada
+fila muestra abajo, en gris, el costo por unidad sin IVA (los precios de la
+planilla llevan IVA). Amplía D-38.
+**Alcance.** Solo el total por producto. Ventas sigue sin ver el desglose, los
+costos de insumos y lotes ni el menú de Costos. El que no tiene costo dice «Sin
+costo cargado».
+**Dónde está.** `20261222120000_comercial_costos_para_venta.sql`,
+`PaginaVenta.tsx`.
+
 ### D-cotiza-dt-1 · Dirección Técnica también cotiza — adoptada 2026-10-29
 
 **Decisión del codirector técnico.** Dirección Técnica cotiza como Gerencia de
@@ -2261,7 +2272,8 @@ contra los lotes (D-44).
 - **ADMINISTRACION** (Diego): ve costos y carga costos de lote (ya lo
   habilitaba §3.3); importación y exportación en la Fase 6.
 - **VENTAS** (Matías, Agustina), **OPERARIO**, **CONTROL_CALIDAD** y
-  **ENCARGADA_STOCK**: no ven costos.
+  **ENCARGADA_STOCK**: no ven costos. Ventas ve el total por producto desde el
+  2026-12-22 (D-ventas-ve-costos-1).
   **Dónde está.** Políticas de `20261009120300`. Excepción conocida: D-45.
 
 ### D-40 · Costos accesorios por recepción — 2026-10-09, aprobada

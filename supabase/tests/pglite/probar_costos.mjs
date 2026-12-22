@@ -507,5 +507,35 @@ await prueba('una fórmula sin componentes figura como faltante', async () => {
     throw new Error(JSON.stringify(r));
 });
 
+await prueba(
+  'ventas ve solo el costo total por producto; el operario, nada',
+  async () => {
+    const { id } = await uno(`select id from gmp.productos where codigo_interno='80'`);
+    await como('gaby@x');
+    const e = await uno(
+      `select costo_vigente from comercial.v_costo_producto where producto_id=$1`,
+      [id],
+    );
+    if (e.costo_vigente === null) {
+      await q(
+        `insert into comercial.costos_producto_planilla (producto_id, cvd, fuente) values ($1, 1597, 'prueba')`,
+        [id],
+      );
+      e.costo_vigente = 1597;
+    }
+    const ve = `select costo_unitario from comercial.costos_para_venta() where producto_id=$1`;
+    await como('mati@x');
+    const v = await uno(ve, [id]);
+    if (!cerca(v?.costo_unitario, N(e.costo_vigente)))
+      throw new Error(JSON.stringify({ v, e }));
+    const crudo = await uno(
+      `select count(*)::int n from comercial.costos_producto_planilla`,
+    );
+    if (crudo.n !== 0) throw new Error('Ventas lee la tabla de costos');
+    await como('oper@x');
+    if ((await q(ve, [id])).length !== 0) throw new Error('el operario ve costos');
+  },
+);
+
 await invariantes();
 fin();

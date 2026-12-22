@@ -74,6 +74,7 @@ import {
   useReservarParaPedido,
   useEscalaDescuento,
   useGuardarVenta,
+  useCostosVenta,
   useListaMayorista,
   usePedirFecha,
   usePropuestaFecha,
@@ -445,6 +446,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
   const navigate = useNavigate();
   const lista = useListaMayorista();
   const escala = useEscalaDescuento();
+  const costos = useCostosVenta();
   const cajas = useDescuentosCaja();
   const clientes = useClientes();
   const venta = useVenta(id ?? undefined);
@@ -1487,6 +1489,14 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
                         <Text size="sm" lineClamp={1}>
                           {f.producto}
                         </Text>
+                        {/* Por unidad, como los precios (D-ventas-ve-costos-1). */}
+                        {costos.data?.size ? (
+                          <Text size="xs" c="dimmed">
+                            {costos.data.has(f.producto_id)
+                              ? `Costo ${pesos(costos.data.get(f.producto_id)! / f.unidades_pack)} sin IVA`
+                              : 'Sin costo cargado'}
+                          </Text>
+                        ) : null}
                       </Table.Td>
                       <Table.Td>
                         {defCaja && deSurtido.has(f.producto_id) ? (
