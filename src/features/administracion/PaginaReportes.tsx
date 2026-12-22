@@ -23,10 +23,7 @@ export function PaginaReportes() {
   const [vista, setVista] = useState<string | null>('iva');
   return (
     <>
-      <EncabezadoPagina
-        titulo="Reportes"
-        descripcion="IVA, ventas, resultado y flujo de fondos, armados con lo que se carga día a día."
-      />
+      <EncabezadoPagina titulo="Reportes" />
       <Tabs value={vista} onChange={setVista} color="azul" keepMounted={false}>
         <Tabs.List mb="md">
           <Tabs.Tab value="iva">IVA Compras vs. Ventas</Tabs.Tab>
@@ -122,10 +119,8 @@ function Iva() {
   return (
     <Stack gap="md">
       <Nota>
-        Débito: IVA de las facturas autorizadas en producción. Crédito: IVA de las
-        facturas y notas de crédito A de proveedores. Es una estimación para anticipar la
-        posición antes del cierre; la liquidación la hace el estudio. Las compras sin
-        factura no dan crédito fiscal.
+        Es una estimación: la liquidación la hace el estudio. Débito: facturas autorizadas
+        en producción. Crédito: solo facturas y notas de crédito A de proveedores.
         {homologacion ? ' Las facturas de homologación no cuentan.' : ''}
       </Nota>
       <Tabla
@@ -140,7 +135,7 @@ function Iva() {
       >
         {filas.map((f) => (
           <Table.Tr key={f.periodo}>
-            <Table.Td tt="capitalize">{mes(f.periodo ?? '')}</Table.Td>
+            <Table.Td className="mayuscula-inicial">{mes(f.periodo ?? '')}</Table.Td>
             <Num v={f.debito_fiscal} />
             <Num v={f.credito_fiscal} />
             <Table.Td ta="right">
@@ -184,14 +179,14 @@ function Ventas() {
     <Stack gap="md">
       {filas.length === 0 ? (
         <Nota>
-          Todavía no hay facturas autorizadas en producción. Las de homologación no son
-          fiscales y no se cuentan.
+          Todavía no hay facturas autorizadas en producción. Las de homologación no
+          cuentan.
         </Nota>
       ) : null}
       <Tabla cabeza={['Mes', 'Facturado neto', 'Facturas', 'Clientes']}>
         {[...porMes].map(([periodo, m]) => (
           <Table.Tr key={periodo}>
-            <Table.Td tt="capitalize">{mes(periodo)}</Table.Td>
+            <Table.Td className="mayuscula-inicial">{mes(periodo)}</Table.Td>
             <Num v={m.neto} fuerte />
             <Table.Td ta="right">{m.facturas}</Table.Td>
             <Table.Td ta="right">{m.clientes}</Table.Td>
@@ -203,7 +198,7 @@ function Ventas() {
         {filas.map((v) => (
           <Table.Tr key={`${v.periodo}-${v.cliente_id}`}>
             <Table.Td>
-              <Text size="sm" tt="capitalize">
+              <Text size="sm" className="mayuscula-inicial">
                 {mes(v.periodo ?? '')}
               </Text>
               <Text size="xs" c="dimmed">
@@ -227,14 +222,13 @@ function Resultado() {
   return (
     <Stack gap="md">
       <Nota>
-        Resultado de gestión: ventas netas facturadas menos compras netas menos otros
-        egresos de caja. No es un estado contable: no tiene costo de lo vendido ni
-        devengamiento: el sistema todavía no tiene el costo de lo que se vende.
+        Ventas netas facturadas menos compras netas y otros egresos de caja. Es de
+        gestión, no contable: no incluye el costo de lo vendido ni devengamiento.
       </Nota>
       <Tabla cabeza={['Mes', 'Ventas netas', 'Compras', 'Otros egresos', 'Resultado']}>
         {(r.data ?? []).map((f) => (
           <Table.Tr key={f.periodo}>
-            <Table.Td tt="capitalize">{mes(f.periodo ?? '')}</Table.Td>
+            <Table.Td className="mayuscula-inicial">{mes(f.periodo ?? '')}</Table.Td>
             <Num v={f.ventas_netas} />
             <Num v={f.compras} />
             <Num v={f.otros_egresos} />
@@ -259,15 +253,12 @@ function CashReal() {
   if (r.isError) return <ErrorDeCarga error={r.error} />;
   return (
     <Stack gap="md">
-      <Nota>
-        Lo que entró y salió de verdad, por mes y cuenta. Las transferencias entre cuentas
-        no cuentan.
-      </Nota>
+      <Nota>Las transferencias entre cuentas no cuentan.</Nota>
       <Tabla cabeza={['Mes · cuenta', 'Ingresos', 'Egresos', 'Neto']}>
         {(r.data ?? []).map((f) => (
           <Table.Tr key={`${f.periodo}-${f.cuenta_id}`}>
             <Table.Td>
-              <Text size="sm" tt="capitalize">
+              <Text size="sm" className="mayuscula-inicial">
                 {mes(f.periodo ?? '')}
               </Text>
               <Text size="xs" c="dimmed">
@@ -300,9 +291,8 @@ function CashProyectado() {
   return (
     <Stack gap="md">
       <Nota>
-        Compromisos con fecha: vencimientos de proveedores y solicitudes de pago. Las
-        cobranzas pendientes van aparte porque las facturas no tienen vencimiento cargado.
-        Sueldos e impuestos no están incluidos.
+        Vencimientos de proveedores y solicitudes de pago. Las cobranzas van aparte, sin
+        fecha. No incluye sueldos ni impuestos.
       </Nota>
       <Tabla cabeza={['Fecha · concepto', 'Importe']} ancho={520}>
         {conFecha.map((f) => (
@@ -365,51 +355,42 @@ function Compras() {
   if (c.isLoading) return <Skeleton h={200} />;
   if (c.isError) return <ErrorDeCarga error={c.error} />;
   return (
-    <Stack gap="md">
-      <Nota>
-        Cada compra que anota Producción, con su recepción, su factura y lo que falta
-        pagar. Un dato se carga una vez y alimenta todo.
-      </Nota>
-      <Tabla
-        cabeza={[
-          'Insumo · proveedor',
-          'Pedida',
-          'Recepción',
-          'Factura',
-          'Falta pagar',
-          'Situación',
-        ]}
-        ancho={900}
-      >
-        {(c.data ?? []).map((f, i) => (
-          <Table.Tr key={f.aviso_id ?? `r${i}`}>
-            <Table.Td>
-              <Text size="sm" fw={600}>
-                {f.insumo ?? '—'}
-              </Text>
-              <Text size="xs" c="dimmed">
-                {f.proveedor ?? 'sin proveedor'}
-              </Text>
-            </Table.Td>
-            <Table.Td ta="right">{fecha(f.pedida_en)}</Table.Td>
-            <Table.Td ta="right">{f.recepcion_numero ?? '—'}</Table.Td>
-            <Table.Td ta="right">
-              {f.importe_total ? pesos(f.importe_total) : '—'}
-            </Table.Td>
-            <Table.Td ta="right" ff="monospace">
-              {f.pendiente ? pesos(f.pendiente) : '—'}
-            </Table.Td>
-            <Table.Td ta="right">
-              <Badge
-                color={SITUACION[f.situacion ?? '']?.color ?? 'gray'}
-                variant="light"
-              >
-                {SITUACION[f.situacion ?? '']?.texto ?? f.situacion}
-              </Badge>
-            </Table.Td>
-          </Table.Tr>
-        ))}
-      </Tabla>
-    </Stack>
+    <Tabla
+      cabeza={[
+        'Insumo · proveedor',
+        'Pedida',
+        'Recepción',
+        'Factura',
+        'Falta pagar',
+        'Situación',
+      ]}
+      ancho={900}
+    >
+      {(c.data ?? []).map((f, i) => (
+        <Table.Tr key={f.aviso_id ?? `r${i}`}>
+          <Table.Td>
+            <Text size="sm" fw={600}>
+              {f.insumo ?? '—'}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {f.proveedor ?? 'sin proveedor'}
+            </Text>
+          </Table.Td>
+          <Table.Td ta="right">{fecha(f.pedida_en)}</Table.Td>
+          <Table.Td ta="right">{f.recepcion_numero ?? '—'}</Table.Td>
+          <Table.Td ta="right" ff="monospace">
+            {f.importe_total ? pesos(f.importe_total) : '—'}
+          </Table.Td>
+          <Table.Td ta="right" ff="monospace">
+            {f.pendiente ? pesos(f.pendiente) : '—'}
+          </Table.Td>
+          <Table.Td ta="right">
+            <Badge color={SITUACION[f.situacion ?? '']?.color ?? 'gray'} variant="light">
+              {SITUACION[f.situacion ?? '']?.texto ?? f.situacion}
+            </Badge>
+          </Table.Td>
+        </Table.Tr>
+      ))}
+    </Tabla>
   );
 }

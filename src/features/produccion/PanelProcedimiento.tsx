@@ -146,7 +146,7 @@ export function PanelProcedimiento({
           </>
         ) : pendiente ? null : (
           <Text size="sm" c="dimmed">
-            Esta fórmula todavía no tiene procedimiento cargado.
+            Todavía no tiene procedimiento.
             {puedeEditar ? ' Copialo del POE del producto.' : ''}
           </Text>
         )}
@@ -226,7 +226,7 @@ function EditorProcedimiento({
     <Stack gap="md">
       <Textarea
         label="Procedimiento"
-        description="Un paso por línea, como en el POE. Lo anterior no se pierde: queda como versión previa."
+        description="Un paso por línea, como en el POE. La versión anterior queda guardada."
         autosize
         minRows={10}
         maxRows={24}

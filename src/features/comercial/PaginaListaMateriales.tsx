@@ -59,7 +59,7 @@ export function PaginaListaMateriales() {
     <>
       <EncabezadoPagina
         titulo="Qué lleva cada producto"
-        descripcion="Envase, tapa, etiqueta y demás por unidad de producto terminado. El granel va en la fórmula de fabricación, aparte."
+        descripcion="Envase, tapa, etiqueta y demás, por unidad. El granel va aparte, en la fórmula de fabricación."
       />
 
       <Stack gap="lg">
@@ -83,11 +83,7 @@ export function PaginaListaMateriales() {
 
         {!productoId ? (
           <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
-            <Vacio
-              icono={IconPackage}
-              titulo="Elegí un producto"
-              descripcion="Para cada uno se carga qué insumos de acondicionamiento lleva y cuántos por unidad."
-            />
+            <Vacio icono={IconPackage} titulo="Elegí un producto" />
           </Paper>
         ) : materiales.isLoading ? (
           <Skeleton h={200} />
@@ -105,9 +101,8 @@ export function PaginaListaMateriales() {
                 icon={<IconInfoCircle size={18} />}
                 title="Este producto no tiene lista cargada"
               >
-                Un pedido de este producto no va a mostrar ningún faltante de
-                acondicionamiento —no porque alcance, sino porque el sistema no sabe qué
-                lleva—. Cargala para que la explosión del pedido sirva.
+                Sus pedidos no avisan si falta envase, tapa o etiqueta. Cargala para poder
+                calcularlo.
               </Alert>
             ) : (
               <Paper
@@ -166,9 +161,8 @@ export function PaginaListaMateriales() {
                                   title: 'Quitar de la lista',
                                   children: (
                                     <Text size="sm">
-                                      ¿Quitar <b>{m.insumo?.nombre ?? 'este insumo'}</b>{' '}
-                                      de la lista de este producto? Los pedidos nuevos
-                                      dejan de contarlo.
+                                      ¿Quitar <b>{m.insumo?.nombre ?? 'este insumo'}</b>?
+                                      Los pedidos nuevos dejan de contarlo.
                                     </Text>
                                   ),
                                   labels: { confirm: 'Quitar', cancel: 'Volver' },

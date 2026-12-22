@@ -208,9 +208,9 @@ export function TerminarPedido({
   return (
     <Stack gap="md">
       <Text size="sm">
-        Revisá cuánto se usó de cada cosa. Viene cargado lo que dice la receta; si se usó
-        distinto, corregilo y escribí por qué. Al confirmar se descuenta del stock, del
-        lote que vence primero, y el pedido queda terminado.
+        Viene cargado lo que dice la receta: si se usó distinto, corregilo y escribí por
+        qué. Al confirmar se descuenta del stock, del lote que vence primero, y el pedido
+        queda terminado.
       </Text>
 
       {lista.length === 0 ? (
@@ -220,8 +220,8 @@ export function TerminarPedido({
           radius="md"
           icon={<IconAlertTriangle size={18} />}
         >
-          Ningún producto de este pedido tiene cargado qué lleva, así que no hay nada que
-          descontar según receta. Podés agregar a mano lo que se usó.
+          Ningún producto de este pedido tiene cargado qué lleva. Agregá a mano lo que se
+          usó.
         </Alert>
       ) : null}
 
@@ -231,12 +231,11 @@ export function TerminarPedido({
           variant="light"
           radius="md"
           icon={<IconAlertTriangle size={18} />}
-          title="El sistema no tiene stock suficiente de todo"
+          title="No hay stock registrado suficiente"
         >
-          Faltan {faltan.length === 1 ? 'un insumo' : `${faltan.length} insumos`} según lo
-          registrado ({faltan.map((f) => f.codigo_interno ?? f.insumo).join(', ')}). Si se
-          fabricó, el material estaba: falta registrar su entrada o un ajuste de
-          inventario. Hasta entonces «Terminado» no va a poder descontar.
+          Falta registrar la entrada o un ajuste de inventario de{' '}
+          {faltan.map((f) => f.codigo_interno ?? f.insumo).join(', ')}. Hasta entonces
+          «Terminado» no va a poder descontar.
         </Alert>
       ) : null}
 
@@ -390,8 +389,8 @@ export function TerminarPedido({
             Cuánto se produjo y adónde va
           </Text>
           <Text size="xs" c="dimmed">
-            Si salió menos, lo que falta queda pendiente para despachar y vuelve a
-            aparecer en lo que falta producir. Si salió más, elegí adónde va el sobrante.
+            Si salió menos, lo que falta queda pendiente. Si salió más, elegí adónde va el
+            sobrante.
           </Text>
           <Table.ScrollContainer minWidth={640}>
             <Table verticalSpacing="xs">

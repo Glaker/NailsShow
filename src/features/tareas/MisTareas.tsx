@@ -174,8 +174,7 @@ function ModalListo({
         </div>
         {falta !== null ? (
           <Text size="xs" c="dimmed">
-            Si completás la tarea sin poner cuántas, se cuentan las {numero(falta)} que
-            faltaban.
+            Si completás sin poner cuántas, se cuentan las {numero(falta)} que faltaban.
           </Text>
         ) : null}
       </Stack>
@@ -211,9 +210,11 @@ export function UbicacionInsumos({
     >
       {ubicacion.isLoading ? (
         <Skeleton h={200} />
+      ) : ubicacion.isError ? (
+        <Text c="red">No se pudo cargar dónde están los insumos. Volvé a abrir.</Text>
       ) : insumos.length === 0 ? (
         <Text c="dimmed">
-          Este producto todavía no tiene fórmula vigente ni materiales cargados.
+          Este producto no tiene fórmula vigente ni materiales cargados.
         </Text>
       ) : (
         <Table.ScrollContainer minWidth={560}>
@@ -323,9 +324,11 @@ function TarjetaTarea({
         <Group justify="space-between" align="flex-start" wrap="nowrap">
           <Stack gap={2}>
             <Title order={3}>{t.descripcion}</Title>
-            <Text c="dimmed">
-              {[producto, lote ? `Lote ${lote}` : null].filter(Boolean).join(' · ')}
-            </Text>
+            {producto || lote ? (
+              <Text c="dimmed">
+                {[producto, lote ? `Lote ${lote}` : null].filter(Boolean).join(' · ')}
+              </Text>
+            ) : null}
           </Stack>
           {tramo ? (
             <Badge size="lg" color="green">
@@ -639,7 +642,7 @@ export function MisTareas() {
       {otras.length > 0 ? (
         <>
           <Title order={2}>En curso del equipo</Title>
-          <Text c="dimmed">Si te sumás a una de estas, tocá «Sumarme».</Text>
+          <Text c="dimmed">Para trabajar en una, tocá «Sumarme».</Text>
           {otras.map(tarjeta)}
         </>
       ) : null}

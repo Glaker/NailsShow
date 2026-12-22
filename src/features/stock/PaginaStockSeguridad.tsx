@@ -122,7 +122,7 @@ export function PaginaStockSeguridad() {
     <>
       <EncabezadoPagina
         titulo="Stock de seguridad"
-        descripcion="Por SKU: qué hay en fábrica, qué falta para cubrir la demanda del lead time y qué falta para el stock de seguridad."
+        descripcion="Qué falta producir o comprar de cada SKU para cubrir la demanda y el stock de seguridad."
         acciones={
           <Group gap="sm">
             <Button
@@ -179,7 +179,7 @@ export function PaginaStockSeguridad() {
               etiqueta="Metas propias"
               valor={String(todas.filter((f) => f.meta_propia).length)}
               icono={IconShieldCheck}
-              detalle="SKU con SS fijado por Producción; el resto usa el de la planilla."
+              detalle="SS fijado por Producción; el resto usa el de la planilla."
             />
           </SimpleGrid>
 
@@ -190,8 +190,7 @@ export function PaginaStockSeguridad() {
               radius="md"
               icon={<IconInfoCircle size={18} />}
             >
-              {sinStockContado} SKU activos no tienen stock cargado en fábrica. Mientras
-              no se cuente el stock inicial en{' '}
+              {sinStockContado} SKU activos figuran en cero porque falta contarlos en{' '}
               <Text
                 component={Link}
                 to="/stock?vista=depositos&dep=PTF"
@@ -201,7 +200,7 @@ export function PaginaStockSeguridad() {
               >
                 Stock en fábrica
               </Text>
-              , la pantalla los muestra como si no hubiera nada.
+              .
             </Alert>
           ) : null}
 
@@ -246,11 +245,11 @@ export function PaginaStockSeguridad() {
             <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
               <Vacio
                 icono={IconCheck}
-                titulo="Nada para mostrar con este filtro"
+                titulo="Nada con este filtro"
                 descripcion={
                   vista === 'reponer' && accion === 'todas' && !texto
-                    ? 'Todos los SKU activos están por encima de su punto de pedido.'
-                    : 'Probá con otro filtro o con otra búsqueda.'
+                    ? 'Todos los SKU activos están cubiertos.'
+                    : 'Probá con otro filtro o búsqueda.'
                 }
               />
             </Paper>
@@ -427,11 +426,10 @@ export function PaginaStockSeguridad() {
             </Group>
           ) : null}
           <Text size="xs" c="dimmed">
-            Falta para el disponible = demanda del lead time (producción + materia prima)
-            − posición. Falta para el SS = meta de SS − lo que sobra de la posición.
-            Posición = en fábrica − comprometido con clientes + en producción para stock.
-            Planilla: nivel de servicio 95 %, lead time 12 días hábiles fabricados y 7
-            comprados.
+            Posición = en fábrica − comprometido + en producción para stock. Falta p/
+            disponible = demanda del lead time − posición. Falta p/ SS = meta − lo que
+            sobra de la posición. Planilla: servicio 95 %; lead time de 12 días hábiles
+            (fabricados) y 7 (comprados).
           </Text>
         </Stack>
       )}
@@ -484,8 +482,7 @@ function FormularioMeta({
     <Stack gap="md">
       <Text size="sm">
         {fila.descripcion}. La planilla sugiere <b>{numero(n(fila.ss_planilla), 0)}</b>{' '}
-        unidades de stock de seguridad (95 % de nivel de servicio). Poné lo que se puede
-        sostener hoy; se puede ir subiendo de a poco.
+        unidades. Poné lo que se pueda sostener hoy.
       </Text>
       <NumberInput
         label="Stock de seguridad (unidades)"
@@ -565,8 +562,8 @@ function FormularioProducirStock({
   return (
     <Stack gap="md">
       <Text size="sm">
-        Se arma un pedido para stock y queda enviado a producción. Cuando lo termines, lo
-        producido entra al stock en fábrica.
+        Se crea un pedido para stock y va a producción. Al terminarlo, entra al stock en
+        fábrica.
       </Text>
       <Table verticalSpacing="xs">
         <Table.Tbody>

@@ -1,7 +1,5 @@
 import {
   Alert,
-  Badge,
-  Group,
   Paper,
   SimpleGrid,
   Skeleton,
@@ -97,7 +95,7 @@ export function PaginaResultado() {
         <Vacio
           icono={IconChartLine}
           titulo="Todavía no hay resultado para mostrar"
-          descripcion="Hace falta facturación autorizada y los gastos del mes. Cargá primero los costos fijos y la nómina de producción en Costos › Gastos; la facturación sale sola de las facturas autorizadas."
+          descripcion="Cargá los costos fijos y la nómina de producción en Costos › Gastos. La facturación sale de las facturas autorizadas."
         />
       </Stack>
     );
@@ -124,54 +122,49 @@ export function PaginaResultado() {
     <Stack gap="lg">
       <EncabezadoPagina
         titulo="Resultado"
-        descripcion={`Resultado de gestión, no fiscal: lo valida el estudio contable. Montos ${leyenda}.`}
+        descripcion={`Resultado de gestión, no fiscal. Montos ${leyenda}.`}
         acciones={
-          <Group gap="xs">
-            <Badge variant="light" color="gray">
-              Gestión, no fiscal
-            </Badge>
-            <Exportar
-              archivo="resultado_de_gestion"
-              encabezados={[
-                'mes',
-                'facturacion',
-                'costo_variable',
-                'margen_contribucion_pct',
-                'costos_fijos',
-                'nomina_produccion',
-                'mano_de_obra_no_absorbida',
-                'gastos_operativos',
-                'amortizaciones',
-                'costos_totales',
-                'resultado',
-                'facturacion_equilibrio',
-                'gastos_sin_comprobante',
-              ]}
-              filas={(resultado.data ?? []).map((r) => [
-                r.mes,
-                r.facturacion,
-                r.costo_variable,
-                r.margen_contribucion_pct,
-                r.costos_fijos,
-                r.nomina_produccion,
-                r.mano_de_obra_no_absorbida,
-                r.gastos_operativos,
-                r.amortizaciones,
-                r.costos_totales,
-                r.resultado,
-                r.facturacion_equilibrio,
-                r.gastos_sin_comprobante,
-              ])}
-            />
-          </Group>
+          <Exportar
+            archivo="resultado_de_gestion"
+            encabezados={[
+              'mes',
+              'facturacion',
+              'costo_variable',
+              'margen_contribucion_pct',
+              'costos_fijos',
+              'nomina_produccion',
+              'mano_de_obra_no_absorbida',
+              'gastos_operativos',
+              'amortizaciones',
+              'costos_totales',
+              'resultado',
+              'facturacion_equilibrio',
+              'gastos_sin_comprobante',
+            ]}
+            filas={(resultado.data ?? []).map((r) => [
+              r.mes,
+              r.facturacion,
+              r.costo_variable,
+              r.margen_contribucion_pct,
+              r.costos_fijos,
+              r.nomina_produccion,
+              r.mano_de_obra_no_absorbida,
+              r.gastos_operativos,
+              r.amortizaciones,
+              r.costos_totales,
+              r.resultado,
+              r.facturacion_equilibrio,
+              r.gastos_sin_comprobante,
+            ])}
+          />
         }
       />
 
       {incompletos.length ? (
         <Alert color="yellow" icon={<IconAlertTriangle size={18} />}>
           En {incompletos.length} {incompletos.length === 1 ? 'mes' : 'meses'} se
-          vendieron productos sin costo completo: el costo de lo vendido de esos meses
-          está subestimado. Completalos en Costos › Productos.
+          vendieron productos sin costo completo: el resultado real es menor. Completalos
+          en Costos › Productos.
         </Alert>
       ) : null}
 
@@ -207,7 +200,7 @@ export function PaginaResultado() {
           etiqueta="Punto de equilibrio"
           icono={IconScale}
           valor={u.equilibrio === null ? '—' : dinero(u.equilibrio)}
-          detalle="Lo que hay que facturar para cubrir fijos, nómina, gastos y amortizaciones"
+          detalle="Facturación que cubre fijos, nómina, gastos y amortizaciones"
         />
         <TarjetaIndicador
           etiqueta={
@@ -251,8 +244,7 @@ export function PaginaResultado() {
 
       <Text size="sm" c="dimmed">
         Gastos sin comprobante en los últimos 12 meses:{' '}
-        <b>{gastos12 > 0 ? pct(sinComprobante12 / gastos12) : '—'}</b> del total de gastos
-        cargados.
+        <b>{gastos12 > 0 ? pct(sinComprobante12 / gastos12) : '—'}</b> del total.
       </Text>
 
       <Paper
@@ -285,7 +277,9 @@ export function PaginaResultado() {
                 const e = conv(r).equilibrio;
                 return (
                   <Table.Tr key={r.mes}>
-                    <Table.Td>{etiquetaMes(r.mes)}</Table.Td>
+                    <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                      {etiquetaMes(r.mes)}
+                    </Table.Td>
                     <Table.Td ta="right" ff="monospace">
                       {m(r.facturacion)}
                     </Table.Td>

@@ -105,9 +105,7 @@ export function PaginaTablero() {
           <GraficoProductividad />
           <Stack gap="sm">
             <Title order={2}>Tareas de planta</Title>
-            <Text c="dimmed">
-              Lo mismo que ven los operarios. Podés hacer vos la pesada u otra etapa.
-            </Text>
+            <Text c="dimmed">Podés hacer vos la pesada u otra etapa.</Text>
             <TareasProduccion titulo={false} />
           </Stack>
           <PanelEtiquetado />
@@ -207,7 +205,7 @@ function TableroGeneral() {
                 valor: numero(t?.lotes_en_cuarentena ?? 0),
                 icono: IconHourglassHigh,
                 color: 'estadoCuarentena',
-                detalle: 'Esperan que se tome la muestra',
+                detalle: 'Falta tomar la muestra',
                 a: '/lotes?estado=CUARENTENA',
               },
               {
@@ -230,7 +228,7 @@ function TableroGeneral() {
                 valor: numero(t?.lotes_sin_rotular ?? 0),
                 icono: IconClipboardOff,
                 color: 'indigo',
-                detalle: 'Recibidos y todavía sin rótulo de estado',
+                detalle: 'Recibidos, sin rótulo de estado',
                 a: '/lotes?estado=RECIBIDO',
               },
             ]}
@@ -323,7 +321,7 @@ function TableroGeneral() {
                 <Vacio
                   icono={IconPackages}
                   titulo="Nada en cuarentena"
-                  descripcion="Cuando se registre una recepción y se emita el rótulo amarillo, los lotes aparecen acá."
+                  descripcion="Los lotes aparecen al recibirlos y emitir el rótulo amarillo."
                 />
               ) : (
                 <Table.ScrollContainer minWidth={520}>

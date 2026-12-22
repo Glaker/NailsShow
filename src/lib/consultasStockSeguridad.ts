@@ -91,7 +91,7 @@ export function useAltaProductoDeSku() {
     onSuccess: () => {
       invalidar(qc);
       void qc.invalidateQueries({ queryKey: ['productos'] });
-      avisarExito('Producto dado de alta en el catálogo.');
+      avisarExito('Producto dado de alta.');
     },
     onError: avisarError,
   });

@@ -1,6 +1,5 @@
 import { Badge } from '@mantine/core';
 import type { EstadoDocumento } from '@/lib/consultas';
-import { etiquetaEnum } from '@/lib/formato';
 
 /**
  * Color del badge de estado de una fórmula de fabricación (§4.6).
@@ -24,10 +23,19 @@ export const COLOR_ESTADO_FORMULA: Record<EstadoDocumento, string> = {
   DADO_DE_BAJA: 'estadoRechazado',
 };
 
+export const TEXTO_ESTADO_DOC: Record<EstadoDocumento, string> = {
+  EN_DESARROLLO: 'En desarrollo',
+  BORRADOR: 'Borrador',
+  LISTO_PARA_EMITIR: 'Listo para emitir',
+  VIGENTE: 'Vigente',
+  EN_REVISION: 'En revisión',
+  DADO_DE_BAJA: 'Dado de baja',
+};
+
 export function BadgeEstadoFormula({ estado }: { estado: EstadoDocumento }) {
   return (
     <Badge size="sm" variant="light" radius="sm" color={COLOR_ESTADO_FORMULA[estado]}>
-      {etiquetaEnum(estado)}
+      {TEXTO_ESTADO_DOC[estado]}
     </Badge>
   );
 }

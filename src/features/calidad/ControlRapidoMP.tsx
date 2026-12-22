@@ -120,8 +120,8 @@ export function ControlRapidoMP({
   return (
     <Stack gap="md">
       <Text size="sm" c="dimmed">
-        {lote.numero} · {lote.nombre}. Tomá un tubo de ensayo de muestra (va a
-        contramuestra) y marcá lo que ves.
+        {lote.numero} · {lote.nombre}. Tomá un tubo de ensayo (va a contramuestra) y marcá
+        lo que ves.
       </Text>
       <Group justify="space-between" wrap="nowrap" gap="md">
         <Text fw={500}>Contenedores contados</Text>
@@ -170,8 +170,8 @@ export function ControlRapidoMP({
       />
       {noSeMuestrea ? (
         <Alert color="estadoCuarentena" icon={<IconAlertTriangle size={18} />}>
-          Con el contenedor, el rótulo o el protocolo mal no se muestrea. Dejalo en
-          cuarentena y avisá a Dirección Técnica: corresponde una no conformidad.
+          Contenedor, rótulo o protocolo mal: no se muestrea. Dejalo en cuarentena y avisá
+          a Dirección Técnica por la no conformidad.
         </Alert>
       ) : null}
       <Group justify="space-between">

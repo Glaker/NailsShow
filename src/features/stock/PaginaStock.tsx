@@ -121,7 +121,7 @@ export function PaginaStock() {
     <>
       <EncabezadoPagina
         titulo="Stock"
-        descripcion="Existencia real por artículo, con el desglose por lote y depósito."
+        descripcion="Lo que hay de cada insumo, por lote y depósito."
         acciones={
           puedeAgregar ? (
             <Button
@@ -216,8 +216,8 @@ export function PaginaStock() {
         ) : filas.length === 0 ? (
           <Vacio
             icono={IconPackages}
-            titulo="No hay artículos con ese criterio"
-            descripcion="El material entra a stock cuando Administración carga una recepción, desde la pantalla de recepciones."
+            titulo="No hay artículos con ese filtro"
+            descripcion="El material entra al cargar una recepción a stock."
           />
         ) : (
           <Table.ScrollContainer minWidth={860}>
@@ -298,7 +298,7 @@ export function PaginaStock() {
                             </Text>
                             {retiene ? (
                               <Tooltip
-                                label={`${numero(total - despachable, 3)} ${a.unidad_medida ?? ''} no se pueden despachar: el lote no está aprobado, venció o está bloqueado.`}
+                                label={`${numero(total - despachable, 3)} ${a.unidad_medida ?? ''} no se pueden despachar: lote sin aprobar, vencido o bloqueado.`}
                                 multiline
                                 w={280}
                               >
@@ -404,7 +404,7 @@ function AgregarStock({ onCerrar }: { onCerrar: () => void }) {
           size="md"
           searchable
           data-autofocus
-          nothingFoundMessage="No hay un insumo con ese nombre o código"
+          nothingFoundMessage="Sin coincidencias"
           data={(insumos.data ?? [])
             .filter((i) => i.activo && i.unidad_medida)
             .map((i) => ({ value: i.id, label: `${i.codigo_interno} · ${i.nombre}` }))}
@@ -519,9 +519,9 @@ function Desglose({ articuloId }: { articuloId: string }) {
       >
         <Stack gap="md">
           <Text size="sm">
-            Se registra un descarte «Discontinuado» por cada lote y depósito con saldo (
-            {conSaldo.length} {conSaldo.length === 1 ? 'posición' : 'posiciones'}). Los
-            movimientos quedan en el kardex y no se deshacen: la corrección es un ajuste.
+            Se descarta como «Discontinuado» el saldo de cada lote y depósito (
+            {conSaldo.length} {conSaldo.length === 1 ? 'posición' : 'posiciones'}). No se
+            deshace: se corrige con un ajuste.
           </Text>
           <Textarea
             label="Motivo"

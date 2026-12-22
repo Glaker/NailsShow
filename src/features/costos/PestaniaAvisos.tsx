@@ -23,17 +23,13 @@ export function PestaniaAvisos() {
   return (
     <Stack gap="md">
       <Text size="sm" c="dimmed">
-        El último ingreso salió distinto de tu precio de referencia, descontada la
-        inflación. Ninguno de los dos gana solo: decidí si actualizás la referencia.
+        Lotes cuyo precio se apartó de tu referencia más que el umbral, descontada la
+        inflación. Decidí si actualizás la referencia.
       </Text>
 
       {filas.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
-          <Vacio
-            icono={IconBell}
-            titulo="Sin avisos"
-            descripcion="Aparece uno cuando el precio de un lote se aparta de la referencia por encima del umbral."
-          />
+          <Vacio icono={IconBell} titulo="Sin avisos" />
         </Paper>
       ) : (
         <Paper

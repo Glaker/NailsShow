@@ -294,7 +294,7 @@ export function useConsultarFormula() {
     },
     onSuccess: () => {
       invalidarCarga(qc);
-      avisarExito('Listo: Dirección Técnica la ve en Fórmulas › Pendientes.');
+      avisarExito('Dirección Técnica la ve en Fórmulas › Pendientes.');
     },
     onError: avisarError,
   });
@@ -550,7 +550,7 @@ export function useAlternativaMaterial() {
     },
     onSuccess: (_, m) => {
       invalidarCarga(qc);
-      avisarExito(m.grupo ? 'Listo: quedó como alternativa.' : 'Ya no es alternativa.');
+      avisarExito(m.grupo ? 'Quedó como alternativa.' : 'Ya no es alternativa.');
     },
     onError: avisarError,
   });

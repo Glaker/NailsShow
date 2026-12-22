@@ -44,8 +44,7 @@ export function OrdenesSinEspecificacion() {
         <Title order={3}>Órdenes sin especificación ({faltan.length})</Title>
       </Group>
       <Text size="sm" c="dimmed" mb="md">
-        Se abrieron sin especificación: asignales contra cuál se controla el producto
-        terminado.
+        Elegí contra cuál se controla el producto terminado.
       </Text>
       <Stack gap="sm">
         {faltan.map((o) => (

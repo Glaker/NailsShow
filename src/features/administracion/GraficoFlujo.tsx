@@ -126,8 +126,8 @@ export function GraficoFlujo() {
         <div>
           <Text fw={700}>Flujo de caja</Text>
           <Text size="xs" c="dimmed">
-            Nail Show, Athene del Plata y Virginia Arleo como una sola caja. Tocá una
-            barra o una línea para ver el detalle.
+            Nail Show, Athene del Plata y Virginia Arleo juntas. Tocá una barra o una
+            línea para ver el detalle.
           </Text>
         </div>
         <SegmentedControl
@@ -584,8 +584,7 @@ function Panel({
             </Group>
           ) : (
             <Text size="sm" c="dimmed">
-              Dónde está la plata al cierre:{' '}
-              {dineroCompacto(dia.saldo_bancos + dia.saldo_efectivo)} en total
+              Total al cierre: {dineroCompacto(dia.saldo_bancos + dia.saldo_efectivo)}
             </Text>
           )}
         </div>
@@ -720,7 +719,7 @@ function Tarjeta({ m }: { m: MovimientoDia }) {
         {donde}
         {m.cobro.facturas.length === 0 ? (
           <Text size="xs" c="dimmed">
-            Cobrado sin imputar a una factura.
+            Cobrado sin imputar.
           </Text>
         ) : (
           m.cobro.facturas.map((f) => (
@@ -751,7 +750,7 @@ function Tarjeta({ m }: { m: MovimientoDia }) {
         {donde}
         {m.pago.comprobantes.length === 0 ? (
           <Text size="xs" c="dimmed">
-            Pagado a cuenta, sin imputar a un comprobante.
+            Pagado a cuenta.
           </Text>
         ) : (
           m.pago.comprobantes.map((c) => (

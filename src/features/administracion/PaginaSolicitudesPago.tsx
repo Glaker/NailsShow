@@ -90,7 +90,7 @@ export function PaginaSolicitudesPago() {
     <>
       <EncabezadoPagina
         titulo="Solicitudes de pago"
-        descripcion="Cualquier área pide un pago; Administración lo aprueba y lo paga. Queda quién pidió, quién resolvió y cuándo."
+        descripcion="Cualquier área pide un pago; Administración lo aprueba y lo paga."
         acciones={
           <Button leftSection={<IconPlus size={18} />} onClick={() => setNueva(true)}>
             Pedir un pago
@@ -122,11 +122,15 @@ export function PaginaSolicitudesPago() {
           <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
             <Vacio
               icono={IconReceipt}
-              titulo="No hay solicitudes"
+              titulo={
+                vista === 'abiertas'
+                  ? 'No hay solicitudes pendientes ni aprobadas'
+                  : 'No hay solicitudes'
+              }
               descripcion={
                 vista === 'abiertas'
-                  ? 'No hay solicitudes pendientes ni aprobadas. Las pagadas y rechazadas están en «Todas».'
-                  : 'Las que cargue cualquier área aparecen acá.'
+                  ? 'Las pagadas y rechazadas están en «Todas».'
+                  : 'Cargá la primera con «Pedir un pago».'
               }
             />
           </Paper>
@@ -337,7 +341,7 @@ function ModalNuevaSolicitud({
         />
         <Select
           label="Proveedor"
-          description="Si está cargado, al pagarse baja su cuenta corriente."
+          description="Si lo elegís, el pago baja su cuenta corriente."
           searchable
           clearable
           data={(proveedores.data ?? [])
@@ -350,7 +354,6 @@ function ModalNuevaSolicitud({
           <TextInput
             label="A quién"
             withAsterisk
-            placeholder="Nombre de quien cobra"
             value={destinatario}
             onChange={(e) => setDestinatario(e.currentTarget.value)}
           />
@@ -380,8 +383,8 @@ function ModalNuevaSolicitud({
         />
         {claims?.sector ? null : (
           <Text size="xs" c="red">
-            Tu usuario no tiene un sector asignado: pedile a Administración del sistema
-            que lo cargue para poder pedir pagos.
+            Para pedir pagos, tu usuario necesita un sector. Pedíselo al administrador del
+            sistema.
           </Text>
         )}
         <Group justify="flex-end">
@@ -457,7 +460,7 @@ function ModalComentarios({
           </Text>
           {comentarios.length === 0 ? (
             <Text size="sm" c="dimmed">
-              Todavía no hay comentarios.
+              Sin comentarios.
             </Text>
           ) : (
             <Stack gap="xs">
@@ -489,7 +492,7 @@ function ModalComentarios({
                 onChange={(e) => setTexto(e.currentTarget.value)}
               />
               <Text size="xs" c="dimmed">
-                Un comentario no se edita ni se borra: queda con tu nombre y la hora.
+                Un comentario no se edita ni se borra.
               </Text>
               <Group justify="flex-end">
                 <Button

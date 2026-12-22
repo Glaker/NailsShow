@@ -1,6 +1,5 @@
 import {
   Alert,
-  Badge,
   Checkbox,
   Paper,
   Skeleton,
@@ -64,21 +63,17 @@ export function PaginaVisibilidad() {
     <>
       <EncabezadoPagina
         titulo="Quién ve qué"
-        descripcion="Cada pantalla contra cada rol. Tildá o destildá para mostrarla u ocultarla en el menú de ese rol."
+        descripcion="Tildá las pantallas que cada rol ve en su menú."
       />
       <Stack gap="md">
         <Alert color="gray" variant="light" icon={<IconInfoCircle size={18} />}>
-          Esto decide qué aparece en el menú. Lo que cada rol puede leer o cargar lo sigue
-          decidiendo la base: si le mostrás una pantalla a un rol sin permiso, la va a ver
-          vacía. El borde azul marca lo que cambiaste respecto del valor original.
+          Cambia el menú, no los permisos: un rol sin permiso ve la pantalla vacía. El
+          borde azul marca lo que se cambió del valor original.
         </Alert>
         {excepciones.isLoading ? (
           <Skeleton h={400} />
         ) : excepciones.isError ? (
-          <Alert color="red">
-            No se pudo cargar lo que se cambió. Recargá la página: sin eso la matriz
-            mostraría los valores originales como si fueran los vigentes.
-          </Alert>
+          <Alert color="red">No se pudo cargar qué ve cada rol. Recargá la página.</Alert>
         ) : (
           <Paper
             withBorder
@@ -124,11 +119,7 @@ export function PaginaVisibilidad() {
                         return (
                           <Table.Td key={r} ta="center">
                             <Tooltip
-                              label={
-                                cambiado
-                                  ? 'Cambiado respecto del valor original'
-                                  : 'Valor original'
-                              }
+                              label={cambiado ? 'Cambiado' : 'Valor original'}
                               openDelay={400}
                             >
                               <Checkbox
@@ -168,8 +159,7 @@ export function PaginaVisibilidad() {
           </Paper>
         )}
         <Text size="xs" c="dimmed">
-          Administrador del sistema: <Badge size="xs">ve todo</Badge> y lee todos los
-          datos, pero no carga ni firma como otros roles.
+          El administrador del sistema ve todo, pero no carga ni firma como otros roles.
         </Text>
       </Stack>
     </>

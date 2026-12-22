@@ -115,8 +115,8 @@ export function TablaRotacion() {
     <Stack gap="lg">
       <Stack gap="xs">
         <Text size="sm" c="dimmed">
-          Valor del stock de cada insumo (saldo de cada lote × lo que costó). Días de
-          stock: cuánto dura al ritmo de consumo de los últimos 90 días.
+          Valor: cada lote a lo que costó. Días de stock: cuánto dura al ritmo de consumo
+          de los últimos 90 días.
         </Text>
         <TarjetaIndicador
           etiqueta="Capital inmovilizado"
@@ -138,19 +138,11 @@ export function TablaRotacion() {
 
       {filas.length === 0 ? (
         <Paper withBorder style={ESTILO_BORDE}>
-          <Vacio
-            icono={IconCoin}
-            titulo="Todavía no hay insumos con stock"
-            descripcion="Aparecen cuando hay lotes con saldo."
-          />
+          <Vacio icono={IconCoin} titulo="Todavía no hay insumos con stock" />
         </Paper>
       ) : visibles.length === 0 ? (
         <Paper withBorder style={ESTILO_BORDE}>
-          <Vacio
-            icono={IconSearch}
-            titulo="Ningún insumo coincide con el filtro"
-            descripcion="Probá con otra opción."
-          />
+          <Vacio icono={IconSearch} titulo="Ningún insumo coincide con el filtro" />
         </Paper>
       ) : (
         <Paper withBorder style={{ ...ESTILO_BORDE, overflow: 'hidden' }}>
@@ -286,9 +278,8 @@ export function TablaPreciosProveedor() {
   return (
     <Stack gap="lg">
       <Text size="sm" c="dimmed">
-        Precio unitario neto de cada compra (sin flete ni accesorios). El promedio y el
-        mínimo están llevados a precios de hoy con el IPC, para comparar compras de meses
-        distintos.
+        Precio unitario neto, sin flete ni accesorios. El promedio y el mínimo están
+        ajustados por IPC a precios de hoy.
       </Text>
 
       <TextInput
@@ -304,7 +295,7 @@ export function TablaPreciosProveedor() {
           <Vacio
             icono={IconTruckDelivery}
             titulo="Todavía no hay compras con precio"
-            descripcion="Aparecen cuando se registran recepciones de insumos con proveedor."
+            descripcion="Salen de las recepciones con proveedor."
           />
         </Paper>
       ) : visibles.length === 0 ? (
@@ -407,15 +398,14 @@ export function TablaAlertasPrecio() {
   return (
     <Stack gap="lg">
       <Text size="sm" c="dimmed">
-        Bandas de precio (netas de IVA) por debajo del costo del producto o con un margen
-        sobre el precio menor que el mínimo que fijó Finanzas.
+        Precios sin IVA por debajo del costo o del margen mínimo de Finanzas.
       </Text>
 
       {filas.length === 0 ? (
         <Paper withBorder style={ESTILO_BORDE}>
           <Vacio
             icono={IconCircleCheck}
-            titulo="Ninguna banda está por debajo del costo ni del margen mínimo."
+            titulo="Ninguna banda está por debajo del costo ni del margen mínimo"
           />
         </Paper>
       ) : (

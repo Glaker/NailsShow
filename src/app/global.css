@@ -102,6 +102,31 @@ input,
   letter-spacing: -0.03em;
 }
 
+/* «Diciembre de 2026»: `capitalize` da «Diciembre De 2026». */
+.mayuscula-inicial::first-letter {
+  text-transform: uppercase;
+}
+
+/* En una tabla, los códigos, los importes y las insignias no se parten ni se
+   recortan: si no entran, la tabla se desplaza. */
+td[style*='monospace'],
+td[style*='text-align: right'] {
+  white-space: nowrap;
+}
+/* La línea gris de abajo sí se parte: si no, en la tablet empuja los botones
+   fuera de la pantalla. */
+td[style*='text-align: right'] [style*='color-dimmed']:not([style*='monospace']) {
+  white-space: normal;
+}
+@media (min-width: 62em) {
+  td [style*='monospace'] {
+    white-space: nowrap;
+  }
+}
+td .mantine-Badge-root {
+  min-width: max-content;
+}
+
 ::selection {
   background: var(--mantine-color-azul-light);
   color: inherit;

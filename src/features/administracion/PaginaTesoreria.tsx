@@ -71,7 +71,7 @@ export function PaginaTesoreria() {
     <>
       <EncabezadoPagina
         titulo="Tesorería"
-        descripcion="Cajas, bancos y cuentas de terceros. Los pagos y cobros se registran solos; acá va lo demás."
+        descripcion="Los pagos y cobros se registran solos; acá va lo demás."
         acciones={
           <Group gap="sm">
             <Button
@@ -105,7 +105,7 @@ export function PaginaTesoreria() {
           <Vacio
             icono={IconBuildingBank}
             titulo="Todavía no hay cajas ni cuentas"
-            descripcion="Creá la caja de fábrica, las cuentas bancarias y las de terceros por las que pasa plata de Nail Show."
+            descripcion="Creá la caja de fábrica, las cuentas bancarias y las de terceros que usa Nail Show."
             accion={<Button onClick={() => setModal('cuenta')}>Nueva cuenta</Button>}
           />
         </Paper>
@@ -333,7 +333,7 @@ function Movimientos({
         <ModalAnular
           abierto
           titulo="Anular la transferencia"
-          explicacion="Se revierten las dos cuentas a la vez: la que mandó y la que recibió. Las dos patas originales quedan a la vista."
+          explicacion="Se revierte en las dos cuentas. Los movimientos originales quedan a la vista."
           cargando={anularTransf.isPending}
           onCerrar={() => setAnulandoTransf(null)}
           onAnular={(motivo) =>
@@ -408,7 +408,7 @@ function SelectEmisor({
   return (
     <Select
       label="Lo que entra acá lo factura"
-      description="Se sugiere al emitir la factura. Se puede dejar vacío."
+      description="Se sugiere al facturar. Opcional."
       clearable
       data={[...opciones].map(([cuit, label]) => ({ value: cuit, label }))}
       value={value}
@@ -463,7 +463,8 @@ function ModalEditarCuenta({
         ) : null}
         <SelectEmisor value={emisor} onChange={setEmisor} />
         <Checkbox
-          label="Activa (si no, no aparece para pagar ni cobrar; su historia queda)"
+          label="Activa"
+          description="Si no, no aparece para pagar ni cobrar. Su historial queda."
           checked={activo}
           onChange={(e) => setActivo(e.currentTarget.checked)}
         />
@@ -542,7 +543,7 @@ function ModalCuenta({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => 
         <SelectEmisor value={emisor} onChange={setEmisor} />
         <Checkbox
           label="Es de un tercero"
-          description="Cuenta que no es de Nail Show pero por la que pasan operaciones suyas: queda identificada para auditarla."
+          description="No es de Nail Show, pero pasan operaciones suyas."
           checked={deTercero}
           onChange={(e) => setDeTercero(e.currentTarget.checked)}
         />
@@ -657,8 +658,8 @@ function ModalMovimiento({
           />
         </Group>
         <Text size="xs" c="dimmed">
-          Un pago a proveedor o un cobro a cliente se cargan desde su cuenta corriente,
-          para que bajen la deuda.
+          Los pagos a proveedores y cobros a clientes se cargan en su cuenta corriente: si
+          no, no bajan la deuda.
         </Text>
         <Group justify="flex-end">
           <Button
@@ -795,8 +796,8 @@ function ModalConciliar({
     >
       <Stack gap="md">
         <Text size="sm">
-          Poné el saldo real (extracto del banco o arqueo de caja) a una fecha. El sistema
-          compara con el suyo a esa misma fecha y deja la diferencia registrada.
+          Poné el saldo real a una fecha, según el extracto del banco o el arqueo de caja.
+          La diferencia queda registrada.
         </Text>
         <Group grow>
           <DateInput

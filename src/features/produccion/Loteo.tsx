@@ -78,15 +78,14 @@ export function PlanillaLoteo({
           />
           <TextInput
             label="Segundo renglón"
-            description="Vencimiento, v:MM/AA. Podés sumarle, por ejemplo, «P1»."
+            description="Vencimiento, v:MM/AA. Podés agregar «P1»."
             value={linea2}
             onChange={(e) => setLinea2(e.currentTarget.value)}
             size="md"
           />
         </Group>
         <Text size="sm" c="dimmed">
-          Cambia en las 72 etiquetas de la hoja. Imprimí en A4, al 100 % (sin «ajustar a
-          la página»).
+          Cambia las 72 etiquetas. Imprimí en A4, al 100 % (sin «ajustar a la página»).
         </Text>
         {/* Vista previa achicada; se imprime lo de adentro, a tamaño real. */}
         <Box

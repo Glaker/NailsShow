@@ -114,6 +114,7 @@ function Panel({ empleadoId, horasDia }: { empleadoId: string; horasDia: number 
                 {new Date(enCurso.inicio).toLocaleTimeString('es-AR', {
                   timeZone: 'America/Argentina/Buenos_Aires',
                   hour: '2-digit',
+                  hourCycle: 'h23',
                   minute: '2-digit',
                 })}{' '}
                 · {enCurso.modalidad === 'HOME_OFFICE' ? 'Home office' : 'Presencial'}
@@ -232,8 +233,7 @@ function Panel({ empleadoId, horasDia }: { empleadoId: string; horasDia: number 
 
       <Paper withBorder p="lg" radius="md" className="mj-entrada" style={entrada(2)}>
         <Text c="dimmed" mb="sm">
-          Podés cargar a mano los días que no usaste play (por ejemplo desde el miércoles
-          2).
+          Si un día no usaste play, cargalo a mano.
         </Text>
         <EditorMes empleadoId={empleadoId} mes={mes} editable />
       </Paper>

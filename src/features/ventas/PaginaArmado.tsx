@@ -261,7 +261,7 @@ function PedidosAArmar() {
         <Vacio
           icono={IconPackage}
           titulo="No hay pedidos para armar"
-          descripcion="Cuando Ventas envíe un pedido, aparece acá con lo que hay que preparar."
+          descripcion="Aparecen acá cuando Ventas los envía."
         />
       </Paper>
     );

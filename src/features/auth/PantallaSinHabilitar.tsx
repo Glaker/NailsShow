@@ -58,14 +58,12 @@ export function PantallaSinHabilitar() {
             </Group>
 
             <Text size="sm" c="dimmed">
-              Tu cuenta existe pero todavía no tiene rol asignado, así que no puede ver ni
-              cargar registros. Pedile al administrador del sistema que te habilite y te
-              asigne el rol que corresponde a tu puesto.
+              Todavía no podés ver ni cargar registros. Pedile al administrador del
+              sistema que te asigne un rol.
             </Text>
 
             <Text size="sm" c="dimmed">
-              Cuando te habiliten, actualizá los permisos: el rol viaja en la credencial y
-              recién se aplica cuando ésta se renueva.
+              Cuando te habiliten, tocá «Actualizar permisos».
             </Text>
 
             <Paper withBorder p="sm" bg="var(--superficie-tenue)">

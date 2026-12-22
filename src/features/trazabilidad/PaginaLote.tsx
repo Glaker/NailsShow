@@ -88,7 +88,7 @@ const TRANSICIONES: Record<
       destino: 'CUARENTENA',
       etiqueta: 'Poner en cuarentena',
       roles: ['OPERARIO', 'CONTROL_CALIDAD', 'DIRECCION_TECNICA', 'GERENCIA_PRODUCCION'],
-      nota: 'Emite el rótulo amarillo R.20.2.1 y manda el material al depósito de cuarentena.',
+      nota: 'Lleva rótulo amarillo (R.20.2.1) y va al depósito de cuarentena.',
     },
   ],
   /*
@@ -103,7 +103,7 @@ const TRANSICIONES: Record<
       destino: 'EN_ANALISIS',
       etiqueta: 'Enviar a análisis',
       roles: ['CONTROL_CALIDAD', 'DIRECCION_TECNICA'],
-      nota: 'Emite el rótulo gris de «en análisis» (I.20.2).',
+      nota: 'Lleva rótulo gris (I.20.2).',
     },
   ],
   EN_ANALISIS: [
@@ -232,8 +232,8 @@ export function CorregirDatos({
   return (
     <Stack gap="sm">
       <Text size="sm">
-        Se guarda como corrección, con el valor anterior, tu nombre y el motivo. El remito
-        y el proveedor son de la recepción: cambian para todos sus lotes.
+        Queda a tu nombre, con el valor anterior y el motivo. El remito y el proveedor
+        cambian en todos los lotes de la recepción.
       </Text>
       <Select
         label="Qué corregís"
@@ -344,9 +344,8 @@ function CorregirCantidad({
   return (
     <Stack gap="sm">
       <Text size="sm">
-        Se guarda como corrección, con el valor anterior, tu nombre y el motivo. Si el
-        lote ya entró a stock, la diferencia entra o sale como ajuste por error de
-        registro.
+        Queda a tu nombre, con el valor anterior y el motivo. Si el lote ya está en stock,
+        la diferencia entra o sale como ajuste.
       </Text>
       <Group grow>
         <NumberInput
@@ -378,8 +377,8 @@ function CorregirCantidad({
         />
       </Group>
       <Text size="xs" c="dimmed">
-        La unidad se cambia solo si el lote todavía no se cargó a stock. Si la de la ficha
-        del insumo también está mal, corregila en Catálogos.
+        La unidad solo se cambia antes de cargar a stock. Si la ficha del insumo también
+        está mal, corregila en Catálogos.
       </Text>
       <CampoMotivo
         motivo={motivo}
@@ -415,9 +414,9 @@ function EliminarLote({ loteId, onCerrar }: { loteId: string; onCerrar: () => vo
   return (
     <Stack gap="sm">
       <Text size="sm">
-        El lote deja de aparecer en todas las pantallas y, si tenía stock, sale con un
-        ajuste por error de registro. No se borra: queda registrado con tu nombre y el
-        motivo. Si ya se usó en producción, venta o muestra, no se puede eliminar.
+        El lote desaparece de las pantallas y su stock sale con un ajuste. Queda
+        registrado con tu nombre y el motivo. Si ya se usó en producción, venta o muestra,
+        no se puede eliminar.
       </Text>
       <Textarea
         label="Motivo"
@@ -524,15 +523,14 @@ export function PaginaLote() {
         <Stack gap="sm">
           <Text size="sm">
             El lote pasa de <b>{TEXTO_ESTADO[estado].toLowerCase()}</b> a{' '}
-            <b>{TEXTO_ESTADO[destino].toLowerCase()}</b>, se emite el rótulo nuevo y el
-            anterior queda no vigente.
+            <b>{TEXTO_ESTADO[destino].toLowerCase()}</b>. Se emite un rótulo nuevo y el
+            anterior deja de valer.
           </Text>
           <Text size="sm" c="dimmed">
             {nota}
           </Text>
           <Alert color="azul" variant="light" radius="md">
-            Queda registrado a tu nombre y no se puede deshacer. La corrección de un
-            estado se hace con no conformidad, no revirtiendo.
+            Queda a tu nombre y no se puede deshacer: se corrige con una no conformidad.
           </Alert>
         </Stack>
       ),
@@ -773,8 +771,8 @@ export function PaginaLote() {
                   {estado === 'SALDO_APERTURA' ||
                   estado === 'APROBADO' ||
                   estado === 'RECHAZADO'
-                    ? 'Este lote se dictaminó antes de que el registro de análisis fuera obligatorio (14/10/2026).'
-                    : 'Todavía sin análisis. Se completa al aprobar o rechazar el lote, cuando está en análisis.'}
+                    ? 'Dictaminado antes de que el registro de análisis fuera obligatorio (14/10/2026).'
+                    : 'Sin análisis. Se completa al aprobar o rechazar el lote.'}
                 </Text>
               ) : (
                 <Stack gap="sm">
@@ -805,7 +803,7 @@ export function PaginaLote() {
                       <Table.Tr>
                         <Table.Th>N°</Table.Th>
                         <Table.Th>Fecha</Table.Th>
-                        <Table.Th>Tomado</Table.Th>
+                        <Table.Th ta="right">Tomado</Table.Th>
                         <Table.Th>Sobrante</Table.Th>
                         <Table.Th>Responsable</Table.Th>
                       </Table.Tr>
@@ -821,7 +819,7 @@ export function PaginaLote() {
                           <Table.Td>
                             <Text size="sm">{fechaHora(m.fecha_hora)}</Text>
                           </Table.Td>
-                          <Table.Td>
+                          <Table.Td ta="right">
                             <Text size="sm">
                               {numero(m.cantidad_tomada, 3)} {m.unidad}
                             </Text>
@@ -852,8 +850,7 @@ export function PaginaLote() {
 
                 {listaMuestreos.some((m) => m.signos_no_conformidad) ? (
                   <Alert color="estadoCuarentena" variant="light" radius="md" mt="md">
-                    Se registraron signos de no conformidad durante el muestreo.
-                    Corresponde evaluarlos según PG.60.18.
+                    Signos de no conformidad en el muestreo: evaluarlos según PG.60.18.
                     {listaMuestreos
                       .filter((m) => m.signos_no_conformidad)
                       .map((m) => (
@@ -879,7 +876,7 @@ export function PaginaLote() {
                 <Skeleton h={120} />
               ) : (rotulos.data ?? []).length === 0 ? (
                 <Text size="sm" c="dimmed">
-                  Todavía no se emitió ningún rótulo para este lote.
+                  Todavía no se emitió ningún rótulo.
                 </Text>
               ) : (
                 <Timeline active={0} bulletSize={20} lineWidth={2} color="azul">
@@ -920,8 +917,7 @@ export function PaginaLote() {
               </Box>
             ) : (
               <Alert color="azul" variant="light" radius="md" className="no-imprimir">
-                Este lote todavía no tiene rótulo. Mientras no lo tenga, el material no
-                puede ingresar a cuarentena: I.20.2 exige rotular el estado.
+                Sin rótulo, el material no puede ingresar a cuarentena (I.20.2).
               </Alert>
             )}
 

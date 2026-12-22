@@ -293,8 +293,7 @@ function PestanaStock({ tercero }: { tercero: Tercero }) {
         <div>
           <Text fw={600}>Stock de {tercero.nombre}</Text>
           <Text size="xs" c="dimmed">
-            Aparte del de Nail Show. Lo que entra queda en cuarentena hasta que Calidad lo
-            apruebe.
+            Lo que entra queda en cuarentena hasta que Calidad lo apruebe.
           </Text>
         </div>
         {puede ? (
@@ -656,7 +655,7 @@ function PestanaProduccion({ tercero }: { tercero: Tercero }) {
         </Group>
         {hechos.length === 0 ? (
           <Text size="sm" c="dimmed">
-            Todavía no se terminó ningún pedido de {tercero.nombre}.
+            Ningún pedido terminado.
           </Text>
         ) : (
           <Table verticalSpacing="xs">

@@ -294,9 +294,8 @@ export function BatchRecordEjemplo() {
         mb="md"
         className="no-imprimir"
       >
-        Este es un batch record de ejemplo, con datos inventados, para ver cómo es el
-        documento que se descarga antes de liberar un lote. No existe en la base, no se
-        firma y no es válido ante ANMAT.
+        Batch record de ejemplo, con datos inventados: no se firma y no es válido ante
+        ANMAT.
       </Alert>
       <DocumentoBatchRecord
         ejemplo

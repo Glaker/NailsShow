@@ -131,8 +131,7 @@ function Recomendado({
   if (!rec) {
     return (
       <Text size="xs" c="dimmed">
-        Sin tiempo de envasado cargado: no hay días recomendados (se carga en Tareas
-        pendientes de carga).
+        Sin días recomendados: falta el tiempo de envasado (Tareas pendientes de carga).
       </Text>
     );
   }
@@ -550,7 +549,7 @@ function MesNavegable({ pedidos }: { pedidos: PedidoRow[] }) {
   return (
     <>
       <Group justify="space-between" mb="sm" wrap="nowrap">
-        <Title order={3} tt="capitalize">
+        <Title order={3} className="mayuscula-inicial">
           {aFecha(`${mes}-01`).toLocaleDateString('es-AR', {
             month: 'long',
             year: 'numeric',
@@ -635,7 +634,7 @@ function ModalPlanificar({
           {unico ? (
             <Select
               label="Para"
-              description="Elegí para qué pedido de venta es esta producción, o dejala para stock. Al terminar en Calle 5 queda reservada para ese pedido."
+              description="Un pedido de venta o stock. Al terminar en Calle 5 queda reservada para ese pedido."
               data={opcionesPara(ventas, unico.producto_id)}
               value={paraElegido}
               onChange={(v) => setPara(v)}
@@ -676,7 +675,7 @@ function ModalPlanificar({
             <Stack gap="sm">
               <TextInput
                 label="Motivo del descarte"
-                description="Queda registrado: la producción se cancela, no se borra."
+                description="La producción queda cancelada."
                 data-autofocus
                 value={motivoDescarte}
                 onChange={(e) => setMotivoDescarte(e.currentTarget.value)}
@@ -915,7 +914,12 @@ function SinPlanificar({
   const sin = pedidos
     .filter((p) => !p.plan_inicio)
     .sort((a, b) => (a.fecha_entrega ?? '9999').localeCompare(b.fecha_entrega ?? '9999'));
-  if (sin.length === 0) return null;
+  if (sin.length === 0)
+    return (
+      <Text size="sm" c="dimmed">
+        Nada sin planificar.
+      </Text>
+    );
   return (
     <Stack gap="xs">
       <Text fw={600}>Sin planificar ({sin.length})</Text>
@@ -976,7 +980,7 @@ export function PaginaPlanificacion() {
     <>
       <EncabezadoPagina
         titulo="Planificación y producción"
-        descripcion="Qué se produce cada día y cuánto dura, y las órdenes de producción de cada lote. La línea roja es la entrega comprometida."
+        descripcion="Qué se produce cada día. La línea roja es la entrega comprometida."
         acciones={
           <Group gap="sm">
             {editable ? (
@@ -1073,7 +1077,7 @@ export function PaginaPlanificacion() {
                   />
                 ) : (
                   <>
-                    <Title order={4} mb="sm" tt="capitalize">
+                    <Title order={4} mb="sm" className="mayuscula-inicial">
                       {aFecha(sumarDias(desde, 7)).toLocaleDateString('es-AR', {
                         month: 'long',
                         year: 'numeric',
@@ -1089,10 +1093,9 @@ export function PaginaPlanificacion() {
                   editable={editable}
                   onPlanificar={setPlanificando}
                 />
-                {editable ? (
+                {editable && lista.some((p) => p.plan_inicio) ? (
                   <Text size="xs" c="dimmed" mt="sm">
-                    Para cambiar un pedido ya planificado, usá las flechas y los botones
-                    del bloque, o{' '}
+                    Para cambiar lo planificado, usá los botones del bloque o tocá{' '}
                     {lista
                       .filter((p) => p.plan_inicio)
                       .slice(0, 8)
@@ -1294,7 +1297,7 @@ export function InicioPedidos({
           <Group justify="space-between" mb="sm" wrap="wrap">
             <Title order={3}>Próximas dos semanas</Title>
             <Text size="xs" c="dimmed">
-              Para mover o estirar algo, andá a{' '}
+              Para cambiar algo, andá a{' '}
               <Anchor component={Link} to="/planificacion" size="xs">
                 Planificación
               </Anchor>

@@ -117,7 +117,7 @@ export function PestaniaProductos() {
           <Vacio
             icono={IconPackage}
             titulo="Sin productos para costear"
-            descripcion="Aparecen cuando hay productos cargados con su fórmula."
+            descripcion="Aparecen al cargar productos con su fórmula."
           />
         </Paper>
       ) : visibles.length === 0 ? (
@@ -125,7 +125,7 @@ export function PestaniaProductos() {
           <Vacio
             icono={IconSearch}
             titulo="Ningún producto coincide"
-            descripcion="Probá con otro texto o quitá el filtro."
+            descripcion="Probá con otro texto o filtro."
           />
         </Paper>
       ) : (
@@ -224,7 +224,7 @@ export function PestaniaProductos() {
             variant="light"
             mb="md"
           >
-            Ver panel del producto (gráficos, precios y stock)
+            Ver panel del producto
           </Button>
         ) : null}
         {abierto ? (
@@ -276,7 +276,7 @@ function DesgloseProducto({
         <Vacio
           icono={IconPackage}
           titulo="Sin componentes"
-          descripcion="El producto no tiene una fórmula con componentes costeables."
+          descripcion="Falta la fórmula o sus componentes."
         />
       ) : (
         <Paper
@@ -530,12 +530,12 @@ function CostoPlanilla({ producto }: { producto: CostoProducto }) {
               : 'sin cargar'}
           </Text>
           {producto.fuente_costo === 'PLANILLA' ? (
-            <Badge variant="light">es el que se usa ahora</Badge>
+            <Badge variant="light">en uso</Badge>
           ) : null}
         </Group>
         <Text size="xs" c="dimmed">
-          {producto.planilla_fuente ?? 'Sin costo de planilla.'} Se usa mientras el costo
-          calculado esté incompleto. Lo cambia Finanzas.
+          {producto.planilla_fuente ? `${producto.planilla_fuente} ` : ''}Se usa mientras
+          el costo calculado esté incompleto. Lo cambia Finanzas.
         </Text>
         {puede ? (
           <>

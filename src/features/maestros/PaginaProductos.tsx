@@ -161,7 +161,7 @@ export function FormularioProducto({
             <TextInput
               label="Fragancia o color"
               placeholder="AMOR, PAZ, CLEAR…"
-              description="Las presentaciones de la misma familia y fragancia comparten fórmula."
+              description="Misma familia y fragancia: misma fórmula."
               disabled={!form.getValues().familia.trim()}
               {...form.getInputProps('variante')}
             />
@@ -411,7 +411,7 @@ export function PaginaProductos() {
     <>
       <EncabezadoPagina
         titulo="Catálogo de productos"
-        descripcion="Los productos terminados que fabrica la planta. Base de las órdenes de producción."
+        descripcion="Los productos terminados que fabrica la planta."
         acciones={
           puedeCrear ? (
             <Button leftSection={<IconPlus size={18} />} onClick={abrirAlta}>
@@ -477,7 +477,7 @@ export function PaginaProductos() {
           <Vacio
             icono={IconPackage}
             titulo="El catálogo está vacío"
-            descripcion="Cargá los productos terminados que fabrica la planta. Sin catálogo no se puede registrar una producción."
+            descripcion="Cargá productos para poder registrar producción."
             accion={
               puedeCrear ? (
                 <Button
@@ -538,7 +538,7 @@ export function PaginaProductos() {
                             {etiquetaEnum(p.origen)}
                           </Badge>
                         ) : (
-                          <Tooltip label="Sin clasificar. La lista cargada no traía el origen; hace falta definirlo antes de abrir una orden de producción.">
+                          <Tooltip label="Hace falta definirlo para abrir una orden de producción.">
                             <Text size="sm" c="dimmed">
                               sin definir
                             </Text>

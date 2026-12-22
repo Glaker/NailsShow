@@ -49,7 +49,7 @@ export function PaginaClientes() {
     <>
       <EncabezadoPagina
         titulo="Clientes"
-        descripcion="Con su condición frente al IVA: define si se le factura A o B."
+        descripcion="La condición frente al IVA define si se factura A o B."
         acciones={
           puedeEditar ? (
             <Button
@@ -81,7 +81,7 @@ export function PaginaClientes() {
           <Vacio
             icono={IconUsersGroup}
             titulo={texto ? 'Sin coincidencias' : 'No hay clientes cargados'}
-            descripcion="Los clientes se dan de alta acá o desde el alta de un pedido."
+            descripcion="Se dan de alta acá o al cargar un pedido."
           />
         </Paper>
       ) : (

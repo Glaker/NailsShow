@@ -33,8 +33,8 @@ function Corregir({ f, onListo }: { f: FaltaEtiquetar; onListo: () => void }) {
   return (
     <Stack gap="md">
       <Text size="sm">
-        Se anula el registro y vuelven el envase y la etiqueta al stock. Lo que ya usó un
-        pedido no se anula: eso se corrige con un ajuste de inventario.
+        Al anular, el envase y la etiqueta vuelven al stock. Lo que ya usó un pedido se
+        corrige con un ajuste de inventario.
       </Text>
       <TextInput
         label="Motivo"

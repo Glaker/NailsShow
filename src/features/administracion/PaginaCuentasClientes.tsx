@@ -63,7 +63,6 @@ export function PaginaCuentasClientes() {
     <>
       <EncabezadoPagina
         titulo="Cuentas corrientes de clientes"
-        descripcion="Lo facturado, lo cobrado, lo que deben y hace cuánto."
         acciones={
           <Select
             placeholder="Ir a un cliente"
@@ -93,7 +92,7 @@ export function PaginaCuentasClientes() {
             <Vacio
               icono={IconUsers}
               titulo="Sin facturas ni cobros"
-              descripcion="La cuenta de cada cliente se arma sola con las facturas autorizadas y los cobros."
+              descripcion="Se completa con las facturas autorizadas y los cobros."
             />
           </Paper>
         ) : (
@@ -134,7 +133,7 @@ export function PaginaCuentasClientes() {
                       <Table.Td ta="right" ff="monospace">
                         {pesos(f.a_90)}
                       </Table.Td>
-                      <Table.Td ta="right">
+                      <Table.Td ta="right" ff="monospace">
                         {Number(f.mas_90) > 0 ? (
                           <Badge color="red" variant="light" size="lg">
                             {pesos(f.mas_90)}
@@ -309,7 +308,7 @@ function FichaCliente({ clienteId, nombre }: { clienteId: string; nombre: string
         <ModalAnular
           abierto
           titulo={`Anular el cobro ${anulando.ref}`}
-          explicacion="El ingreso de la caja o el banco se revierte y la factura vuelve a quedar pendiente. Después cargá el cobro correcto."
+          explicacion="Se revierte el ingreso en la caja o el banco y la factura vuelve a quedar pendiente."
           cargando={anularCobro.isPending}
           onCerrar={() => setAnulando(null)}
           onAnular={(motivo) =>
@@ -428,7 +427,7 @@ function ModalCobro({
           </Stack>
         ) : (
           <Text size="sm" c="dimmed">
-            No hay facturas pendientes: el cobro queda sin imputar a una factura.
+            No hay facturas pendientes: el cobro queda sin imputar.
           </Text>
         )}
         {imputado > total ? (
@@ -437,7 +436,7 @@ function ModalCobro({
           </Alert>
         ) : total > imputado && total > 0 && filas.length > 0 ? (
           <Text size="xs" c="dimmed">
-            {pesos(total - imputado)} quedan sin imputar a una factura.
+            {pesos(total - imputado)} quedan sin imputar.
           </Text>
         ) : null}
         <Group justify="flex-end">

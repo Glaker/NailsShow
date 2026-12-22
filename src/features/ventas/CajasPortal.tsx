@@ -69,9 +69,8 @@ export function AsignarSurtido({
     >
       <Stack gap="md">
         <Text size="sm">
-          El surtido es de {numero(caja.cajas)} cajas de {numero(caja.unidades_caja)}{' '}
-          unidades. Repartilas entre los tres aromas, según lo que se puede armar en el
-          depósito del pedido.
+          Repartí {numero(caja.cajas)} cajas de {numero(caja.unidades_caja)} unidades
+          entre los tres aromas.
         </Text>
         {disp.isError ? (
           <Alert color="red" variant="light">

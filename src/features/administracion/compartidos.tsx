@@ -395,7 +395,7 @@ export function ModalHistorial({
         </Text>
       ) : (historial.data ?? []).length === 0 ? (
         <Text size="sm" c="dimmed">
-          Sin registros de auditoría para esta fila.
+          Sin historial registrado.
         </Text>
       ) : (
         <Stack gap="sm">

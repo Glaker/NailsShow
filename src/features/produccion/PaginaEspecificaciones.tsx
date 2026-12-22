@@ -21,6 +21,7 @@ import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { Vacio } from '@/components/Vacio';
 import { useTieneRol } from '@/features/auth/sesion';
 import { fecha } from '@/lib/formato';
+import { TEXTO_ESTADO_DOC } from './estadoFormula';
 import { useNomina } from '@/lib/consultasComercial';
 import {
   TEXTO_GRUPO,
@@ -85,7 +86,7 @@ export function PaginaEspecificaciones() {
           <Vacio
             icono={IconClipboardCheck}
             titulo="Todavía no hay especificaciones cargadas"
-            descripcion="Cargá la primera desde su documento I-E.50.xx: denominación, fórmula con rangos y requisitos."
+            descripcion="Cargá la primera desde su documento I-E.50.xx."
           />
         </Paper>
       ) : (
@@ -116,7 +117,7 @@ export function PaginaEspecificaciones() {
                   <Table.Td fw={600}>{e.denominacion}</Table.Td>
                   <Table.Td>
                     <Badge color={COLOR[e.estado] ?? 'gray'} variant="light">
-                      {e.estado.toLowerCase().replace(/_/g, ' ')}
+                      {TEXTO_ESTADO_DOC[e.estado]}
                     </Badge>
                   </Table.Td>
                   <Table.Td>{fecha(e.vigencia_desde)}</Table.Td>
@@ -309,7 +310,7 @@ export function FichaEspecificacion({
             {s.codigo_poe} v{s.version} · {s.denominacion}
           </Text>
           <Text size="xs" c="dimmed">
-            {s.estado.toLowerCase().replace(/_/g, ' ')}
+            {TEXTO_ESTADO_DOC[s.estado]}
             {s.aprobada_por
               ? ` · aprobó ${nomina.data?.get(s.aprobada_por) ?? ''} el ${fecha(s.aprobada_en)}`
               : ''}

@@ -75,8 +75,7 @@ const esquema = z
             ctx.addIssue({
               code: 'custom',
               path: [i, 'productoId'],
-              message:
-                'Este producto ya está en el pedido: sumá la cantidad en una sola fila.',
+              message: 'Ya está en el pedido: sumá la cantidad en una sola fila.',
             });
           }
           vistos.add(r.productoId);
@@ -271,7 +270,6 @@ export function FormularioPedido({ pedidos, onCerrar, terceroInicial = null }: P
             <Autocomplete
               label="Cliente"
               withAsterisk
-              placeholder="Nombre del cliente"
               data={clientes}
               style={{ minWidth: 220 }}
               {...form.getInputProps('cliente')}
@@ -281,7 +279,7 @@ export function FormularioPedido({ pedidos, onCerrar, terceroInicial = null }: P
           <Group align="flex-end" gap="sm" wrap="nowrap">
             <Select
               label="Cliente del padrón"
-              description="Para poder facturarle. Elegirlo completa el nombre de arriba."
+              description="Hace falta para facturar."
               placeholder="Buscá por nombre"
               searchable
               clearable
@@ -311,7 +309,7 @@ export function FormularioPedido({ pedidos, onCerrar, terceroInicial = null }: P
 
           <DateInput
             label="Entrega comprometida"
-            description="Sirve para ordenar la bandeja de Producción y como fecha límite de las compras."
+            description="Ordena la bandeja de Producción y es la fecha límite de las compras."
             valueFormat="DD/MM/YYYY"
             placeholder="Sin fecha"
             clearable
@@ -419,7 +417,7 @@ export function FormularioPedido({ pedidos, onCerrar, terceroInicial = null }: P
             label="Observaciones"
             autosize
             minRows={2}
-            placeholder="Condiciones, forma de entrega, lo que Producción tenga que saber."
+            placeholder="Condiciones, forma de entrega…"
             {...form.getInputProps('observaciones')}
           />
 
@@ -429,9 +427,8 @@ export function FormularioPedido({ pedidos, onCerrar, terceroInicial = null }: P
             radius="md"
             icon={<IconInfoCircle size={18} />}
           >
-            «Guardar borrador» lo deja solo para vos, para completarlo después. «Enviar a
-            producción» lo pone en la bandeja de Gerencia de Producción para que revise si
-            hay que comprar algo.
+            «Guardar borrador» lo deja solo para vos. «Enviar a producción» se lo pasa a
+            Gerencia de Producción para que lo revise.
           </Alert>
 
           <Group justify="flex-end" gap="sm">

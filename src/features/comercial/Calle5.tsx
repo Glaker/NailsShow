@@ -109,11 +109,7 @@ function PedidosADespachar() {
   if (pedidos.length === 0) {
     return (
       <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
-        <Vacio
-          icono={IconTruckDelivery}
-          titulo="No hay pedidos pendientes de despacho"
-          descripcion="Aparecen acá los pedidos de clientes de Nail Show enviados y todavía no entregados completos."
-        />
+        <Vacio icono={IconTruckDelivery} titulo="No hay pedidos pendientes de despacho" />
       </Paper>
     );
   }
@@ -396,8 +392,7 @@ function FormularioDespacho({
           icon={<IconAlertTriangle size={18} />}
           title="Despacho con faltantes"
         >
-          Quedan {numero(queda, 0)} unidades pendientes en el pedido. Van a seguir
-          apareciendo acá y en lo que falta producir.
+          Quedan {numero(queda, 0)} unidades pendientes en el pedido.
         </Alert>
       ) : (
         <Alert color="estadoAprobado" variant="light" radius="md" title="Pedido completo">
@@ -478,7 +473,7 @@ function PorProducto() {
         <Vacio
           icono={IconBuildingFactory2}
           titulo="Sin movimiento en Calle 5"
-          descripcion="Aparecen los productos con stock en Calle 5, reservados o pedidos por clientes."
+          descripcion="No hay productos con stock, reservados ni pedidos por clientes."
         />
       </Paper>
     );
@@ -496,8 +491,8 @@ function PorProducto() {
         >
           <Group justify="space-between" align="flex-end" wrap="wrap">
             <Text size="sm">
-              Se suma lo que piden todos los pedidos abiertos y se resta lo que hay en
-              Calle 5, lo producido para ellos en fábrica y lo que ya está en producción.
+              Es lo que piden los pedidos abiertos, menos lo que hay en Calle 5, lo ya
+              producido para ellos y lo que está en producción.
             </Text>
             {puedeProducir ? (
               <Button onClick={() => setProduciendo(true)}>
@@ -630,8 +625,8 @@ function FilaProducto({
           <Table.Td colSpan={8} style={{ background: 'var(--mantine-color-azul-light)' }}>
             <Stack gap="xs">
               <Text size="xs" c="dimmed">
-                Quién lo pide. El sistema no reparte: reservá para el pedido que tiene que
-                recibirlo.
+                El stock no se reparte solo: reservá para el pedido que lo tiene que
+                recibir.
               </Text>
               {pedidos.length === 0 ? (
                 <Text size="sm" c="dimmed">
@@ -781,7 +776,7 @@ export function ModalReserva({
             En {etiqueta} hay <b>{numero(libre, 0)}</b> libres.{' '}
             {pedido
               ? `El pedido ${pedido.numero} (${pedido.cliente}) tiene ${numero(Number(pedido.pendiente), 0)} pendientes.`
-              : 'Para un cliente: la toma cualquiera de sus pedidos al despachar.'}{' '}
+              : 'Sirve para cualquier pedido del cliente.'}{' '}
             Se consume al despachar desde {etiqueta}.
           </Text>
         ) : null}
@@ -886,9 +881,8 @@ function ModalProducir({
     >
       <Stack gap="md">
         <Text size="sm">
-          Se arma un pedido para stock con destino Calle 5 y le llega a Producción. Podés
-          ajustar las cantidades. Al terminarlo, Producción confirma cuánto salió y adónde
-          va.
+          Producción recibe un pedido para stock con destino Calle 5. Podés ajustar las
+          cantidades.
         </Text>
         <Table verticalSpacing="xs">
           <Table.Tbody>
@@ -974,7 +968,7 @@ function Reservas() {
         <Vacio
           icono={IconBookmark}
           titulo="No hay reservas vigentes"
-          descripcion="Se reserva desde «Por producto», para un pedido o para un cliente."
+          descripcion="Reservá desde «Por producto»."
         />
       </Paper>
     );
@@ -1056,8 +1050,7 @@ function Reservas() {
       >
         <Stack gap="md">
           <Text size="sm">
-            Lo que queda sin salir vuelve a estar libre para cualquier cliente. Queda
-            registrado quién la liberó y por qué.
+            Lo que queda sin salir vuelve a estar libre para cualquier cliente.
           </Text>
           <TextInput
             label="Motivo"
@@ -1168,9 +1161,8 @@ export function CoberturaCalle5({ pedido }: { pedido: PedidoADespachar }) {
         </Table.ScrollContainer>
         {falta > 0 ? (
           <Text size="xs" c="dimmed">
-            Lo libre lo pueden estar esperando otros pedidos: quién lo recibe se decide al
-            reservar o despachar. Para producir lo que falta, sumado con los demás
-            pedidos,{' '}
+            Otros pedidos pueden contar con el mismo stock libre: reservalo para
+            asegurarlo. Lo que falta se manda a producir desde{' '}
             <Anchor component={Link} to="/stock?vista=depositos&dep=C5" size="xs">
               Calle 5 → Por producto
             </Anchor>

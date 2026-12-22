@@ -84,28 +84,25 @@ interface ConfigDeposito {
 const CALLE5: ConfigDeposito = {
   numero: 'C5',
   titulo: 'Calle 5 — punto de venta',
-  descripcion:
-    'Stock de producto terminado del local. Entra lo que manda la planta, sale lo que se vende.',
+  descripcion: 'Producto terminado del local.',
   unidadesEn: 'Unidades en el local',
   vacioTitulo: 'El local todavía no tiene stock',
-  vacioDescripcion: 'Registrá la primera entrada cuando llegue mercadería desde planta.',
+  vacioDescripcion: 'Registrá la primera entrada cuando llegue mercadería.',
 };
 
 const FABRICA: ConfigDeposito = {
   numero: 'PTF',
   titulo: 'Stock en fábrica',
-  descripcion:
-    'Producto terminado en el depósito de fábrica: entra lo que se termina, sale lo que se entrega. Es el stock del que parte el stock de seguridad.',
+  descripcion: 'Producto terminado. De este depósito parte el stock de seguridad.',
   unidadesEn: 'Unidades en fábrica',
   vacioTitulo: 'Todavía no hay stock contado en fábrica',
-  vacioDescripcion:
-    'Empezá por el conteo inicial: «Contar» deja cada producto en lo que hay de verdad.',
+  vacioDescripcion: 'Empezá por el conteo inicial, con «Contar».',
 };
 
 const BERNA: ConfigDeposito = {
   numero: 'BER',
   titulo: 'Berna',
-  descripcion: 'Stock de producto terminado en Berna. A Berna va solo lo liberado.',
+  descripcion: 'Producto terminado. A Berna va solo lo liberado.',
   unidadesEn: 'Unidades en Berna',
   vacioTitulo: 'Berna todavía no tiene stock',
   vacioDescripcion: 'Empezá por el conteo inicial o enviá desde la fábrica.',
@@ -154,7 +151,7 @@ export function PaginaDepositos() {
           disabled={!stock.data || !productos.data || !depositos.data}
           onClick={excel}
         >
-          Descargar Excel (negativos y ceros marcados)
+          Descargar Excel
         </Button>
       </Group>
       <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="md">
@@ -192,7 +189,8 @@ export function PaginaDepositos() {
                   <Text fz={22} fw={800} truncate>
                     {d.nombre}
                   </Text>
-                  <SimpleGrid cols={3} spacing="xs">
+                  <Group justify="space-between" wrap="nowrap" gap="xs">
+                    {' '}
                     <Cifra valor={unidades} etiqueta="unidades" color={d.color} />
                     <Cifra valor={productos} etiqueta="productos" color={d.color} />
                     <Cifra
@@ -200,7 +198,7 @@ export function PaginaDepositos() {
                       etiqueta="retenidas"
                       color="estadoEnAnalisis"
                     />
-                  </SimpleGrid>
+                  </Group>
                 </Stack>
               </Paper>
             </UnstyledButton>
@@ -223,7 +221,12 @@ function Cifra({
 }) {
   return (
     <Stack gap={0} align="flex-start">
-      <Text fz={28} lh={1} c={valor > 0 ? color : 'dimmed'} className="cifra">
+      <Text
+        fz={{ base: 20, lg: 28 }}
+        lh={1}
+        c={valor > 0 ? color : 'dimmed'}
+        className="cifra"
+      >
         {numero(valor, 0)}
       </Text>
       <Text size="xs" c="dimmed" lh={1.2}>
@@ -535,9 +538,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           radius="md"
           icon={<IconInfoCircle size={18} />}
         >
-          Lo producido entra con su lote; lo que se carga a mano lleva el lote como texto.
-          Un ajuste o un descarte siempre pide motivo y no se borra: si estuvo mal, se
-          corrige con otro movimiento.
+          Los movimientos no se borran: si uno estuvo mal, se corrige con otro.
         </Alert>
 
         <BuscadorStock
@@ -722,8 +723,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
       >
         <Stack gap="md">
           <Text size="sm">
-            Poné lo que hay contado de un producto. El sistema registra el ajuste por la
-            diferencia, con lo que había antes, y el saldo queda en lo contado.
+            Poné las unidades que contaste: el stock del producto queda en esa cantidad.
           </Text>
           <Select
             label="Producto"
@@ -803,8 +803,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
       >
         <Stack gap="md">
           <Text size="sm">
-            Pasa producto terminado a otro depósito. Fuera de la fábrica va solo lo
-            liberado por la DT.
+            Fuera de la fábrica va solo lo liberado por Dirección Técnica.
           </Text>
           <SegmentedControl
             fullWidth
@@ -824,7 +823,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
             maximo={(id) => saldoDe(id) - retenidoDe(id)}
           />
           <Text size="sm" c="dimmed">
-            Al enviar se abre el remito con todos los productos.
+            Al enviar se abre el remito.
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setEnviando(false)}>
@@ -883,17 +882,14 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
             conLote
           />
           <Text size="sm" c="dimmed">
-            Cantidades en positivo: el signo lo pone el sistema. El lote es el que figura
-            en el envase y permite alcanzar la mercadería en un retiro.
-            {tipo === 'SALIDA_VENTA' ? ' Al registrar se abre el remito con todo.' : ''}
+            El lote es el del envase: permite ubicar la mercadería en un retiro.
+            {tipo === 'SALIDA_VENTA' ? ' Al registrar se abre el remito.' : ''}
           </Text>
 
           <Textarea
             label={exigeMotivo ? 'Motivo' : 'Observaciones'}
             withAsterisk={exigeMotivo}
-            description={
-              exigeMotivo ? 'Qué pasó, para que quede en el registro.' : undefined
-            }
+            description={exigeMotivo ? 'Qué pasó.' : undefined}
             autosize
             minRows={2}
             value={motivo}
@@ -1086,8 +1082,8 @@ function HistorialMovimientos({
     return (
       <Text size="sm" c="dimmed">
         {ultimoMes
-          ? 'Este producto no tuvo movimientos en este depósito en el último mes.'
-          : 'Este producto todavía no tiene movimientos en este depósito.'}
+          ? 'Sin movimientos en este depósito en el último mes.'
+          : 'Sin movimientos en este depósito.'}
       </Text>
     );
   }

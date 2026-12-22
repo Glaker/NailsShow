@@ -696,7 +696,7 @@ export function useRectificarEtapa() {
     },
     onSuccess: (_d, v) => {
       inv(v.ordenId);
-      avisarExito('Etapa rectificada: queda registrado el cambio y el motivo.');
+      avisarExito('Etapa rectificada.');
     },
     onError: avisarError,
   });
@@ -898,7 +898,7 @@ export function useRegistrarTanda() {
       invalidarStockPt(qc);
       avisarExito(
         v.finaliza
-          ? 'Orden terminada: lo envasado está en la fábrica, retenido hasta que la DT libere.'
+          ? 'Orden terminada: lo envasado queda retenido en fábrica hasta que Dirección Técnica libere.'
           : 'Cargado: entró a la fábrica (retenido) y se descontaron los insumos del día.',
       );
     },

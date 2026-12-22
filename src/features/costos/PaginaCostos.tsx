@@ -57,7 +57,7 @@ export function PaginaCostos() {
     <>
       <EncabezadoPagina
         titulo="Costos"
-        descripcion="Costo de gestión, sin IVA: lo que se pagó por cada lote y el costo de referencia que se usa para costear productos. No es la valuación contable."
+        descripcion="Costo de gestión, sin IVA. No es la valuación contable."
       />
       <Tabs value={vista} onChange={setVista} color="azul" keepMounted={false}>
         <Tabs.List mb="md">

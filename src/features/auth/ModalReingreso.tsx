@@ -54,8 +54,8 @@ export function ModalReingreso() {
       >
         <Stack>
           <Text>
-            Lo que estabas cargando sigue en pantalla. Ingresá de nuevo la contraseña de{' '}
-            <b>{vencida.email}</b> para seguir donde estabas.
+            No perdiste lo que estabas cargando. Para seguir, ingresá la contraseña de{' '}
+            <b>{vencida.email}</b>.
           </Text>
           {error && (
             <Alert color="red" icon={<IconAlertTriangle />}>

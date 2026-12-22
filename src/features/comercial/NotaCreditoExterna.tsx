@@ -112,9 +112,8 @@ function Formulario({ onListo }: { onListo: () => void }) {
     >
       <Stack gap="md">
         <Text size="sm">
-          Copiá los datos de la factura original. Antes de emitir se verifica en ARCA que
-          exista, que esté autorizada y que sea de ese cliente. La nota sale con el punto
-          de venta de la app.
+          Copiá los datos de la factura original: se verifican en ARCA antes de emitir. La
+          nota sale con el punto de venta de la app.
         </Text>
         {vigentes.length > 1 ? (
           <Select
@@ -177,7 +176,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
           />
           <NumberInput
             label="Importe a acreditar"
-            description="Con IVA incluido. El total de la factura, o una parte."
+            description="Con IVA incluido. El total o una parte."
             withAsterisk
             prefix="$ "
             min={0}
@@ -202,9 +201,8 @@ function Formulario({ onListo }: { onListo: () => void }) {
           icon={<IconAlertTriangle size={18} />}
           title="La cuenta corriente no cambia"
         >
-          La factura de Holistor no está en la cuenta corriente de la app, así que esta
-          nota tampoco se descuenta ahí: registrala donde llevás esa deuda. Si ya hiciste
-          una nota de crédito en Holistor por la misma factura, la app no la ve.
+          Registrá la nota donde llevás la deuda de esa factura. Si ya hiciste otra en
+          Holistor por la misma factura, la app no la ve.
         </Alert>
         {resultado && resultado.estado !== 'AUTORIZADA' ? (
           <Alert

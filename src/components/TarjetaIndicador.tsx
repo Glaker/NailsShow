@@ -36,6 +36,7 @@ export function TarjetaIndicador({
     borderColor: 'var(--superficie-borde)',
     textDecoration: 'none',
     display: 'block',
+    containerType: 'inline-size',
     color: 'inherit',
     transition: 'transform var(--transicion), box-shadow var(--transicion)',
   } as const;
@@ -45,7 +46,7 @@ export function TarjetaIndicador({
       <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
         <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
           <Icono size={16} stroke={1.7} color="var(--mantine-color-dimmed)" />
-          <Text size="sm" c="dimmed" fw={500} truncate>
+          <Text size="sm" c="dimmed" fw={500}>
             {etiqueta}
           </Text>
         </Group>
@@ -66,7 +67,13 @@ export function TarjetaIndicador({
           />
         ) : null}
       </Group>
-      <Text fz={36} lh={1.05} mt={12} className="cifra">
+      <Text
+        fz="clamp(20px, 12cqi, 36px)"
+        lh={1.05}
+        mt={12}
+        className="cifra"
+        style={{ whiteSpace: 'nowrap' }}
+      >
         {valor}
       </Text>
       {detalle ? (

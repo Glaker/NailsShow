@@ -387,7 +387,7 @@ export function useVigenciaEmisor() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['emisores'] });
-      avisarExito('Listo.');
+      avisarExito('Emisor actualizado.');
     },
     onError: avisarError,
   });
@@ -546,9 +546,7 @@ export interface ResultadoEmision {
  */
 async function emitir(body: Record<string, unknown>): Promise<ResultadoEmision> {
   if (MODO_PRACTICA) {
-    throw new Error(
-      'En el modo práctica no se emiten facturas: es una base de prueba, ARCA no se entera de nada.',
-    );
+    throw new Error('En el modo práctica no se emiten facturas.');
   }
   // `invoke` tipa el error como any: se lo toma como unknown y se lo angosta.
   const respuestaInvoke = await supabase.functions.invoke<ResultadoEmision>(

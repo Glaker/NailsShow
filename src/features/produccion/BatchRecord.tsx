@@ -73,6 +73,7 @@ const hora = (t: string | null | undefined) =>
   t
     ? new Date(t).toLocaleTimeString('es-AR', {
         hour: '2-digit',
+        hourCycle: 'h23',
         minute: '2-digit',
         timeZone: 'America/Argentina/Buenos_Aires',
       })

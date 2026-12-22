@@ -182,7 +182,7 @@ export const PLANTILLA_COSTOS_MP: Plantilla<ContextoCostos> = {
   titulo: 'Costos de materias primas',
   archivo: 'plantilla_costos_materias_primas.xlsx',
   descripcion:
-    'Un precio de referencia por renglón, con o sin IVA (la base guarda el neto). Carga un precio nuevo para cada insumo (el anterior queda en el historial); no cambia lo que se pagó en cada lote. En líquidos y polvos, cantidad y unidad son las de la presentación de compra.',
+    'Un precio de referencia por renglón, con o sin IVA. No cambia lo que se pagó en cada lote. En líquidos y polvos, cantidad y unidad son las de la presentación de compra.',
   columnas: [
     {
       clave: 'codigo_insumo',

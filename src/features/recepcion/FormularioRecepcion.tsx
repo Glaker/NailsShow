@@ -160,7 +160,7 @@ const esquemaRecepcion = z
           ctx.addIssue({
             code: 'custom',
             path: ['lotes', i, 'lote_proveedor'],
-            message: 'Sin remito, el lote del proveedor es lo único que lo rastrea',
+            message: 'Sin remito es obligatorio',
           });
       });
     }
@@ -469,22 +469,16 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
       if (lote.peso_bultos === 'no' && lote.unidades_contadas === null) {
         form.setFieldError(
           `lotes.${i}.unidades_contadas`,
-          'Si los bultos no pesan parecido, hay que abrirlos y contar las unidades.',
+          'Abrí los bultos y contá las unidades.',
         );
         hayError = true;
       }
       if (insumo.requiere_protocolo && !lote.protocolo_recibido) {
-        form.setFieldError(
-          `lotes.${i}.protocolo_recibido`,
-          'Sin protocolo de análisis del fabricante no se recepciona.',
-        );
+        form.setFieldError(`lotes.${i}.protocolo_recibido`, 'Falta el protocolo.');
         hayError = true;
       }
       if (insumo.requiere_pesada_recepcion && lote.peso_pigmento_kg === null) {
-        form.setFieldError(
-          `lotes.${i}.peso_pigmento_kg`,
-          'Este insumo se pesa en la recepción: cargá el peso.',
-        );
+        form.setFieldError(`lotes.${i}.peso_pigmento_kg`, 'Falta el peso.');
         hayError = true;
       }
       // Al editar, solo los lotes nuevos entran a cuarentena con rótulo.
@@ -494,7 +488,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
       ) {
         form.setFieldError(
           `lotes.${i}.contenedores_limpiados`,
-          'Los contenedores se limpian antes de ingresar a cuarentena.',
+          'Limpialos y tildá la casilla.',
         );
         hayError = true;
       }
@@ -685,7 +679,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                 />
                 <Switch
                   label="Proveedor nuevo"
-                  description="Primera compra a este proveedor"
+                  description="Primera compra"
                   {...form.getInputProps('proveedor_nuevo', { type: 'checkbox' })}
                 />
               </Group>
@@ -697,8 +691,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                   icon={<IconAlertTriangle size={18} />}
                   radius="md"
                 >
-                  Si lo recibido no coincide con lo pedido, dejá el detalle en
-                  observaciones: es el dato que después sostiene el reclamo al proveedor.
+                  Anotá la diferencia en observaciones: respalda el reclamo al proveedor.
                 </Alert>
               ) : null}
 
@@ -783,7 +776,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                         </Text>
                       ) : null}
                       {bloqueado ? (
-                        <Tooltip label="Ya pasó por calidad: no cambia de insumo ni de casillas, y no se quita">
+                        <Tooltip label="Ya pasó por calidad: no se puede quitar ni cambiar sus casillas">
                           <Text size="xs" c="dimmed">
                             controlado
                           </Text>
@@ -830,7 +823,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                         label="Insumo"
                         description={
                           bloqueado
-                            ? 'Ya pasó por calidad: se corrige por otro insumo del mismo tipo.'
+                            ? 'Ya pasó por calidad: solo por otro del mismo tipo.'
                             : undefined
                         }
                         placeholder="Buscar en el catálogo"
@@ -855,7 +848,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                               Nuevo insumo
                             </Button>
                           ) : (
-                            'No está en el catálogo. El alta la hace Dirección Técnica o Gerencia de Producción.'
+                            'No está en el catálogo. Pedíselo a Dirección Técnica o Gerencia de Producción.'
                           )
                         }
                         {...form.getInputProps(`lotes.${i}.insumo_id`)}
@@ -876,7 +869,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                         placeholder="Como figura en el envase"
                         description={
                           form.values.numero_remito.trim()
-                            ? 'Si no viene, el remito sostiene la trazabilidad.'
+                            ? undefined
                             : 'Sin remito es obligatorio.'
                         }
                         {...form.getInputProps(`lotes.${i}.lote_proveedor`)}
@@ -1068,7 +1061,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                       <Grid.Col span={{ base: 12, sm: 6 }}>
                         <NumberInput
                           label="Unidades contadas"
-                          description="Bulto disparejo: se abre y se cuenta"
+                          description="Abrí los bultos y contá"
                           min={0}
                           decimalScale={3}
                           {...form.getInputProps(`lotes.${i}.unidades_contadas`)}
@@ -1110,7 +1103,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                       <Grid.Col span={{ base: 12, sm: 6 }}>
                         <NumberInput
                           label="Peso del pigmento (kg)"
-                          description="Pesada en la recepción, en kg"
+                          description="Se pesa al recibirlo"
                           min={0}
                           decimalScale={4}
                           {...form.getInputProps(`lotes.${i}.peso_pigmento_kg`)}
@@ -1132,7 +1125,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                         ) : null}
                         <Checkbox
                           label="Contenedores limpiados"
-                          description="Se limpian antes de ingresar a depósito"
+                          description="Antes de ingresar a depósito"
                           disabled={bloqueado}
                           {...form.getInputProps(`lotes.${i}.contenedores_limpiados`, {
                             type: 'checkbox',
@@ -1144,7 +1137,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
                       <Grid.Col span={12}>
                         <Divider
                           my="xs"
-                          label="Costo (opcional: si no lo sabés ahora, se carga después en Costos)"
+                          label="Costo (opcional: se puede cargar después en Costos)"
                           labelPosition="left"
                         />
                         <CamposCosto
@@ -1199,13 +1192,13 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
         <Stack gap="md">
           {editar ? (
             <Text size="sm" c="dimmed">
-              Cada cambio queda auditado con el valor anterior. Si cambia lo que dice un
-              rótulo, se emite uno nuevo: reimprimilo y reemplazá el pegado.
+              Si cambia un dato del rótulo, se emite uno nuevo: imprimilo y reemplazá el
+              pegado.
             </Text>
           ) : (
             <Switch
               label="Emitir rótulo de cuarentena al guardar"
-              description="El material entra a cuarentena con rótulo amarillo. Si no lo emitís ahora, se hace después desde el lote."
+              description="El material entra a cuarentena con rótulo amarillo. También se puede emitir después, desde el lote."
               {...form.getInputProps('rotularEnCuarentena', { type: 'checkbox' })}
             />
           )}
@@ -1286,7 +1279,7 @@ function ComprasDeLaRecepcion({
         ¿Es de alguna compra pendiente?
       </Text>
       <Text size="xs" c="dimmed" mb="sm">
-        Marcá las que llegaron con este remito: quedan vinculadas al lote.
+        Marcá las que llegaron con este remito.
       </Text>
       <Stack gap="xs">
         {avisos.map((a) => {
@@ -1349,7 +1342,7 @@ function ComprobanteDelProveedor({
       <Title order={4}>Comprobante del proveedor</Title>
       <Switch
         label="Cargar la factura ahora"
-        description="Opcional. Si no la cargás, a Administración le queda pendiente en «Facturas por cargar»."
+        description="Opcional: si no, le queda a Administración en «Facturas por cargar»."
         {...form.getInputProps('con_comprobante', { type: 'checkbox' })}
       />
       {form.values.con_comprobante ? <DatosComprobante form={form} /> : null}
@@ -1377,15 +1370,14 @@ function DatosComprobante({ form }: { form: UseFormReturnType<ValoresRecepcion> 
           <Grid.Col span={{ base: 12, sm: 6 }}>
             <NumberInput
               label="Importe (opcional)"
-              description="Lo acordado con el proveedor, si se sabe"
+              description="Lo acordado con el proveedor"
               {...MONEDA}
               {...form.getInputProps('comprobante.total')}
             />
           </Grid.Col>
           <Grid.Col span={12}>
             <Text size="sm" c="dimmed">
-              Llegó solo con remito. Queda registrado así, visible para Administración, y
-              no suma crédito fiscal. Si la factura llega después, se carga aparte.
+              No suma crédito fiscal. Si la factura llega después, se carga aparte.
             </Text>
           </Grid.Col>
         </Grid>

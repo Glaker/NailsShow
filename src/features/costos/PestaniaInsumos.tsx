@@ -88,8 +88,8 @@ export function PestaniaInsumos() {
       title: 'Dar de baja el precio manual',
       children: (
         <Text size="sm">
-          Desde hoy rige el costo del último lote para {f.nombre}. Lo que ya se pagó en
-          cada lote no cambia.
+          Desde hoy rige el costo del último lote para {f.nombre}. Los costos de los lotes
+          no cambian.
         </Text>
       ),
       labels: { confirm: 'Dar de baja', cancel: 'Volver' },
@@ -178,7 +178,7 @@ export function PestaniaInsumos() {
           <Vacio
             icono={IconCoin}
             titulo="Todavía no hay costos"
-            descripcion="Se cargan al recibir un lote (Stock › Recepciones) o fijando un precio de referencia acá."
+            descripcion="Cargalos al recibir un lote, en Stock › Recepciones."
           />
         </Paper>
       ) : visibles.length === 0 ? (
@@ -186,7 +186,7 @@ export function PestaniaInsumos() {
           <Vacio
             icono={IconSearch}
             titulo="Ningún insumo coincide"
-            descripcion="Probá con otro texto o quitá el filtro."
+            descripcion="Probá con otro texto o filtro."
           />
         </Paper>
       ) : (
@@ -493,8 +493,7 @@ function FormularioFijar({
     >
       <Stack gap="md">
         <Text size="sm" c="dimmed">
-          El precio de la presentación, con o sin IVA: se guarda el neto. No cambia lo que
-          se pagó en cada lote.
+          Precio de la presentación; se guarda sin IVA. El costo de los lotes no cambia.
         </Text>
         <Group grow align="flex-start" wrap="wrap">
           <NumberInput

@@ -67,7 +67,7 @@ export function PaginaTercerizados() {
   return (
     <EntornoTercerizados
       titulo="Clientes tercerizados"
-      descripcion="Lo que Nail Show fabrica para otros: su stock, sus productos y sus pedidos, aparte del de Nail Show."
+      descripcion="Lo que Nail Show fabrica para otros. Su stock va aparte."
       acciones={
         puedeAlta ? (
           <Button

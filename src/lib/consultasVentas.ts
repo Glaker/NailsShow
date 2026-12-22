@@ -1028,7 +1028,7 @@ export function usePedirFecha() {
     },
     onSuccess: () => {
       invalidar(qc);
-      avisarExito('Pedido enviado a Producción para que comprometa una fecha.');
+      avisarExito('Pedido enviado a Producción para que ponga la fecha.');
     },
     onError: avisarError,
   });
@@ -1057,7 +1057,7 @@ export function useProponerFecha() {
     },
     onSuccess: () => {
       invalidar(qc);
-      avisarExito('Fecha propuesta. Ventas la ve para aprobar el pedido.');
+      avisarExito('Fecha propuesta: falta que Ventas apruebe.');
     },
     onError: avisarError,
   });
@@ -1161,9 +1161,7 @@ export function useVerificarStock() {
     onSuccess: (_, d) => {
       invalidar(qc);
       avisarExito(
-        d.ok
-          ? 'Marcado: hay stock.'
-          : 'Marcado: falta stock. Ventas lo ve en la central.',
+        d.ok ? 'Marcado: hay stock.' : 'Marcado: falta stock. Ventas lo ve en su lista.',
       );
     },
     onError: avisarError,
@@ -1184,7 +1182,7 @@ export function useCargarEscala() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['escala-descuento'] });
       void qc.invalidateQueries({ queryKey: ['ventas'] });
-      avisarExito('Escala nueva cargada. La anterior queda en el historial.');
+      avisarExito('Escala nueva guardada.');
     },
     onError: avisarError,
   });

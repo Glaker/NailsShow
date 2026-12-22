@@ -305,9 +305,7 @@ function ArmarCaja({
         Armar caja
       </Title>
       <Text size="sm" c="dimmed" mb="sm">
-        Mismo producto y presentación; solo cambia el aroma. Repartí las unidades de la
-        caja entre los aromas y agregala: lleva el descuento de caja. Lo normal es la caja
-        completa; con menos avisa, pero se puede.
+        Repartí las unidades de la caja entre los aromas: lleva el descuento de caja.
       </Text>
       <Group align="flex-end" gap="sm" wrap="wrap">
         <Select
@@ -369,9 +367,8 @@ function ArmarCaja({
               agregarla con el descuento; es un trato preferencial. */}
           {puestas > 0 && puestas !== elegido.unidades_caja ? (
             <Alert color="orange" variant="light" mt="sm" title="No es una caja completa">
-              La caja es de {numero(elegido.unidades_caja)} y llevás {numero(puestas)}. Si
-              la agregás, igual lleva el descuento de caja: hacelo solo si es un trato
-              preferencial con este cliente.
+              La caja es de {numero(elegido.unidades_caja)} y llevás {numero(puestas)}.
+              Igual lleva el descuento: agregala solo si es un trato preferencial.
             </Alert>
           ) : null}
         </>
@@ -390,8 +387,7 @@ function ArmarCaja({
                 </Text>
                 {u % s.unidades_caja ? (
                   <Badge color="orange" variant="light">
-                    no son cajas completas de {numero(s.unidades_caja)}: trato
-                    preferencial
+                    cajas incompletas (son de {numero(s.unidades_caja)})
                   </Badge>
                 ) : null}
                 <Button
@@ -478,7 +474,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
       : idDeposito(saleDeFabrica(cliente) ? 'PTF' : 'BER'));
   const nombreOrigen =
     DEPOSITOS_VENTA.find((d) => idDeposito(d.numero) === origenId)?.etiqueta ??
-    'el depósito';
+    'depósito';
   const libres = useDisponiblePt(origenId);
   const reservado = useReservadoPedido(id);
   /** Lo que puede salir del depósito para este pedido: lo libre más lo que ya tiene reservado. */
@@ -803,8 +799,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
             </Title>
             {nuevo ? (
               <Text c="dimmed" size="sm">
-                Escribí la cantidad en cada producto: el total y el descuento se calculan
-                solos.
+                Cargá la cantidad de cada producto.
               </Text>
             ) : (
               <Group gap="xs">
@@ -997,9 +992,9 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           mb="md"
           icon={<IconDeviceMobile size={20} />}
         >
-          Lo envió el cliente desde el portal el {fechaHora(envioPortal.data)}. Revisalo,
-          reservá lo que haya y aprobalo o pedí fecha a Producción. Mientras siga en
-          borrador el cliente todavía puede corregirlo.
+          Lo envió el cliente desde el portal el {fechaHora(envioPortal.data)}. Reservá lo
+          que haya y aprobalo, o pedí fecha a Producción. Mientras siga en borrador, el
+          cliente puede corregirlo.
         </Alert>
       ) : null}
 
@@ -1024,8 +1019,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           title="Este cliente tiene faltantes de pedidos anteriores"
         >
           <Text size="sm" mb="xs">
-            Lo pidió y no se le pudo entregar. Agregalo a este pedido, o descartalo si ya
-            no lo quiere.
+            Agregalo a este pedido, o descartalo si ya no lo quiere.
           </Text>
           <Table verticalSpacing={4}>
             <Table.Tbody>
@@ -1063,7 +1057,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
               {[...agregados.values()]
                 .map((f) => `${numero(f.faltante, 0)} × ${f.producto}`)
                 .join(', ')}
-              . Queda registrado al guardar el pedido.
+              . Se confirma al guardar el pedido.
             </Text>
           ) : null}
         </Alert>
@@ -1076,8 +1070,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           mb="md"
           icon={<IconCalendarEvent size={20} />}
         >
-          Esperando que Gerencia de Producción comprometa una fecha. Mientras tanto podés
-          seguir corrigiendo el pedido.
+          Esperando la fecha de Producción. Mientras tanto podés corregir el pedido.
         </Alert>
       ) : null}
       {etapa === 'FECHA_PROPUESTA' && prop ? (
@@ -1108,9 +1101,9 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
               </Text>
             ) : null}
             <Text size="sm" c="dimmed">
-              Si la aprobás, el pedido impacta: se reserva lo de {nombreOrigen} y lo que
-              falta va a Producción. Si cambiás productos o cantidades, vuelve a
-              Producción para reconfirmar la fecha; precio, descuento o forma de pago no.
+              Al aprobar, se reserva lo de {nombreOrigen} y lo que falta va a Producción.
+              Si cambiás productos o cantidades (no precio ni pago), Producción tiene que
+              reconfirmar la fecha.
             </Text>
           </Stack>
         </Alert>
@@ -1141,7 +1134,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           {v!.pedido_stock ? (
             <Badge size="lg" variant="light" color="indigo">
               {/* Un S-xxxx por producto desde 20261019140000: no se nombra uno solo. */}
-              {numero(v!.a_producir)} a producir en Producción
+              {numero(v!.a_producir)} a producir
             </Badge>
           ) : null}
           {v!.reservar_calle5 ? (
@@ -1261,14 +1254,13 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           <Grid.Col span={{ base: 12, md: 4 }}>
             <Autocomplete
               label="Cliente"
-              placeholder="Nombre del cliente"
               data={[...new Set((clientes.data ?? []).map((c) => c.razon_social))]}
               value={cliente}
               onChange={setCliente}
               disabled={!editable}
               description={
                 cliente.trim() && !clienteFiscal && editable
-                  ? 'No está en el padrón: se puede cargar igual; para facturar hay que darlo de alta.'
+                  ? 'No está en el padrón: para facturar hay que darlo de alta.'
                   : undefined
               }
               data-autofocus
@@ -1326,9 +1318,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           <Grid.Col span={{ base: 12, md: 3 }}>
             <Select
               label="Sale de"
-              description={
-                editable ? 'Por defecto, Fábrica o Berna según el cliente' : undefined
-              }
+              description={editable ? 'Sugerido según el cliente' : undefined}
               data={DEPOSITOS_VENTA.flatMap((d) => {
                 const value = idDeposito(d.numero);
                 return value ? [{ value, label: d.etiqueta }] : [];
@@ -1375,8 +1365,8 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           onChange={(e) => setSoloPedido(e.currentTarget.checked)}
         />
         <Text size="xs" c="dimmed">
-          Lista {filas[0]?.numero_lista ?? ''} · precios con IVA incluido · en los packs,
-          la cantidad es de packs
+          Lista {filas[0]?.numero_lista ?? ''} · precios con IVA · los packs se cuentan
+          por pack
         </Text>
       </Group>
 
@@ -1542,6 +1532,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
                           <Text
                             size="sm"
                             ff="monospace"
+                            style={{ whiteSpace: 'normal' }}
                             fw={manual.has(f.producto_id) ? 800 : 400}
                             c={manual.has(f.producto_id) ? 'azul' : 'inherit'}
                           >
@@ -1723,14 +1714,11 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           <Text size="sm">
             {prop ? (
               <>
-                Se entrega el <b>{fecha(prop.fecha_pedido)}</b>, la fecha que comprometió
-                Producción. Al aprobar queda registrado el importe pedido, que es el que
-                cuenta en las estadísticas.{' '}
+                Se entrega el <b>{fecha(prop.fecha_pedido)}</b>.{' '}
               </>
             ) : null}
-            Decidí cuánto se arma de {nombreOrigen} para este cliente (se sugiere lo
-            disponible, con lo que Producción ya reservó): eso queda reservado para él. Lo
-            que falta va a Producción. El sistema no reparte entre clientes.
+            Elegí cuánto sale de {nombreOrigen}: queda reservado para este cliente. Lo que
+            falta va a Producción.
           </Text>
           <Table fz="sm" verticalSpacing={4}>
             <Table.Thead>
@@ -1817,9 +1805,8 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
       >
         <Stack gap="md">
           <Text size="sm">
-            Queda como entregado: el cliente lo ve «Finalizado» y se libera lo que seguía
-            reservado. No mueve stock: si salió mercadería por fuera del sistema, ajustala
-            aparte.
+            Queda entregado (el cliente lo ve «Finalizado») y se libera lo reservado. No
+            mueve stock: si salió mercadería, ajustalo aparte.
           </Text>
           <Textarea
             label="¿Cómo se entregó? (opcional)"
@@ -1909,16 +1896,14 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
         <Stack gap="md">
           {v && v.estado !== 'CONFIRMADO' && v.estado !== 'EN_PRODUCCION' ? (
             <Alert color="orange" variant="light">
-              El pedido no está aprobado ni tiene fecha de Producción: se despacha igual,
-              a mano, y queda anotado. Después cargá la factura para que salgan los
-              faltantes.
+              El pedido no está aprobado: se despacha igual. Después cargá la factura para
+              que salgan los faltantes.
             </Alert>
           ) : null}
           <Text size="sm">
             El pedido queda entregado y se libera lo reservado (
             {numero((reservas.data ?? []).reduce((s, x) => s + x.vigente, 0))} u). No
-            mueve stock: el stock real baja cuando se carga la factura X en Despacho. Si
-            algo sale con menos de lo pedido, el despacho lo anota solo.
+            mueve stock: baja al cargar la factura X en Despacho.
           </Text>
           <Textarea
             label="Observación (opcional)"
@@ -1931,7 +1916,7 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
           <Checkbox
             size="md"
             label="Bajar también el stock (ajuste de stock)"
-            description="Por las dudas: baja lo reservado ahora, como antes. Si después se carga la factura X, corrige la diferencia sin descontar dos veces."
+            description="Baja lo reservado ahora. Si después se carga la factura X, no descuenta dos veces."
             checked={bajarStock}
             disabled={!reservas.data?.length}
             onChange={(e) => setBajarStock(e.currentTarget.checked)}
@@ -2015,8 +2000,8 @@ function Planilla({ id, datos }: { id: string | null; datos: DatosVenta | undefi
       >
         <Stack gap="sm">
           <Text size="sm">
-            Queda cancelado, con tu nombre y el motivo, y se libera lo que tenía
-            reservado. No se borra: sigue en el historial.
+            Queda cancelado con tu nombre y el motivo, y se libera lo reservado. Sigue en
+            el historial.
           </Text>
           <Textarea
             label="Motivo"

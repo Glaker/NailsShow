@@ -47,12 +47,10 @@ const ESTADOS_DE_VISTA: Record<Vista, EstadoPedido[]> = {
 };
 
 const DESCRIPCION_VISTA: Record<Vista, string> = {
-  tablero:
-    'Todo lo que está en curso, de Nail Show y de los tercerizados, de un vistazo. Tocá una tarjeta para abrir el pedido.',
-  revisar:
-    'Enviados a producción y todavía sin tomar. Abrí cada uno para ver si alcanza el material o hay que comprar.',
-  produccion: 'Pedidos que Producción ya tomó y está fabricando.',
-  borradores: 'Cargados pero no enviados. Producción todavía no los ve como pendientes.',
+  tablero: 'Pedidos en curso. Tocá una tarjeta para abrir el pedido.',
+  revisar: 'Abrí cada uno para ver si alcanza el material o hay que comprar.',
+  produccion: 'Producción ya los tomó.',
+  borradores: 'Sin enviar: Producción todavía no los ve como pendientes.',
   cerrados: 'Terminados y cancelados.',
 };
 
@@ -127,7 +125,6 @@ export function PaginaPedidos() {
     <>
       <EncabezadoPagina
         titulo="Pedidos"
-        descripcion="Se cargan acá, Producción los revisa contra el stock, y lo que falta queda anotado en compras."
         acciones={
           <Group gap="sm">
             <Button
@@ -180,7 +177,7 @@ export function PaginaPedidos() {
           <Vacio
             icono={IconClipboardList}
             titulo="No hay pedidos cargados"
-            descripcion="Cargá el primer pedido para ver qué hace falta comprar y qué se puede fabricar ya."
+            descripcion="Cargá el primero para ver si alcanza el material o hay que comprar."
             accion={
               puedeCargar ? (
                 <Button variant="light" onClick={() => setAbierto(true)}>

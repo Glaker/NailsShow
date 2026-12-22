@@ -81,7 +81,7 @@ export function TableroDT() {
             valor: cargando ? '…' : fallo ? '—' : porLiberar.length,
             icono: IconRosetteDiscountCheck,
             color: 'estadoEnAnalisis',
-            detalle: 'Órdenes terminadas que esperan tu liberación',
+            detalle: 'Órdenes terminadas',
             a: '/liberacion',
           },
         ]}
@@ -109,10 +109,12 @@ export function TableroDT() {
               Análisis pendientes · {(pendientes.data ?? []).length}
             </Title>
             <Text size="sm" c="dimmed" mb="sm">
-              Lotes en análisis y graneles que Producción ya elaboró. Producción puede
-              envasar igual; sin el registro aprobado el lote no se libera.
+              Producción puede envasar igual; sin el registro aprobado el lote no se
+              libera.
             </Text>
-            {(pendientes.data ?? []).length === 0 ? (
+            {pendientes.isError ? (
+              <Text c="red">No se pudieron cargar los análisis. Recargá la página.</Text>
+            ) : (pendientes.data ?? []).length === 0 ? (
               <Vacio icono={IconFlask} titulo="No hay análisis pendientes" />
             ) : (
               <Stack gap={0}>

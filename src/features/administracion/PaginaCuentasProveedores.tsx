@@ -77,7 +77,6 @@ export function PaginaCuentasProveedores() {
     <>
       <EncabezadoPagina
         titulo="Cuentas corrientes de proveedores"
-        descripcion="Lo que se debe a cada proveedor, qué vence y si coincide con lo que ellos informan."
         acciones={
           <Group gap="sm" wrap="wrap">
             <Button leftSection={<IconPlus size={18} />} onClick={() => setNuevo(true)}>
@@ -105,8 +104,8 @@ export function PaginaCuentasProveedores() {
         size="lg"
       >
         <Text size="sm" c="dimmed" mb="sm">
-          Queda «sin dictamen» hasta que Dirección Técnica lo apruebe. Para pagarle y
-          cargarle comprobantes no hace falta esperar el dictamen.
+          Queda «sin dictamen» hasta que Dirección Técnica lo apruebe. Mientras tanto
+          podés pagarle y cargarle comprobantes.
         </Text>
         <FormularioProveedor onListo={() => setNuevo(false)} />
       </Modal>
@@ -120,7 +119,7 @@ export function PaginaCuentasProveedores() {
             <Vacio
               icono={IconUsersGroup}
               titulo="Sin movimientos con proveedores"
-              descripcion="Las facturas entran con la recepción o desde acá. Elegí un proveedor arriba para cargar una."
+              descripcion="Elegí un proveedor arriba para cargar una factura."
             />
           </Paper>
         ) : (
@@ -401,8 +400,8 @@ function FichaProveedor({
           }
           explicacion={
             anulando.tipo === 'pago'
-              ? 'El egreso de la caja o el banco se revierte y la deuda vuelve a la cuenta corriente. Después cargá el pago correcto.'
-              : 'Queda anulado con su motivo. Si tiene pagos o notas de crédito vigentes, primero hay que anular esos.'
+              ? 'Se revierte el egreso de la caja o el banco y la deuda vuelve a la cuenta corriente.'
+              : 'Si tiene pagos o notas de crédito vigentes, anulalos primero.'
           }
           cargando={anularPago.isPending || anularComp.isPending}
           onCerrar={() => setAnulando(null)}
@@ -708,8 +707,7 @@ function ModalConciliarProveedor({
     >
       <Stack gap="md">
         <Text size="sm">
-          Poné el saldo que te informa el proveedor. La cuenta corriente dice{' '}
-          <b>{pesos(saldo)}</b>.
+          Saldo de la cuenta corriente: <b>{pesos(saldo)}</b>
         </Text>
         <Group grow>
           <DateInput

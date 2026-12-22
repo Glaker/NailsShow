@@ -89,9 +89,8 @@ export function PestaniaParametros() {
               {costoHora !== null ? `${pesos(costoHora)} por hora` : 'sin cargar'}
             </Text>
             <Text size="xs" c="dimmed">
-              Costo laboral total de producción por hora productiva: sueldos + cargas
-              sociales + SAC + vacaciones, dividido por las horas efectivamente
-              productivas. No es el sueldo bruto por hora.
+              Sueldos, cargas sociales, SAC y vacaciones de producción, divididos por las
+              horas productivas. No es el sueldo bruto por hora.
             </Text>
           </div>
           <div>
@@ -153,9 +152,8 @@ export function PestaniaParametros() {
           ) : null}
         </Group>
         <Text size="sm" c="dimmed">
-          Se traen solas del INDEC (IPC) y del BCRA (dólar A3500) cuando Finanzas abre
-          Costos. Lo del mes en curso queda provisorio hasta que sale el dato oficial. Un
-          valor definitivo cargado a mano no se pisa.
+          Se traen solas cuando Finanzas abre Costos. Un valor definitivo cargado a mano
+          no se pisa.
         </Text>
         <TablaSeries puntos={series.data ?? []} />
       </Stack>
@@ -261,7 +259,7 @@ function FormularioParametros({ parametros }: { parametros: ParametrosCosto }) {
             />
             <NumberInput
               label="Umbral de aviso"
-              description="Variación real del precio que dispara un aviso"
+              description="Variación real que dispara un aviso"
               suffix=" %"
               decimalScale={2}
               decimalSeparator=","
@@ -273,7 +271,7 @@ function FormularioParametros({ parametros }: { parametros: ParametrosCosto }) {
             />
             <NumberInput
               label="Margen mínimo"
-              description="Debajo de este margen sobre el precio hay alerta"
+              description="Sobre el precio; por debajo hay alerta"
               suffix=" %"
               decimalScale={2}
               decimalSeparator=","
@@ -305,7 +303,7 @@ function FormularioParametros({ parametros }: { parametros: ParametrosCosto }) {
             />
             <NumberInput
               label="Pareto: clase B hasta"
-              description="el resto es C"
+              description="El resto es C"
               suffix=" %"
               decimalScale={1}
               decimalSeparator=","
@@ -349,7 +347,7 @@ function TablaSeries({ puntos }: { puntos: PuntoSerieMacro[] }) {
         <Vacio
           icono={IconChartLine}
           titulo="Sin series cargadas"
-          descripcion="Cargá el IPC y el tipo de cambio de cada mes para ver los gráficos en dólares y en pesos constantes."
+          descripcion="Cargá el IPC y el tipo de cambio para ver montos en dólares y en pesos constantes."
         />
       </Paper>
     );

@@ -35,8 +35,8 @@ export function GraficoProductividad({
       </Title>
       <Text size="sm" c="dimmed" mb="md">
         Unidades por hora, del {d.split('-').reverse().join('/')} al{' '}
-        {h.split('-').reverse().join('/')}. Si trabajaron de a varias, a cada una le toca
-        su parte según el tiempo que estuvo.
+        {h.split('-').reverse().join('/')}. Si trabajaron varias, se reparte según el
+        tiempo de cada una.
       </Text>
       {trabajo.isLoading ? (
         <Skeleton h={160} />

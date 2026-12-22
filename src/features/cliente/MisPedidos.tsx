@@ -149,9 +149,7 @@ export function MisPedidos({
           <Text size="lg" fw={700}>
             Todavía no hiciste pedidos
           </Text>
-          <Text c="dimmed">
-            Armá el primero: buscá, sumá cantidades y deslizá para enviar.
-          </Text>
+          <Text c="dimmed">Buscá, sumá cantidades y deslizá para enviar.</Text>
           <Button
             size="lg"
             radius="xl"
@@ -177,8 +175,12 @@ export function MisPedidos({
             <>
               <Text fw={800}>{p.numero}</Text>
               <Text size="xs" c="dimmed">
-                {fechaHora(p.enviado_en)} · {p.renglones.length} productos ·{' '}
-                {numero(unidades, 0)} u{nCajas > 0 ? ` · ${numero(nCajas, 0)} cajas` : ''}
+                {fechaHora(p.enviado_en)} · {p.renglones.length}{' '}
+                {p.renglones.length === 1 ? 'producto' : 'productos'} ·{' '}
+                {numero(unidades, 0)} u
+                {nCajas > 0
+                  ? ` · ${numero(nCajas, 0)} ${nCajas === 1 ? 'caja' : 'cajas'}`
+                  : ''}
               </Text>
               <Group gap={6} mt={8}>
                 <Badge color={e.color} variant="light" size="lg" radius="sm">

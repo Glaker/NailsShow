@@ -105,8 +105,7 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
             radius="md"
             icon={<IconInfoCircle size={18} />}
           >
-            Este lote no tiene existencia registrada. El material entra a stock cuando
-            Administración carga la recepción, desde la pantalla de recepciones.
+            Sin existencia. El lote entra a stock al cargar su recepción.
           </Alert>
         ) : (
           <Table.ScrollContainer minWidth={520}>
@@ -196,13 +195,9 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
           style={{ borderColor: 'var(--superficie-borde)' }}
           className="no-imprimir"
         >
-          <Title order={3} mb="xs">
+          <Title order={3} mb="md">
             Movimientos
           </Title>
-          <Text size="sm" c="dimmed" mb="md">
-            El libro completo del lote, del más reciente al más antiguo. Nada se borra: un
-            movimiento corregido queda, marcado, junto a su inverso.
-          </Text>
           <Table.ScrollContainer minWidth={680}>
             <Table verticalSpacing="sm" highlightOnHover>
               <Table.Thead>
@@ -237,7 +232,7 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
                             </Badge>
                           ) : null}
                           {esInverso ? (
-                            <Tooltip label="Movimiento inverso que corrige a otro">
+                            <Tooltip label="Inverso de un movimiento anulado">
                               <Badge
                                 size="xs"
                                 color="estadoEnAnalisis"
@@ -332,15 +327,15 @@ export function PanelStockLote({ loteId }: { loteId: string }) {
         <Stack gap="md">
           <Text size="sm">{anulando?.descripcion}</Text>
           <Alert color="azul" variant="light" radius="md">
-            El movimiento no se borra ni se edita: se crea su inverso y los dos quedan en
-            el kardex, uno al lado del otro.
+            Se crea el movimiento inverso y el saldo se corrige. Los dos quedan
+            registrados.
           </Alert>
           <Textarea
             label="Motivo de la anulación"
             withAsterisk
             autosize
             minRows={2}
-            placeholder="Por qué este movimiento estaba mal."
+            placeholder="Qué estaba mal"
             value={motivoAnulacion}
             onChange={(e) => setMotivoAnulacion(e.currentTarget.value)}
           />

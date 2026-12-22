@@ -55,7 +55,7 @@ export function PaginaLotes() {
     <>
       <EncabezadoPagina
         titulo="Lotes de insumo"
-        descripcion="Cada lote recibido, con su estado en el circuito de I.20.1 y su rótulo vigente."
+        descripcion="Cada lote recibido y en qué estado está."
       />
 
       <Paper withBorder p="md" mb="md" style={{ borderColor: 'var(--superficie-borde)' }}>
@@ -108,8 +108,8 @@ export function PaginaLotes() {
         ) : filas.length === 0 ? (
           <Vacio
             icono={IconPackages}
-            titulo="No hay lotes con ese criterio"
-            descripcion="Probá quitando el filtro de estado o buscando por otro número."
+            titulo="No hay lotes con ese filtro"
+            descripcion="Quitá el filtro o buscá otro número."
           />
         ) : (
           <>
@@ -129,7 +129,7 @@ export function PaginaLotes() {
                     <Table.Th>Estado</Table.Th>
                     <Table.Th>Depósito</Table.Th>
                     <Table.Th>Vence</Table.Th>
-                    <Table.Th>Cantidad</Table.Th>
+                    <Table.Th ta="right">Cantidad</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -154,7 +154,7 @@ export function PaginaLotes() {
                               {l.insumo_nombre}
                             </Text>
                             {l.es_inflamable ? (
-                              <Tooltip label="Inflamable — depósito exterior (I.20.6)">
+                              <Tooltip label="Inflamable: va al depósito exterior">
                                 <IconFlame
                                   size={15}
                                   color="var(--mantine-color-estadoRechazado-6)"
@@ -213,7 +213,7 @@ export function PaginaLotes() {
                             </Text>
                           )}
                         </Table.Td>
-                        <Table.Td>
+                        <Table.Td ta="right">
                           <Text size="sm">
                             {numero(l.cantidad_bultos)}{' '}
                             {Number(l.cantidad_bultos) === 1 ? 'bulto' : 'bultos'} ·{' '}

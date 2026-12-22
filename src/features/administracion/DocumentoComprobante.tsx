@@ -88,8 +88,8 @@ export function AdjuntarComprobante({
       ) : null}
       {leido && !qr ? (
         <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={18} />}>
-          No se pudo leer el código QR de ARCA. El documento queda adjunto: completá los
-          datos a mano. Si es una foto, probá con una más nítida y de frente.
+          No se pudo leer el QR de ARCA. Completá los datos a mano o probá con una foto
+          más nítida.
         </Alert>
       ) : null}
       {qr ? (
@@ -104,8 +104,7 @@ export function AdjuntarComprobante({
       ) : null}
       {qr && !qr.tipo ? (
         <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={18} />}>
-          No es una factura ni una nota de crédito A, B o C: la app no carga ese tipo de
-          comprobante.
+          No es una factura ni una nota de crédito A, B o C: no se puede cargar.
         </Alert>
       ) : null}
       {qr && !qr.enPesos ? (
@@ -115,8 +114,8 @@ export function AdjuntarComprobante({
       ) : null}
       {otroCuit ? (
         <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>
-          La factura es del CUIT {otroCuit} y este proveedor tiene {proveedorCuit}. Fijate
-          que sea del proveedor correcto.
+          La factura es del CUIT {otroCuit} y este proveedor tiene {proveedorCuit}. Revisá
+          el proveedor.
         </Alert>
       ) : null}
       {leido ? <Paginas paginas={leido.paginas} /> : null}

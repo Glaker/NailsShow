@@ -62,7 +62,7 @@ export function useCambiarPrecio() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['precios-vigentes'] });
-      avisarExito('Precio actualizado. El anterior queda en el historial.');
+      avisarExito('Precio actualizado.');
     },
     onError: avisarError,
   });

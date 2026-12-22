@@ -42,7 +42,7 @@ export function NotaCreditoX({ nota, onListo }: { nota: FacturaX; onListo: () =>
         <Alert color="estadoAprobado" variant="light" title="Nota de crédito cargada">
           {volvio === 'si'
             ? `La mercadería volvió al stock de ${DEPOSITOS.find((d) => d.numero === dep)?.nombre ?? dep}.`
-            : 'No se movió stock: quedó registrada como ajuste de precio.'}
+            : 'No se movió stock: es un ajuste de precio.'}
         </Alert>
         {cargar.data?.sin_catalogo ? (
           <Alert color="orange" variant="light" icon={<IconAlertTriangle size={20} />}>

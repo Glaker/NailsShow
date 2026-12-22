@@ -124,8 +124,7 @@ export function CambiarEscala() {
       >
         <Stack gap="sm">
           <Text size="sm" c="dimmed">
-            Desde qué monto del pedido rige cada descuento. El primero va en $0. Los
-            pedidos ya enviados no cambian.
+            El primer escalón va en $0. Los pedidos ya enviados no cambian.
           </Text>
           {filas.map((f, i) => (
             <Group key={i} gap="xs" wrap="nowrap" align="flex-end">

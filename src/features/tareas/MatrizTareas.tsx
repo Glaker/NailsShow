@@ -157,7 +157,7 @@ export function MatrizTareas() {
             ]}
           />
           <Text size="xs" c="dimmed" truncate visibleFrom="sm">
-            Tocá un pin para ver la tarea. Arrastralo para moverlo.
+            Tocá un pin para verlo o arrastralo para moverlo.
           </Text>
         </Group>
         <Popover
@@ -354,11 +354,11 @@ export function MatrizTareas() {
         </Group>
       ) : tareas.isError ? (
         <Text size="sm" c="red" role="alert">
-          No pudimos cargar las tareas. Cerrá y volvé a abrir para probar de nuevo.
+          No pudimos cargar las tareas. Cerrá y volvé a abrir.
         </Text>
       ) : (
         <Text size="sm" c="dimmed">
-          Todavía no hay tareas. Tocá «Nueva tarea» y después arrastrá el pin donde va.
+          No hay tareas. Cargá la primera con «Nueva tarea».
         </Text>
       )}
     </Stack>

@@ -105,7 +105,7 @@ export function useAprobarProcedimiento() {
     },
     onSuccess: () => {
       invalidar(qc);
-      avisarExito('Procedimiento aprobado: es el que rige.');
+      avisarExito('Procedimiento aprobado.');
     },
     onError: avisarError,
   });

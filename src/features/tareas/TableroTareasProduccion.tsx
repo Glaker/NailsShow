@@ -308,7 +308,7 @@ function ModalTarea({
         />
         <Textarea
           label="Dónde están las cosas"
-          description="Lo propone el sistema por el producto (depósito y estiba); cambialo si hace falta"
+          description="Sugerido según el producto; cambialo si hace falta"
           autosize
           minRows={2}
           value={buscarTexto}
@@ -332,7 +332,7 @@ function ModalTarea({
         />
         <MultiSelect
           label="Quiénes la hacen"
-          description="Las que trabajan juntas comparten color en el tablero"
+          description="Las que trabajan juntas comparten color"
           data={opcionesPersonal}
           value={asignadas}
           onChange={setAsignadas}
@@ -456,8 +456,8 @@ function ColumnaOperaria({
                 title: `Dar de baja a ${nombre}`,
                 children: (
                   <Text size="sm">
-                    Deja de aparecer para asignarle tareas. No se borra: lo que hizo queda
-                    registrado, pero no cuenta en los informes.
+                    Ya no se le pueden asignar tareas. Lo que hizo queda registrado, pero
+                    no cuenta en los informes.
                   </Text>
                 ),
                 labels: { confirm: 'Dar de baja', cancel: 'Cancelar' },

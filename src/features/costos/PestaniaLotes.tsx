@@ -119,7 +119,7 @@ export function PestaniaLotes() {
               {numero(pctSinComp, 1)} % del costo del mes sin comprobante
             </Text>
             <Text size="sm" c="dimmed">
-              Sin comprobante {pesos(sinCompMes)} de {pesos(totalMes)} cargados en el mes.
+              {pesos(sinCompMes)} de {pesos(totalMes)} cargados.
             </Text>
           </Stack>
         </Group>
@@ -149,7 +149,7 @@ export function PestaniaLotes() {
           <Vacio
             icono={IconReceipt}
             titulo="Ningún lote con costo"
-            descripcion="Cargá el costo de un lote recibido desde la sección de abajo."
+            descripcion="Cargalo abajo, en «Lotes recibidos sin costo»."
           />
         </Paper>
       ) : visibles.length === 0 ? (
@@ -157,7 +157,7 @@ export function PestaniaLotes() {
           <Vacio
             icono={IconSearch}
             titulo="Ningún lote coincide"
-            descripcion="Probá con otro texto o cambiá el filtro."
+            descripcion="Probá con otro texto o filtro."
           />
         </Paper>
       ) : (
@@ -270,7 +270,7 @@ export function PestaniaLotes() {
         {pendientes.length === 0 ? (
           <Paper withBorder p="md" style={{ borderColor: 'var(--superficie-borde)' }}>
             <Text size="sm" c="dimmed">
-              Todos los lotes recibidos tienen costo cargado.
+              Todos los lotes recibidos tienen costo.
             </Text>
           </Paper>
         ) : (
@@ -410,7 +410,7 @@ function FormularioCosto({
         {conMotivo ? (
           <Textarea
             label="Motivo"
-            description="El costo no se edita: se carga uno nuevo que corrige al anterior, y el anterior queda en el historial."
+            description="Se carga un costo nuevo; el anterior queda en el historial."
             required
             autosize
             minRows={2}

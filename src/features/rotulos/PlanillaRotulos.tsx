@@ -121,8 +121,7 @@ export function EditorInsumos({
       />
       {renglones.length === 0 ? (
         <Text size="sm" c="dimmed">
-          Elegí un lote para armar sus rótulos (cuarentena, en análisis, aprobado o
-          rechazado).
+          Elegí un lote para armar sus rótulos.
         </Text>
       ) : null}
       {renglones.map((r) => (
@@ -212,8 +211,8 @@ export function EditorInsumos({
       ) : null}
       {renglones.some((r) => r.estado !== porId.get(r.loteId)?.estado) ? (
         <Alert color="estadoCuarentena" variant="light">
-          Hay rótulos de un estado que el lote todavía no tiene. Se guardan y se pegan
-          recién cuando el sistema lo marque así.
+          Hay rótulos de un estado que el lote todavía no tiene: no los pegues hasta que
+          cambie.
         </Alert>
       ) : null}
     </Stack>

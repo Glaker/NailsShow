@@ -47,8 +47,8 @@ export function FaltantesConsolidados({ hayEnCurso }: { hayEnCurso: boolean }) {
         radius="md"
         icon={<IconCheck size={18} />}
       >
-        Con el stock que hay alcanza para todos los pedidos enviados y en producción, al
-        menos en lo que tienen cargado en su lista de materiales.
+        El stock alcanza para todos los pedidos enviados y en producción. No cuenta los
+        productos sin lista de materiales.
       </Alert>
     );
   }
@@ -67,8 +67,7 @@ export function FaltantesConsolidados({ hayEnCurso }: { hayEnCurso: boolean }) {
           </Text>
         </Group>
         <Text size="xs" c="dimmed" px="md" pb="sm">
-          Debajo de cada insumo, cuánto pide cada pedido. Para anotarlo en compras, abrí
-          el pedido.
+          Para anotarlo en compras, abrí el pedido.
         </Text>
         <Table.ScrollContainer minWidth={820}>
           <Table verticalSpacing="sm" highlightOnHover>
@@ -127,7 +126,7 @@ export function FaltantesConsolidados({ hayEnCurso }: { hayEnCurso: boolean }) {
                     </Table.Td>
                     <Table.Td>
                       <Text size="sm" c={f.proveedor ? 'inherit' : 'dimmed'}>
-                        {f.proveedor ?? 'Sin compra previa registrada'}
+                        {f.proveedor ?? 'Sin compra previa'}
                       </Text>
                     </Table.Td>
                   </Table.Tr>
@@ -137,8 +136,7 @@ export function FaltantesConsolidados({ hayEnCurso }: { hayEnCurso: boolean }) {
           </Table>
         </Table.ScrollContainer>
         <Text size="xs" c="dimmed" p="md" pt="xs">
-          «Hay» cuenta los lotes aprobados y el saldo de apertura, sin los vencidos ni los
-          bloqueados. Ver también{' '}
+          «Hay»: lotes aprobados y saldo de apertura, sin vencidos ni bloqueados. Ver{' '}
           <Anchor component={Link} to="/compras" size="xs">
             Compras pendientes
           </Anchor>

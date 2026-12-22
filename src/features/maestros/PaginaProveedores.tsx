@@ -139,8 +139,7 @@ export function FormularioProveedor({
 
         {proveedor ? null : (
           <Text size="xs" c="dimmed">
-            El proveedor queda pendiente de aprobación. Solo Dirección Técnica puede
-            aprobarlo o rechazarlo.
+            Queda pendiente hasta que lo apruebe o rechace Dirección Técnica.
           </Text>
         )}
 
@@ -216,7 +215,7 @@ export function PaginaProveedores() {
     <>
       <EncabezadoPagina
         titulo="Proveedores"
-        descripcion="Alta de proveedores y dictamen de aprobación. Solo Dirección Técnica aprueba o rechaza."
+        descripcion="Solo Dirección Técnica los aprueba o rechaza."
         acciones={
           puedeAlta ? (
             <Button leftSection={<IconPlus size={18} />} onClick={abrirAlta}>
@@ -240,7 +239,7 @@ export function PaginaProveedores() {
           <Vacio
             icono={IconAddressBook}
             titulo="No hay proveedores cargados"
-            descripcion="Una recepción necesita un proveedor. Empezá por acá."
+            descripcion="Hace falta uno para registrar una recepción."
             accion={
               puedeAlta ? (
                 <Button

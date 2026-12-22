@@ -214,14 +214,13 @@ export function PestaniaStock() {
           />
         </SimpleGrid>
         <Text size="sm" c="dimmed">
-          Insumos: saldo de cada lote × lo que costó ese lote. Producto terminado: saldo ×
-          costo unitario vigente del producto. Valor de gestión, no contable.
+          Insumos: cada lote a lo que costó. Producto terminado: a su costo vigente.
         </Text>
       </Stack>
 
       {sinCostoIns > 0 ? (
         <Alert color="yellow" icon={<IconAlertTriangle size={18} />}>
-          {`${sinCostoIns} ${sinCostoIns === 1 ? 'lote con saldo no tiene' : 'lotes con saldo no tienen'} costo. Cargá el costo de esos lotes en Costos › Lotes.`}
+          {`${sinCostoIns} ${sinCostoIns === 1 ? 'lote con saldo no tiene' : 'lotes con saldo no tienen'} costo. Cargalo en Costos › Lotes.`}
         </Alert>
       ) : null}
 
@@ -249,7 +248,7 @@ export function PestaniaStock() {
             <Vacio
               icono={IconBuildingWarehouse}
               titulo="Todavía no hay stock con costo"
-              descripcion="Se valoriza solo cuando los lotes tienen costo cargado (Costos › Lotes)."
+              descripcion="Cargá el costo de los lotes en Costos › Lotes."
             />
           </Paper>
         ) : visiblesIns.length === 0 ? (

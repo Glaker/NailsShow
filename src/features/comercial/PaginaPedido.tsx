@@ -97,7 +97,7 @@ interface Paso {
 }
 
 const TEXTO_CANCELAR =
-  'El pedido queda cancelado y visible en «Cerrados». Las compras que se hayan anotado para él siguen en la lista de compras pendientes hasta que alguien las descarte.';
+  'El pedido pasa a «Cerrados». Las compras anotadas para él siguen pendientes hasta que alguien las descarte.';
 
 const PASOS: Record<EstadoPedido, Paso[]> = {
   BORRADOR: [
@@ -130,7 +130,7 @@ const PASOS: Record<EstadoPedido, Paso[]> = {
       confirmar: {
         titulo: 'Devolver a borrador',
         texto:
-          'El pedido sale de la bandeja de Producción para que quien lo cargó pueda corregir los productos. Después hay que volver a enviarlo.',
+          'Sale de la bandeja de Producción para corregir los productos. Después hay que volver a enviarlo.',
       },
     },
     {
@@ -178,17 +178,14 @@ const PASOS: Record<EstadoPedido, Paso[]> = {
 };
 
 const GUIA: Record<EstadoPedido, string> = {
-  BORRADOR:
-    'Borrador: Producción todavía no lo tiene como pendiente. Revisá los productos y envialo cuando esté completo.',
-  ESPERANDO_FECHA:
-    'Esperando fecha: Ventas lo cargó y espera que Gerencia de Producción comprometa cuándo sale. Todavía no reservó nada ni cuenta en las estadísticas.',
+  BORRADOR: 'Producción todavía no lo ve como pendiente. Revisá los productos y envialo.',
+  ESPERANDO_FECHA: 'Gerencia de Producción tiene que proponer la fecha.',
   FECHA_PROPUESTA:
-    'Fecha propuesta: Gerencia de Producción comprometió una fecha y Ventas decide si aprueba. Al aprobar, el pedido impacta.',
+    'Ventas tiene que aprobar la fecha que propuso Gerencia de Producción.',
   CONFIRMADO:
-    'Enviado a producción: está en la bandeja de Gerencia de Producción para revisar si alcanza el material y anotar lo que haya que comprar.',
-  EN_PRODUCCION:
-    'En producción: Producción ya lo tomó. Cuando esté hecho, «Terminado» descuenta lo que se usó.',
-  CUMPLIDO: 'Terminado: lo consumido ya se descontó del stock.',
+    'Gerencia de Producción revisa si alcanza el material y anota lo que haya que comprar.',
+  EN_PRODUCCION: 'Cuando esté hecho, «Terminado» descuenta del stock lo que se usó.',
+  CUMPLIDO: 'Lo consumido ya se descontó del stock.',
   CANCELADO: 'Cancelado.',
 };
 
@@ -426,8 +423,7 @@ export function PaginaPedido() {
             {p.eliminado_por && nomina.data?.get(p.eliminado_por)
               ? ` (${nomina.data.get(p.eliminado_por)})`
               : ''}
-            {p.motivo_eliminacion ? `: ${p.motivo_eliminacion}` : ''}. No figura en
-            ninguna bandeja; queda registrado para la trazabilidad.
+            {p.motivo_eliminacion ? `: ${p.motivo_eliminacion}` : ''}.
           </Alert>
         ) : null}
         <Paper withBorder p="md" style={{ borderColor: 'var(--superficie-borde)' }}>
@@ -483,7 +479,7 @@ export function PaginaPedido() {
               <Skeleton h={80} />
             ) : sinRenglones ? (
               <Text size="sm" c="dimmed">
-                Todavía no hay productos en este pedido.
+                Sin productos.
                 {editable ? ' Agregá el primero para ver qué hace falta.' : ''}
               </Text>
             ) : (
@@ -568,8 +564,7 @@ export function PaginaPedido() {
                     : `${sinLista.length} productos no tienen cargado qué lleva`
                 }
               >
-                Para esos productos el sistema no puede saber si falta envase, tapa o
-                etiqueta, así que no aparecen abajo aunque falten. Se cargan en{' '}
+                Si les falta envase, tapa o etiqueta, no se avisa acá. Cargalo en{' '}
                 <Anchor component={Link} to="/lista-materiales" size="sm">
                   Qué lleva cada producto
                 </Anchor>
@@ -590,9 +585,8 @@ export function PaginaPedido() {
                       : 'Alcanza el material de los productos que tienen lista'
                   }
                 >
-                  Todo lo que la lista de materiales de estos productos pide está en stock
-                  y sin reservar por otro pedido. El disponible cuenta los lotes aprobados
-                  y el saldo de apertura, sin los vencidos ni los bloqueados.
+                  Cuenta los lotes aprobados y el saldo de apertura, sin lo vencido, lo
+                  bloqueado ni lo reservado por otros pedidos.
                 </Alert>
               )
             ) : (
@@ -616,9 +610,8 @@ export function PaginaPedido() {
       >
         <Stack gap="md">
           <Text size="sm">
-            El pedido sale de todas las bandejas y del tablero. Lo que tenía reservado se
-            libera y sus compras pendientes se descartan. Queda registrado quién lo borró
-            y por qué.
+            El pedido sale de todas las bandejas, se libera lo que tenía reservado y se
+            descartan sus compras pendientes.
           </Text>
           <TextInput
             label="Motivo"
@@ -910,20 +903,17 @@ function FaltantesDePedido({
           etiqueta="Insumos que faltan"
           valor={String(filas.length)}
           icono={IconShoppingCart}
-          detalle="Solo se listan los que no alcanzan."
         />
         <TarjetaIndicador
           etiqueta="Anotados para comprar"
           valor={`${filas.filter((f) => deEste.has(f.insumo_id)).length} de ${filas.length}`}
           icono={IconChecks}
-          detalle="Quedan en Compras pendientes."
         />
         {sinProveedor > 0 ? (
           <TarjetaIndicador
             etiqueta="Sin proveedor sugerido"
             valor={String(sinProveedor)}
             icono={IconAlertTriangle}
-            detalle="No hay compra previa registrada de ese insumo."
           />
         ) : null}
       </SimpleGrid>
@@ -937,8 +927,8 @@ function FaltantesDePedido({
       >
         <Stack gap="sm">
           <Text size="sm">
-            El disponible ya descuenta lo que está en cuarentena, lo bloqueado y lo
-            reservado por otros pedidos. Lo que anotes para comprar queda en{' '}
+            «Disponible» no cuenta lo que está en cuarentena, bloqueado o reservado por
+            otros pedidos. Lo que anotes queda en{' '}
             <Anchor component={Link} to="/compras" size="sm">
               Compras pendientes
             </Anchor>
@@ -1022,7 +1012,7 @@ function FaltantesDePedido({
                         </Group>
                       ) : (
                         <Text size="sm" c="dimmed">
-                          Sin compra previa registrada
+                          Sin compra previa
                         </Text>
                       )}
                     </Table.Td>
@@ -1031,7 +1021,7 @@ function FaltantesDePedido({
                         {propio ? (
                           <BadgeEstadoAviso estado={propio.estado} />
                         ) : !f.unidad ? (
-                          <Tooltip label="El insumo no tiene unidad de medida cargada en el catálogo.">
+                          <Tooltip label="Falta cargarle la unidad de medida en el catálogo.">
                             <Text size="xs" c="dimmed">
                               Sin unidad
                             </Text>
@@ -1054,7 +1044,7 @@ function FaltantesDePedido({
                           <Tooltip
                             multiline
                             w={260}
-                            label="Otro pedido ya pidió comprar este insumo. Los dos pedidos se calculan contra el mismo stock: sumá las cantidades antes de pedirle al proveedor."
+                            label="Ya está anotado para otro pedido, que cuenta con el mismo stock: sumá las cantidades antes de pedirle al proveedor."
                           >
                             <Text size="xs" c="estadoEnAnalisis">
                               También para{' '}

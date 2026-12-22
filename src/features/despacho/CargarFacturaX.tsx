@@ -243,8 +243,8 @@ export function CargarFacturaX({
               ? 'La factura anterior quedó anulada y se cargó esta. '
               : ''}
             {mayorista
-              ? `El stock bajó por lo facturado y lo reservado que no salió volvió a quedar libre. El pedido ${pedido?.numero ?? ''} quedó despachado.`
-              : 'El stock de Berna bajó por lo facturado.'}
+              ? `El stock bajó por lo facturado, lo reservado que no salió quedó libre y el pedido ${pedido?.numero ?? ''} quedó despachado.`
+              : `El stock de ${(factura && nombreDeposito(factura)) ?? 'Berna'} bajó por lo facturado.`}
           </Alert>
           {resultado.sin_catalogo ? (
             <Alert color="orange" variant="light" icon={<IconAlertTriangle size={20} />}>
@@ -260,8 +260,7 @@ export function CargarFacturaX({
                 icon={<IconAlertTriangle size={20} />}
                 title="Estos SKU quedaron en negativo: contalos"
               >
-                La factura dice que salieron más de los que tenía el sistema. Contá
-                cuántos hay de verdad en el depósito y cargalo: el stock queda como lo
+                Contá cuántos hay en el depósito y cargalo: el stock queda como lo
                 contaste.
               </Alert>
               <Table verticalSpacing="sm">
@@ -338,7 +337,7 @@ export function CargarFacturaX({
           <FileInput
             size="md"
             label="PDF de la factura (X, J, C o B) o de la nota de crédito X"
-            description="Se lee en este dispositivo: el PDF no se guarda."
+            description="El PDF no se guarda."
             placeholder="Elegí el archivo"
             accept="application/pdf"
             leftSection={<IconFileTypePdf size={20} />}
@@ -377,13 +376,13 @@ export function CargarFacturaX({
                   {fechaHora(repetida.cargada_en)} (factura {repetida.tipo}{' '}
                   {repetida.numero}).{' '}
                   {actualizable
-                    ? 'Este PDF es distinto: se modificó después de cargarlo. Actualizala: la anterior queda anulada y el stock se ajusta a esta.'
+                    ? 'Este PDF es distinto. Actualizala: la anterior queda anulada y el stock se ajusta a esta.'
                     : 'No se puede cargar de nuevo: el stock ya bajó.'}
                   {actualizable && cambios ? (
                     cambios.length === 0 ? (
                       <Text size="sm" mt="xs">
-                        Las cantidades son las mismas: cambió otra cosa (precio, cliente o
-                        fecha). El stock no se mueve al actualizar.
+                        Las cantidades son las mismas: al actualizar, el stock no se
+                        mueve.
                       </Text>
                     ) : (
                       <Table fz="sm" verticalSpacing={4} mt="xs">
@@ -450,8 +449,8 @@ export function CargarFacturaX({
               ) : null}
               {pedido?.entregado_en ? (
                 <Text size="sm" c="dimmed">
-                  Este pedido ya figura despachado: la factura corrige contra lo que salió
-                  (lo de más baja, lo de menos vuelve al stock).
+                  Pedido ya despachado: la factura corrige contra lo que salió (lo de más
+                  baja, lo de menos vuelve al stock).
                 </Text>
               ) : null}
               {mayorista && pedidoId && renglones.isLoading ? (
@@ -485,7 +484,7 @@ export function CargarFacturaX({
                             </Badge>
                           ) : !mayorista ? (
                             <Badge color="azul" variant="light">
-                              baja de Berna
+                              baja de {nombreDeposito(factura) ?? 'Berna'}
                             </Badge>
                           ) : c.pedido === 0 ? (
                             <Badge color="orange" variant="light">

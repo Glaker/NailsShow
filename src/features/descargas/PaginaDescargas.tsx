@@ -101,7 +101,7 @@ export function PaginaDescargas() {
     },
     {
       nombre: 'Cotizaciones',
-      que: 'Cotizaciones para clientes, en PDF.',
+      que: 'Para clientes, en PDF.',
       color: '#fd7e14',
       todo: '/cotizaciones',
       cargando: cotizaciones.isLoading,
@@ -114,7 +114,7 @@ export function PaginaDescargas() {
     },
     {
       nombre: 'Informes',
-      que: 'Informes y estadísticas en Excel.',
+      que: 'Producción y productividad, en Excel.',
       color: '#12b886',
       todo: '/informes',
       cargando: false,
@@ -132,7 +132,7 @@ export function PaginaDescargas() {
     <>
       <EncabezadoPagina
         titulo="Descargas"
-        descripcion="Todo lo que se descarga o se imprime, en carpetas. Tocá una carpeta para abrirla y una hoja para ir a su documento."
+        descripcion="Tocá una carpeta para abrirla y una hoja para ir a su documento."
       />
       {carpetas.length === 0 ? (
         <Text c="dimmed">Tu rol no tiene documentos para descargar.</Text>

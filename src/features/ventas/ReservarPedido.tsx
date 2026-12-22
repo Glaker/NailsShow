@@ -63,7 +63,7 @@ export function ReservarPedido({
   const reservar = useReservarParaPedido();
   const numeroDe = (id: string | null) => depositos.find((d) => d.id === id)?.numero;
   const nombre = (id: string | null) =>
-    DEPOSITOS_VENTA.find((d) => d.numero === numeroDe(id))?.etiqueta ?? 'el depósito';
+    DEPOSITOS_VENTA.find((d) => d.numero === numeroDe(id))?.etiqueta ?? 'depósito';
 
   const filas = renglones.map((r) => {
     const ya = reservas
@@ -199,8 +199,8 @@ export function ReservarPedido({
         filas.every((f) => f.tope === 0) &&
         !libres.isLoading ? (
           <Alert color="orange" variant="light">
-            En {nombre(dep)} no hay nada libre de lo que falta reservar. Probá con otro
-            depósito o pedí la fecha a Producción.
+            En {nombre(dep)} no queda stock libre. Probá con otro depósito o pedí fecha a
+            Producción.
           </Alert>
         ) : null}
         <Group justify="flex-end">

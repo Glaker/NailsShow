@@ -107,8 +107,7 @@ export function ImagenesCotizacion({ c }: { c: Cotizacion }) {
       </Group>
       {lista.length === 0 ? (
         <Text size="sm" c="dimmed">
-          Fotos del producto o del envase: salen en el PDF del cliente, debajo de los
-          productos.
+          Fotos del producto o del envase. Las ve el cliente.
         </Text>
       ) : (
         <SimpleGrid cols={{ base: 2, sm: 4 }}>

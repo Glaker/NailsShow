@@ -163,7 +163,7 @@ export function PaginaRecepciones() {
     <>
       <EncabezadoPagina
         titulo="Recepciones"
-        descripcion="Ingreso de mercadería. Cada recepción agrupa los lotes que llegaron con un remito."
+        descripcion="Cada recepción agrupa los lotes que llegaron con un remito."
         acciones={
           puedeRegistrar ? (
             <Button leftSection={<IconPlus size={18} />} onClick={modal.open}>
@@ -183,7 +183,7 @@ export function PaginaRecepciones() {
           <Vacio
             icono={IconTruckDelivery}
             titulo="Todavía no hay recepciones"
-            descripcion="Registrá el primer ingreso de mercadería. Se numera solo y queda auditado con tu firma."
+            descripcion="Registrá el primer ingreso de mercadería."
             accion={
               puedeRegistrar ? (
                 <Button
@@ -198,7 +198,7 @@ export function PaginaRecepciones() {
           />
         ) : (
           <Table.ScrollContainer minWidth={900}>
-            <Table verticalSpacing="sm" highlightOnHover>
+            <Table horizontalSpacing="xs" verticalSpacing="sm" highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>N°</Table.Th>
@@ -241,7 +241,9 @@ export function PaginaRecepciones() {
                         </Table.Td>
                         <Table.Td>
                           <Group gap={6} wrap="nowrap">
-                            <Text size="sm">{r.numero_remito ?? 'Sin remito'}</Text>
+                            <Text size="sm" style={{ whiteSpace: 'nowrap' }}>
+                              {r.numero_remito ?? 'Sin remito'}
+                            </Text>
                             {!r.coincide_con_pedido ? (
                               <Tooltip label="No coincide con lo pedido">
                                 <IconAlertTriangle
@@ -458,9 +460,8 @@ export function PaginaRecepciones() {
         {aCompletar ? (
           <Stack gap="md">
             <Text size="sm">
-              Los contenedores tienen que estar limpios antes de pasar a cuarentena, y
-              estos lotes quedaron sin la casilla. Tildala si se limpiaron: queda
-              registrado a tu nombre, con la hora.
+              Tildá los lotes con los contenedores limpios. Hasta tildarlos todos no se
+              pueden dar por controlados. Queda a tu nombre, con la hora.
             </Text>
             {aCompletar.lotes.map((l) => (
               <Switch
@@ -778,10 +779,9 @@ export function CargarAStock({
   return (
     <Stack gap="md">
       <Text size="sm">
-        Se registra una entrada por cada uno de los {numero(lotes.length)}{' '}
-        {lotes.length === 1 ? 'lote' : 'lotes'} de la recepción, en el depósito de cada
-        uno. Queda a tu nombre y no se deshace: un movimiento de stock no se borra, se
-        anula con su inverso.
+        Entrada a stock de {numero(lotes.length)} {lotes.length === 1 ? 'lote' : 'lotes'},
+        cada uno en su depósito. Queda a tu nombre y no se deshace: se anula con un
+        movimiento inverso.
       </Text>
       {envases.length > 0 ? (
         <Paper
@@ -804,7 +804,7 @@ export function CargarAStock({
                 ? `Van a aprobados a tu nombre: ${envases
                     .map((l) => l.insumo?.nombre ?? l.numero_registro_interno)
                     .join(', ')}.`
-                : 'Entran a cuarentena y se controlan después con «Control de calidad».'
+                : 'Entran a cuarentena hasta que se controlen.'
             }
           />
         </Paper>
@@ -812,9 +812,7 @@ export function CargarAStock({
       {sinDeposito.length > 0 ? (
         <Stack gap="sm">
           <Text size="sm" fw={600}>
-            {sinDeposito.length === 1
-              ? 'Este lote no tiene depósito. Te propongo el de su tipo:'
-              : 'Estos lotes no tienen depósito. Te propongo el de su tipo:'}
+            Sin depósito asignado. Revisá el sugerido:
           </Text>
           {sinDeposito.map((l) => (
             <Select
@@ -850,7 +848,7 @@ export function CargarAStock({
       ) : null}
       <Stack gap="sm">
         <Text size="sm" fw={600}>
-          Estiba (optativa): una letra y un número, por ejemplo B-12.
+          Estiba (optativa): letra, guion y número, como B-12.
         </Text>
         {lotes.filter(llevaEstiba).map((l) => {
           const v = estibas[l.id] ?? '';
@@ -865,9 +863,7 @@ export function CargarAStock({
                 const escrita = e.currentTarget.value.toUpperCase().replace(/\s/g, '');
                 setEstibas((x) => ({ ...x, [l.id]: escrita }));
               }}
-              error={
-                v !== '' && !ESTIBA.test(v) ? 'Tiene que ser letra-número: B-12' : null
-              }
+              error={v !== '' && !ESTIBA.test(v) ? 'Escribila así: B-12' : null}
               maw={360}
             />
           );

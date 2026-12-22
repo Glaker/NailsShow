@@ -51,8 +51,7 @@ export function PanelReservas({ titular }: { titular: Tercero | null }) {
           <div>
             <Text fw={600}>Reservas</Text>
             <Text size="xs" c="dimmed">
-              Stock apartado para un cliente: los pedidos de los demás no lo cuentan como
-              disponible.
+              Stock apartado para un cliente: los demás no lo pueden usar.
             </Text>
           </div>
           {puede ? (
@@ -69,6 +68,10 @@ export function PanelReservas({ titular }: { titular: Tercero | null }) {
 
         {reservas.isLoading ? (
           <Skeleton h={60} />
+        ) : reservas.isError ? (
+          <Text size="sm" c="red">
+            No se pudieron cargar las reservas. Recargá la página.
+          </Text>
         ) : filas.length === 0 ? (
           <Text size="sm" c="dimmed">
             No hay reservas vigentes.
@@ -254,7 +257,7 @@ function FormularioReserva({
       />
       <DateInput
         label="Vence"
-        description="Una reserva sin uso libera el stock sola al vencer."
+        description="Al vencer, lo que no se usó queda libre."
         valueFormat="DD/MM/YYYY"
         minDate={new Date()}
         value={vence}

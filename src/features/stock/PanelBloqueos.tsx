@@ -108,7 +108,7 @@ export function PanelBloqueos({ loteId }: { loteId: string }) {
           <Group gap="xs">
             <IconShieldCheck size={17} color="var(--mantine-color-estadoAprobado-7)" />
             <Text size="sm" c="dimmed">
-              Sin bloqueos. El despacho depende solo del estado de calidad del lote.
+              Sin bloqueos.
             </Text>
           </Group>
         ) : (
@@ -171,9 +171,7 @@ export function PanelBloqueos({ loteId }: { loteId: string }) {
       >
         <Stack gap="md">
           <Alert color="estadoRechazado" variant="light" radius="md">
-            El bloqueo surte efecto de inmediato: desde que se registra, el lote deja de
-            poder despacharse. Es lo que hace efectivo un retiro de mercado (Disp. ANMAT
-            1402/08).
+            El lote deja de poder despacharse en cuanto lo registres.
           </Alert>
           <Select
             label="Motivo"
@@ -186,14 +184,14 @@ export function PanelBloqueos({ loteId }: { loteId: string }) {
               label: TEXTO_MOTIVO_BLOQUEO[m],
               disabled: yaUsados.has(m),
             }))}
-            description="Un motivo ya vigente no se puede repetir; varios motivos distintos sí conviven."
+            description="Un motivo ya vigente no se puede repetir."
           />
           <Textarea
             label="Fundamento"
             withAsterisk
             autosize
             minRows={2}
-            placeholder="Qué se detectó y por qué corresponde detener el material."
+            placeholder="Qué se detectó y por qué se detiene"
             value={detalle}
             onChange={(e) => setDetalle(e.currentTarget.value)}
           />
@@ -225,16 +223,15 @@ export function PanelBloqueos({ loteId }: { loteId: string }) {
       >
         <Stack gap="md">
           <Text size="sm" c="dimmed">
-            El bloqueo no se borra: queda registrado con su fecha de alta y de
-            levantamiento. El período en que el material estuvo detenido es parte del
-            legajo del lote.
+            Si no tiene otro impedimento, el lote vuelve a poder despacharse. El bloqueo
+            queda en el historial.
           </Text>
           <Textarea
             label="Motivo del levantamiento"
             withAsterisk
             autosize
             minRows={2}
-            placeholder="Qué resolvió la causa que motivó el bloqueo."
+            placeholder="Cómo se resolvió"
             value={motivoLevantar}
             onChange={(e) => setMotivoLevantar(e.currentTarget.value)}
           />

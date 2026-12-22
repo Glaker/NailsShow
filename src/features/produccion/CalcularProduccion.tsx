@@ -100,7 +100,7 @@ export function CalcularProduccion({
           <Skeleton h={160} />
         ) : desglose.isError ? (
           <Alert color="estadoRechazado" variant="light">
-            No se pudo calcular el desglose de este producto. Probá de nuevo en un rato.
+            No se pudo calcular. Probá de nuevo en un rato.
           </Alert>
         ) : (
           <>
@@ -151,8 +151,7 @@ export function CalcularProduccion({
 
             {insumos.length === 0 ? (
               <Text size="sm" c="dimmed">
-                Este producto no tiene fórmula ni materiales cargados: no se sabe qué
-                insumos lleva.
+                Este producto no tiene fórmula ni materiales cargados.
               </Text>
             ) : (
               <Table.ScrollContainer minWidth={560}>

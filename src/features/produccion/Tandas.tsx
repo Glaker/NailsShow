@@ -78,11 +78,7 @@ function TablaFaltantes({
     return `${numero(v)} ${x === 'UNIDAD' ? 'u' : (x ?? '')}`;
   };
   return (
-    <Alert
-      color="estadoRechazado"
-      variant="light"
-      title="No alcanzan los insumos para cargar esto"
-    >
+    <Alert color="estadoRechazado" variant="light" title="No alcanzan los insumos">
       <Table fz="sm" verticalSpacing={4} mt="xs">
         <Table.Thead>
           <Table.Tr>
@@ -125,9 +121,8 @@ function TablaFaltantes({
         </Table.Tbody>
       </Table>
       <Text size="xs" mt="xs">
-        Si está en planta, falta registrarlo: recepción o conteo en Stock. Lo que dice
-        «sin aprobar» lo libera Calidad. Si un insumo no corresponde, se saca de la lista
-        de materiales del producto.
+        Si está en planta, cargalo en Stock (recepción o conteo). Lo «sin aprobar» lo
+        libera Calidad. Si no corresponde, sacalo de la lista de materiales del producto.
       </Text>
     </Alert>
   );
@@ -151,8 +146,8 @@ export function ResumenTandas({ orden }: { orden: OrdenProduccion }) {
         {pendientes ? ` · pendientes ${numero(pendientes)}` : ''}.
       </Text>
       <Text size="sm" c="dimmed">
-        Las unidades las carga Gerencia de Producción por día en «Cargar lo que salió»;
-        los envases y etiquetas se descuentan solos según lo asignado a cada producto.
+        Las carga Gerencia de Producción en «Cargar lo que salió»; ahí se descuentan los
+        envases y etiquetas.
       </Text>
     </Alert>
   );
@@ -266,7 +261,7 @@ export function ModalEnvasado({
               ? 'Con esto se cierra el envasado'
               : 'Con esto termina la orden'
           }
-          description="Si no, queda pendiente para cargar los días siguientes."
+          description="Si no, podés seguir cargando otro día."
           checked={finaliza}
           onChange={(e) => {
             const si = e.currentTarget.checked;

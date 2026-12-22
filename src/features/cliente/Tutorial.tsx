@@ -86,10 +86,7 @@ export function Tutorial({
         >
           <Step>
             <Paso icono={<IconSearch size={42} />} titulo="Buscá lo que necesitás">
-              <Text>
-                Escribí el nombre o el código arriba, o tocá una categoría para ver solo
-                eso.
-              </Text>
+              <Text>Escribí el nombre o el código, o tocá una categoría.</Text>
             </Paso>
           </Step>
           <Step>
@@ -104,7 +101,7 @@ export function Tutorial({
                 </ThemeIcon>
               </Group>
               <Text>
-                Tocá + y − o escribí el número. Donde dice{' '}
+                Tocá + y − o escribí el número. Con{' '}
                 <Badge
                   size="sm"
                   color="grape"
@@ -113,15 +110,14 @@ export function Tutorial({
                 >
                   + Pack
                 </Badge>{' '}
-                sumás un pack entero de una.
+                sumás un pack entero.
               </Text>
             </Paso>
           </Step>
           <Step>
             <Paso icono={<IconSparkles size={42} />} titulo="Mirá tu descuento">
               <Text>
-                Abajo ves el total y el % de descuento que vas logrando. Te avisamos
-                cuánto te falta para llegar al siguiente.
+                Abajo ves el total, tu descuento y cuánto te falta para el siguiente.
               </Text>
               <span className="cli-descuento">−25 %</span>
             </Paso>
@@ -129,8 +125,8 @@ export function Tutorial({
           <Step>
             <Paso icono={<IconHandFinger size={42} />} titulo="Deslizá para enviar">
               <Text>
-                Tocá «Ver pedido», revisalo y deslizá el botón para enviarlo. Mientras
-                Ventas lo revisa, lo podés corregir o cancelar desde «Mis pedidos».
+                Tocá «Ver pedido», revisalo y deslizá el botón. Mientras Ventas lo revisa,
+                podés corregirlo o cancelarlo en «Mis pedidos».
               </Text>
             </Paso>
           </Step>

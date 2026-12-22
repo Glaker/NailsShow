@@ -292,8 +292,7 @@ export function PaginaCalculadoraLote() {
 
           {formulas.isLoading ? null : (formulas.data ?? []).length === 0 ? (
             <Text size="sm" c="dimmed">
-              Todavía no se cargó ninguna fórmula de fabricación. La calculadora va a
-              andar en cuanto Dirección Técnica emita la primera.
+              Se cargan en «Todas las fórmulas».
             </Text>
           ) : null}
 
@@ -401,15 +400,16 @@ export function PaginaCalculadoraLote() {
                 `Consultando la temperatura en ${UBICACION_PLANTA.nombre}…`
               ) : clima.data ? (
                 <>
-                  Sugerido a partir de {numero(clima.data.exteriorC, 1)} °C en{' '}
+                  Sugerida: {numero(clima.data.exteriorC, 1)} °C en{' '}
                   {UBICACION_PLANTA.nombre} (
                   {clima.data.medidaEn.toLocaleTimeString('es-AR', {
                     hour: '2-digit',
+                    hourCycle: 'h23',
                     minute: '2-digit',
                   })}
                   ) más {OFFSET_INTERIOR_C} °C de interior.{' '}
-                  {clima.data.acotada ? 'Acotado al rango operativo. ' : ''}
-                  Para fabricar, la temperatura se mide.
+                  {clima.data.acotada ? 'Acotada al rango operativo. ' : ''}
+                  Para fabricar, medila.
                 </>
               ) : (
                 <>
@@ -434,18 +434,14 @@ export function PaginaCalculadoraLote() {
         </Alert>
       ) : !formulaId ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
-          <Vacio
-            icono={IconFlask}
-            titulo="Elegí una fórmula"
-            descripcion="La calculadora dice cuánto pesar o medir de cada componente."
-          />
+          <Vacio icono={IconFlask} titulo="Elegí una fórmula" />
         </Paper>
       ) : formulaSeleccionada?.base_porcentaje === 'VV' ? (
         /* D-consumo-orden-1: calculoLote.ts lee los % como masa. La pesada de
            la orden (gmp.calcular_lote) sí sabe de V/V. */
         <Alert color="azul" variant="light" radius="md">
-          Esta fórmula está en % V/V y la calculadora trabaja en % P/P. Abrí la orden de
-          producción: su pesada ya calcula cuánto medir de cada componente.
+          La calculadora no trabaja con fórmulas en % V/V. Abrí la orden de producción: su
+          pesada dice cuánto medir de cada componente.
         </Alert>
       ) : formulaCompleta.isLoading ? (
         <Skeleton h={240} />
@@ -458,7 +454,7 @@ export function PaginaCalculadoraLote() {
           <Vacio
             icono={IconCalculator}
             titulo="Indicá el objetivo del lote"
-            descripcion="Cargá el volumen o la masa que se quiere producir."
+            descripcion="Cargá el volumen o la masa a producir."
           />
         </Paper>
       ) : typeof tempC !== 'number' ? (
@@ -466,7 +462,7 @@ export function PaginaCalculadoraLote() {
           <Vacio
             icono={IconTemperature}
             titulo="Indicá la temperatura de trabajo"
-            descripcion="Las densidades cambian con la temperatura: sin ella no se puede calcular."
+            descripcion="Las densidades cambian con la temperatura."
           />
         </Paper>
       ) : tempFueraDeRango ? (
@@ -570,9 +566,8 @@ export function PaginaCalculadoraLote() {
 
           {formulaSeleccionada?.estado !== 'VIGENTE' ? (
             <Alert color="estadoEnAnalisis" variant="light" radius="md">
-              Esta fórmula está en estado <b>{formulaSeleccionada?.estado}</b>, no
-              vigente. Sirve como vista previa; no se pesa un lote real con una fórmula
-              que no está vigente.
+              Esta fórmula no está vigente: es solo una vista previa, no se pesa un lote
+              real con ella.
             </Alert>
           ) : null}
         </Stack>

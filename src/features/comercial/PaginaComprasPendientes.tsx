@@ -158,7 +158,7 @@ export function PaginaComprasPendientes() {
     <>
       <EncabezadoPagina
         titulo="Compras pendientes"
-        descripcion="Lo que falta para cubrir los pedidos, anotado desde la ficha de cada uno."
+        descripcion="Lo que falta para los pedidos. Se anota desde la ficha de cada uno."
         acciones={
           <Button component={Link} to="/pedidos" variant="default">
             Ver pedidos
@@ -179,7 +179,7 @@ export function PaginaComprasPendientes() {
               etiqueta="Por comprar"
               valor={String(abiertas.filter((a) => a.estado === 'PENDIENTE').length)}
               icono={IconShoppingCart}
-              detalle="Todavía no se le pidió al proveedor."
+              detalle="Sin pedir al proveedor."
             />
             <TarjetaIndicador
               etiqueta="Pedido al proveedor"
@@ -192,7 +192,7 @@ export function PaginaComprasPendientes() {
               valor={String(vencidas)}
               icono={IconAlertTriangle}
               color={vencidas > 0 ? 'estadoRechazado' : 'azul'}
-              detalle="La entrega del pedido ya pasó y la compra sigue abierta."
+              detalle="La entrega del pedido ya pasó."
             />
           </SimpleGrid>
 
@@ -241,12 +241,6 @@ export function PaginaComprasPendientes() {
                 titulo={
                   vista === 'abiertas' ? 'No hay compras pendientes' : 'Sin historial'
                 }
-                {...(vista === 'abiertas'
-                  ? {
-                      descripcion:
-                        'Cuando un pedido tenga faltantes, se anotan desde su ficha y aparecen acá.',
-                    }
-                  : {})}
               />
             </Paper>
           ) : (
@@ -435,8 +429,8 @@ export function PaginaComprasPendientes() {
           )}
 
           <Text size="xs" c="dimmed">
-            «Ya llegó» abre la recepción con los datos de la compra. El material entra en
-            cuarentena y pasa a stock disponible cuando Control de Calidad lo aprueba.
+            Con «Ya llegó» registrás la recepción. El material queda en cuarentena hasta
+            que Control de Calidad lo aprueba.
           </Text>
         </Stack>
       )}
@@ -458,8 +452,8 @@ export function PaginaComprasPendientes() {
         <Stack gap="md">
           <Text size="sm">
             {descartando && descartando.length > 1
-              ? 'Las compras salen de la lista de pendientes y quedan en el historial, todas con el mismo motivo.'
-              : 'La compra sale de la lista de pendientes y queda en el historial con el motivo.'}
+              ? 'Salen de pendientes y quedan en el historial, todas con el mismo motivo.'
+              : 'Sale de pendientes y queda en el historial con el motivo.'}
           </Text>
           <Textarea
             label="Motivo"
@@ -467,7 +461,7 @@ export function PaginaComprasPendientes() {
             withAsterisk
             autosize
             minRows={2}
-            placeholder="Por ejemplo: se canceló el pedido, o se cubrió con stock de otro depósito."
+            placeholder="Por ejemplo: se canceló el pedido"
             value={motivo}
             onChange={(e) => setMotivo(e.currentTarget.value)}
           />

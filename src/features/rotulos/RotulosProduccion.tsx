@@ -363,7 +363,7 @@ export function PlanillaRotulosProduccion({
               </Button>
               <Select
                 label="Agregar otro"
-                placeholder="Una orden, un producto o escribí lo que quieras"
+                placeholder="Orden, producto o texto libre"
                 searchable
                 value={null}
                 onChange={agregarOtro}
@@ -414,7 +414,7 @@ export function PlanillaRotulosProduccion({
 
             {renglones.length === 0 ? (
               <Text size="sm" c="dimmed">
-                No hay órdenes ese día. Elegí otro día o agregá uno con «Agregar otro».
+                No hay órdenes ese día. Elegí otro día o usá «Agregar otro».
               </Text>
             ) : null}
 
