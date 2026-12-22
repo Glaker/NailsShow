@@ -530,6 +530,19 @@ export function calcularVenta(
 
 /* ------------------------------- Lecturas ------------------------------ */
 
+/** Costo por código, sin IVA (el de un pack es del pack entero). Vacío si el rol no lo ve. */
+export function useCostosVenta() {
+  return useQuery({
+    queryKey: ['costos', 'venta'],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await comercial().rpc('costos_para_venta');
+      if (error) throw error;
+      return new Map(data.map((c) => [c.producto_id, Number(c.costo_unitario)]));
+    },
+  });
+}
+
 export function useListaMayorista() {
   return useQuery({
     queryKey: ['lista-mayorista'],

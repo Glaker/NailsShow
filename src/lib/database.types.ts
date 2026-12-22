@@ -10296,6 +10296,13 @@ export type Database = {
           unidad: string
         }[]
       }
+      costos_para_venta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          costo_unitario: number
+          producto_id: string
+        }[]
+      }
       costos_productos: {
         Args: { p_productos?: string[] }
         Returns: {
