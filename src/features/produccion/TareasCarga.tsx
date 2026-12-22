@@ -186,8 +186,8 @@ function Alternativa({
       <Popover.Dropdown>
         <Stack gap="sm">
           <Text size="sm">
-            Para que este material sea uno u otro: ponelo en el mismo grupo que su
-            alternativa, con otra opción. Lo que tiene la misma opción va junto.
+            Si se puede usar uno u otro, ponelos en el mismo grupo con distinta opción.
+            Los de igual opción van juntos.
           </Text>
           <Autocomplete
             label="Grupo"
@@ -198,7 +198,7 @@ function Alternativa({
           />
           <NumberInput
             label="Opción"
-            description="La 1 es la que se usa primero."
+            description="La 1 se usa primero."
             min={1}
             max={9}
             allowDecimal={false}
@@ -297,7 +297,7 @@ function FilaMaterial({
           ) : (
             <Group gap="xs">
               <Text size="xs" c="dimmed">
-                Cargado antes, sin decir qué es:
+                ¿Qué es?
               </Text>
               <Button
                 size="compact-xs"
@@ -664,8 +664,7 @@ function DetalleProducto({
             style={{ borderColor: 'var(--superficie-borde)' }}
           >
             <Text size="sm" mb={6}>
-              ¿Se compra hecho y se revende? Entonces no lleva envase, etiqueta ni
-              fórmula.
+              ¿Se compra hecho? No lleva envase, etiqueta ni fórmula.
             </Text>
             <Button
               variant="default"
@@ -715,7 +714,7 @@ function DetalleProducto({
             ) : (
               <>
                 <Text size="sm" mb={6}>
-                  ¿Viene importado? Entonces solo lleva etiqueta: sin envase ni fórmula.
+                  ¿Viene importado? No lleva envase ni fórmula.
                 </Text>
                 <Button
                   variant="default"

@@ -101,8 +101,8 @@ function FilaAuditoria({
             aria-expanded={abierto}
             py={8}
           >
-            <Group gap={4}>
-              <Text size="sm" c="azul" fw={600}>
+            <Group gap={4} wrap="nowrap">
+              <Text size="sm" c="azul" fw={600} style={{ whiteSpace: 'nowrap' }}>
                 {abierto ? 'Ocultar' : 'Ver valores'}
               </Text>
               <IconChevronDown
@@ -166,7 +166,7 @@ export function PaginaAuditoria() {
     <>
       <EncabezadoPagina
         titulo="Auditoría"
-        descripcion="Las últimas 200 escrituras del sistema: quién, cuándo y qué valor tenía antes. Nadie puede modificarlas ni borrarlas."
+        descripcion="Las últimas 200 escrituras. Nadie puede modificarlas ni borrarlas."
       />
 
       {anomalias > 0 ? (
@@ -178,11 +178,8 @@ export function PaginaAuditoria() {
           icon={<IconShieldExclamation size={20} />}
           title="Escrituras con rol privilegiado"
         >
-          Entre las últimas 200 hay {anomalias} escritura{anomalias === 1 ? '' : 's'}{' '}
-          hecha
-          {anomalias === 1 ? '' : 's'} por un rol de base con privilegio, sin usuario de
-          negocio detrás. Cada una hay que justificarla: el sistema no las produce durante
-          su operación normal.
+          Entre las últimas 200 hay {anomalias} sin una persona detrás. Hay que justificar
+          cada una: la operación normal no las produce.
         </Alert>
       ) : null}
 
@@ -194,15 +191,10 @@ export function PaginaAuditoria() {
           <Skeleton h={280} />
         ) : auditoria.isError ? (
           <Alert color="red" m="md">
-            No se pudo cargar la auditoría. Recargá la página; si sigue igual, avisale al
-            administrador.
+            No se pudo cargar la auditoría. Recargá la página.
           </Alert>
         ) : filas.length === 0 ? (
-          <Vacio
-            icono={IconHistory}
-            titulo="Sin movimientos registrados"
-            descripcion="En cuanto se cargue el primer registro, su asiento aparece acá."
-          />
+          <Vacio icono={IconHistory} titulo="Sin movimientos registrados" />
         ) : (
           <Table.ScrollContainer minWidth={860}>
             <Table verticalSpacing="sm">

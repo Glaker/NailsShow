@@ -85,8 +85,8 @@ export function PaginaGerencia() {
         {encabezado}
         <Vacio
           icono={IconChartLine}
-          titulo="Todavía no hay datos para el resumen."
-          descripcion="Aparece en cuanto haya facturas autorizadas y gastos cargados."
+          titulo="Todavía no hay datos para el resumen"
+          descripcion="Aparece con facturas autorizadas y gastos cargados."
         />
       </Stack>
     );
@@ -122,7 +122,7 @@ export function PaginaGerencia() {
 
       {ultimo.productos_sin_costo > 0 ? (
         <Alert color="yellow" icon={<IconAlertTriangle size={18} />}>
-          Parte de lo vendido no tiene costo completo: el resultado está sobreestimado.
+          Hay ventas con costo incompleto: el resultado real es menor.
         </Alert>
       ) : null}
 

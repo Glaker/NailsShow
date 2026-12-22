@@ -111,9 +111,7 @@ export function IngresarStockTercero({
     if (ins?.requiere_protocolo && !r.protocolo)
       p.push(`«${ins.nombre}» exige el protocolo de análisis del fabricante.`);
     if (ins?.requiere_pesada_recepcion && !(Number(r.pesoKg) > 0 && r.pesoKg !== ''))
-      p.push(
-        `«${ins.nombre}» se pesa al recibirlo: falta el peso (tiene que ser mayor que cero).`,
-      );
+      p.push(`«${ins.nombre}» se pesa al recibirlo: falta el peso.`);
     return p;
   });
 
@@ -140,8 +138,8 @@ export function IngresarStockTercero({
   return (
     <Stack gap="md">
       <Text size="sm">
-        Cargá lo que trajo {tercero.nombre}. Entra en <b>cuarentena</b> con su rótulo
-        amarillo y queda para que Calidad lo apruebe; hasta entonces no se puede usar.
+        Entra en <b>cuarentena</b> con rótulo amarillo: no se puede usar hasta que Calidad
+        lo apruebe.
       </Text>
 
       {renglones.map((r, i) => {
@@ -202,7 +200,7 @@ export function IngresarStockTercero({
                 />
                 <TextInput
                   label="Lote"
-                  placeholder="Lote del fabricante; si no tiene, queda el nº de recepción"
+                  placeholder="Si no tiene, queda el nº de recepción"
                   style={{ flex: 1, minWidth: 200 }}
                   value={r.lote}
                   onChange={(e) => cambiar(i, { lote: e.currentTarget.value })}
@@ -375,8 +373,7 @@ function AltaInsumoGenerico({
         onChange={(e) => setInflamable(e.currentTarget.checked)}
       />
       <Text size="xs" c="dimmed">
-        Queda solo para {tercero.nombre}, con código T- que pone el sistema. Sin
-        proveedor: figura como provisto por el cliente.
+        Queda solo para {tercero.nombre}, como provisto por el cliente.
       </Text>
       <Group justify="flex-end">
         <Button variant="subtle" color="gray" onClick={() => onListo(null)}>

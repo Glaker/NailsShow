@@ -74,13 +74,13 @@ import { TutorialesHost, abrirTutorial, useTutoriales } from '@/features/tutoria
 export function CartelPractica() {
   return (
     <div className="cartel-practica no-imprimir" role="status">
-      <b>MODO PRÁCTICA</b> · Base de prueba con datos inventados. Nada de lo que cargues
-      acá es real ni se factura.
+      <b>MODO PRÁCTICA</b> · Datos inventados: nada de lo que cargues es real ni se
+      factura.
     </div>
   );
 }
 
-const ANCHO_BARRA = 250;
+const ANCHO_BARRA = 272;
 
 const esActiva = (ruta: string, pathname: string) =>
   ruta === '/' ? pathname === '/' : pathname.startsWith(ruta);
@@ -206,10 +206,10 @@ function MenuRamas({
         color="var(--app-barra-activa-texto)"
         accentColor="var(--mantine-color-azul-filled)"
         lineColor="var(--superficie-borde)"
-        width={226}
+        width={252}
         rowHeight={40}
-        indent={38}
-        fontSize={14.5}
+        indent={32}
+        fontSize={13.5}
       />
     </Box>
   );
@@ -294,9 +294,6 @@ function TarjetaUsuario({ compacto = false }: { compacto?: boolean }) {
             cualquiera (§3.3). Quién edita lo decide RLS. */}
         <Menu.Item component={Link} to="/catalogos" leftSection={<IconBooks size={16} />}>
           Catálogos
-          <Text size="xs" c="dimmed">
-            Productos, insumos, proveedores y depósitos
-          </Text>
         </Menu.Item>
         {tutoriales.map((t) => (
           <Menu.Item
@@ -492,7 +489,9 @@ export function Layout({ children }: { children: ReactNode }) {
       styles={{
         main: {
           background: SUPERFICIE.fondo,
-          paddingBottom: esMovil ? 'calc(76px + env(safe-area-inset-bottom))' : undefined,
+          paddingBottom: esMovil
+            ? 'calc(76px + env(safe-area-inset-bottom))'
+            : 80 /* lugar para Giorgio */,
         },
       }}
     >

@@ -132,7 +132,7 @@ export function ArmarPack({
           </Table>
           {falta ? (
             <Text size="sm" c="red">
-              No alcanza en este depósito: enviá los componentes desde otro o armá menos.
+              No alcanza: enviá los componentes desde otro depósito o armá menos.
             </Text>
           ) : null}
           <TextInput

@@ -675,7 +675,7 @@ export function useCambiarEstadoPedido() {
 
 const MENSAJE_ESTADO: Record<EstadoPedido, string> = {
   BORRADOR: 'El pedido volvió a borrador.',
-  ESPERANDO_FECHA: 'Pedido enviado a Producción para que comprometa una fecha.',
+  ESPERANDO_FECHA: 'Pedido enviado a Producción para que ponga la fecha.',
   FECHA_PROPUESTA: 'Fecha propuesta.',
   CONFIRMADO: 'Pedido enviado a producción.',
   EN_PRODUCCION: 'Pedido en producción.',

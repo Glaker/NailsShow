@@ -1,16 +1,7 @@
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { z } from 'zod';
-import {
-  Alert,
-  Button,
-  Group,
-  NumberInput,
-  Select,
-  Stack,
-  Text,
-  Textarea,
-} from '@mantine/core';
+import { Button, Group, NumberInput, Select, Stack, Text, Textarea } from '@mantine/core';
 import {
   useDepositos,
   useTransferirDeposito,
@@ -96,6 +87,7 @@ export function FormularioTransferencia({ posicion, onListo }: Props) {
           max={saldo}
           decimalScale={3}
           hideControls
+          description="Hasta lo que hay en el origen."
           {...form.getInputProps('cantidad')}
         />
 
@@ -104,15 +96,9 @@ export function FormularioTransferencia({ posicion, onListo }: Props) {
           withAsterisk
           autosize
           minRows={2}
-          placeholder="Por ejemplo: liberado por Control de Calidad, pasa a depósito de aprobados."
+          placeholder="Por ejemplo: aprobado, pasa al depósito de aprobados"
           {...form.getInputProps('motivo')}
         />
-
-        <Alert color="azul" variant="light" radius="md">
-          El lote puede quedar repartido entre dos depósitos, y está bien: la existencia
-          se lleva por depósito. Lo que no se puede es mover más de lo que hay en el
-          origen.
-        </Alert>
 
         <Group justify="flex-end">
           <Button variant="subtle" color="gray" onClick={onListo}>

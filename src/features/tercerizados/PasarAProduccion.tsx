@@ -67,11 +67,7 @@ export function PasarAProduccion({
 
   return (
     <Stack gap="md">
-      <Text size="sm">
-        Elegí de dónde sale cada insumo. Viene marcado lo sugerido: del stock de{' '}
-        {tercero.nombre} si tiene, si no de Nail Show. Lo que es propio del cliente sale
-        siempre de su stock.
-      </Text>
+      <Text size="sm">Elegí de dónde sale cada insumo. Viene marcado lo sugerido.</Text>
 
       {filas.length === 0 ? (
         <Alert color="gray" variant="light" radius="md">
@@ -169,8 +165,8 @@ export function PasarAProduccion({
           {noAlcanza.length === 1
             ? 'Un insumo no alcanza'
             : `${noAlcanza.length} insumos no alcanzan`}{' '}
-          en el stock elegido. Se puede pasar a producción igual, pero «Terminado» no va a
-          poder descontar hasta que llegue y lo apruebe Calidad.
+          en el stock elegido. Podés pasar a producción igual, pero «Terminado» no va a
+          descontar hasta que llegue y Calidad lo apruebe.
         </Alert>
       ) : null}
 

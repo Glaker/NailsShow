@@ -39,6 +39,8 @@ import {
   useTomarFotoCostos,
   type Banda,
 } from '@/lib/consultasCostos';
+import type { EstadoDocumento } from '@/lib/consultas';
+import { TEXTO_ESTADO_DOC } from '@/features/produccion/estadoFormula';
 import { ErrorCarga } from './ErrorCarga';
 import { useVistaMoneda } from './vistaMoneda';
 import { ORIGEN_PRECIO } from './comun';
@@ -222,7 +224,7 @@ export function PanelProducto() {
       <Vacio
         icono={IconPackage}
         titulo="Producto sin datos de costo"
-        descripcion="Volvé a Costos › Productos y elegí un producto."
+        descripcion="Elegí otro en Costos › Productos."
       />
     );
   }
@@ -252,8 +254,8 @@ export function PanelProducto() {
         )}
         {producto?.formula_estado && producto.formula_estado !== 'VIGENTE' ? (
           <Badge color="yellow" variant="light">
-            costeado con fórmula en{' '}
-            {producto.formula_estado.toLowerCase().replace(/_/g, ' ')}
+            fórmula no vigente:{' '}
+            {TEXTO_ESTADO_DOC[producto.formula_estado as EstadoDocumento].toLowerCase()}
           </Badge>
         ) : null}
         {partDesactualizada > 0 ? (
@@ -298,7 +300,7 @@ export function PanelProducto() {
               ? '—'
               : dinero(saldoEnVista(valorInsumos)!)
           }
-          detalle="Saldo de cada lote × lo que costó ese lote"
+          detalle="Cada lote a lo que costó"
         />
       </SimpleGrid>
 
@@ -317,7 +319,7 @@ export function PanelProducto() {
             Costo contra precio, por banda
           </Title>
           <Text size="xs" c="dimmed" mb="sm">
-            Precio neto de IVA; margen sobre el precio, (P − C) / P. Montos {leyenda}.
+            Precio sin IVA; margen sobre el precio.
           </Text>
           <GraficoBarrasPareadas
             grupos={barras}
@@ -332,9 +334,8 @@ export function PanelProducto() {
           Costo y precios en el tiempo, {leyenda}
         </Title>
         <Text size="xs" c="dimmed" mb="sm">
-          Cada mes cerrado sale de su foto; el mes en curso, del cálculo de hoy. Un mes
-          sin foto queda como hueco. Los precios van punteados. Punto hueco: valor con IPC
-          estimado (provisorio).
+          Precios en línea punteada. El mes en curso usa el costo de hoy; un mes sin datos
+          queda en blanco. Punto hueco: IPC estimado (provisorio).
         </Text>
         <GraficoLineas
           etiquetas={meses.map(etiquetaMes)}

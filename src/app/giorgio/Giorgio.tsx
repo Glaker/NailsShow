@@ -183,7 +183,7 @@ export function Giorgio() {
               if (e.key === 'Enter') void enviar(texto);
               escape(e);
             }}
-            placeholder="Preguntame cómo usar algo o a dónde ir"
+            placeholder="Escribí tu pregunta"
             aria-label="Pregunta para Giorgio"
             tabIndex={expandido ? 0 : -1}
             maxLength={4000}
@@ -295,9 +295,7 @@ export function Giorgio() {
                       <Group gap={8} c="dimmed">
                         <Loader size="xs" type="dots" />
                         <Text size="sm" c="dimmed">
-                          {m.experto
-                            ? 'Lo estoy pensando con más detalle…'
-                            : 'Giorgio está escribiendo…'}
+                          {m.experto ? 'Pensando con más detalle…' : 'Escribiendo…'}
                         </Text>
                       </Group>
                     ) : null}

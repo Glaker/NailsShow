@@ -656,8 +656,7 @@ export function useCargarCostosLote() {
     },
     onSuccess: (_d, costos) => {
       invalidarCostos(qc);
-      if (costos.some((c) => c.rectifica_a))
-        avisarExito('Costo rectificado. El anterior queda en el historial.');
+      if (costos.some((c) => c.rectifica_a)) avisarExito('Costo rectificado.');
       else if (costos.length) avisarExito('Costo del lote cargado.');
     },
     onError: avisarError,
@@ -791,7 +790,7 @@ export function useCargarParametros() {
     },
     onSuccess: () => {
       invalidarCostos(qc);
-      avisarExito('Parámetros guardados. Los anteriores quedan en el historial.');
+      avisarExito('Parámetros guardados.');
     },
     onError: avisarError,
   });
@@ -819,7 +818,7 @@ export function useCargarCostoPlanilla() {
     },
     onSuccess: () => {
       invalidarCostos(qc);
-      avisarExito('Costo del producto guardado. El anterior queda en el historial.');
+      avisarExito('Costo del producto guardado.');
     },
     onError: avisarError,
   });
@@ -1319,11 +1318,7 @@ export function useCargarGasto() {
     },
     onSuccess: (_d, g) => {
       invalidarCostos(qc);
-      avisarExito(
-        g.rectifica_a
-          ? 'Gasto corregido. El anterior queda en el historial.'
-          : 'Gasto cargado.',
-      );
+      avisarExito(g.rectifica_a ? 'Gasto corregido.' : 'Gasto cargado.');
     },
     onError: avisarError,
   });
@@ -1540,9 +1535,7 @@ export function useImportarCostosReferencia() {
     },
     onSuccess: (n) => {
       invalidarCostos(qc);
-      avisarExito(
-        `${n} costos de referencia importados. Quedó registrado quién, cuándo y el hash del archivo.`,
-      );
+      avisarExito(`${n} costos de referencia importados.`);
     },
     onError: avisarError,
   });

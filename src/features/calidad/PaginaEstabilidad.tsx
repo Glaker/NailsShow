@@ -117,40 +117,44 @@ export function PaginaEstabilidad() {
       ) : !estudios.data?.length ? (
         <Text c="dimmed">Todavía no hay estudios.</Text>
       ) : (
-        <Table striped highlightOnHover verticalSpacing="sm">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Producto</Table.Th>
-              <Table.Th>Lote</Table.Th>
-              <Table.Th>Condición</Table.Th>
-              <Table.Th>Inicio</Table.Th>
-              <Table.Th>90 días</Table.Th>
-              <Table.Th>Estado</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {estudios.data.map((e) => (
-              <Table.Tr key={e.id}>
-                <Table.Td>
-                  <Anchor component={Link} to={`/estabilidad/${e.id}`}>
-                    {e.producto}
-                  </Anchor>
-                </Table.Td>
-                <Table.Td>{e.lote ?? '—'}</Table.Td>
-                <Table.Td>{e.condicion}</Table.Td>
-                <Table.Td>{fecha(e.fecha_inicio)}</Table.Td>
-                <Table.Td>{prevista(e.fecha_inicio, 90)}</Table.Td>
-                <Table.Td>
-                  {e.cerrado_en ? (
-                    <Badge color="gray">Cerrado</Badge>
-                  ) : (
-                    <Badge>En curso</Badge>
-                  )}
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+        <Paper withBorder>
+          <Table.ScrollContainer minWidth={760}>
+            <Table striped highlightOnHover verticalSpacing="sm">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Producto</Table.Th>
+                  <Table.Th>Lote</Table.Th>
+                  <Table.Th>Condición</Table.Th>
+                  <Table.Th>Inicio</Table.Th>
+                  <Table.Th>90 días</Table.Th>
+                  <Table.Th>Estado</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {estudios.data.map((e) => (
+                  <Table.Tr key={e.id}>
+                    <Table.Td>
+                      <Anchor component={Link} to={`/estabilidad/${e.id}`}>
+                        {e.producto}
+                      </Anchor>
+                    </Table.Td>
+                    <Table.Td>{e.lote ?? '—'}</Table.Td>
+                    <Table.Td>{e.condicion}</Table.Td>
+                    <Table.Td>{fecha(e.fecha_inicio)}</Table.Td>
+                    <Table.Td>{prevista(e.fecha_inicio, 90)}</Table.Td>
+                    <Table.Td>
+                      {e.cerrado_en ? (
+                        <Badge color="gray">Cerrado</Badge>
+                      ) : (
+                        <Badge>En curso</Badge>
+                      )}
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Paper>
       )}
     </Stack>
   );
@@ -215,9 +219,7 @@ export function PaginaEstudioEstabilidad() {
     modals.openConfirmModal({
       title: 'Quitar parámetro',
       children: (
-        <Text>
-          Se quita «{p.parametro}» de la hoja, con lo que tenga cargado en cada medición.
-        </Text>
+        <Text>Se quita «{p.parametro}» de la hoja, con todas sus mediciones.</Text>
       ),
       labels: { confirm: 'Quitar', cancel: 'Volver' },
       confirmProps: { color: 'red' },

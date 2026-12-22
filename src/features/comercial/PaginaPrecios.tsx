@@ -46,7 +46,7 @@ export function PaginaPrecios() {
     <>
       <EncabezadoPagina
         titulo="Precios y descuentos"
-        descripcion="Precio de lista por producto (IVA incluido), descuentos por cliente y la escala de descuento por monto del pedido mayorista."
+        descripcion="Los precios de lista llevan IVA incluido."
       />
       <Tabs value={vista} onChange={setVista} color="azul" keepMounted={false}>
         <Tabs.List mb="md">
@@ -74,9 +74,9 @@ export function PaginaPrecios() {
             style={{ borderColor: 'var(--superficie-borde)' }}
           >
             <Text size="sm" c="dimmed" mb="sm">
-              Se aplica sola al pedido mayorista entero, según el total con precio de
-              promoción, y se suma a la promoción. En un pedido se puede fijar otro
-              porcentaje («Descuento del pedido: Fijo»).
+              Se aplica sola a todo el pedido mayorista, según el total con precio de
+              promoción, y se suma a la promoción. Para usar otro porcentaje, elegí
+              «Descuento del pedido: Fijo» en el pedido.
             </Text>
             <TablaEscala />
             <CambiarEscala />

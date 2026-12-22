@@ -145,7 +145,7 @@ export function PaginaCotizacion() {
         titulo={
           c.numero ? `Cotización n.º ${c.numero}/${c.anio}` : 'Cotización en borrador'
         }
-        descripcion="Costo de gestión, sin IVA. El costo se recalcula en vivo; al emitir lo recalcula el sistema y queda congelado."
+        descripcion="Costo de gestión, sin IVA. Al emitir queda congelado."
         acciones={
           <Group gap="xs">
             <Anchor component={Link} to="/cotizaciones" size="sm">
@@ -223,8 +223,8 @@ export function PaginaCotizacion() {
 
       {principal ? (
         <Alert color="blue">
-          Este producto es parte de otra cotización. El cliente, el IVA, la vigencia y la
-          emisión son los de la principal.
+          Parte de otra cotización: el cliente, el IVA, la vigencia y la emisión van en la
+          principal.
         </Alert>
       ) : (
         <Productos c={c} />
@@ -474,11 +474,6 @@ function Cabecera({
               Cargar
             </Button>
           </Group>
-        ) : null}
-        {destino === 'INTERNO' ? (
-          <Text size="sm" c="dimmed">
-            Sin cliente: para conocer costo y precio.
-          </Text>
         ) : null}
       </Stack>
     </Paper>
@@ -772,11 +767,8 @@ function Composicion({
                           </Text>
                         )}
                         <Text size="xs" c="dimmed">
-                          × costo hora{' '}
-                          {costoHora === null
-                            ? '(sin cargar por Finanzas)'
-                            : pesos(costoHora, 0)}{' '}
-                          / 60 — lo fija Finanzas
+                          × costo hora de Finanzas:{' '}
+                          {costoHora === null ? 'sin cargar' : pesos(costoHora, 0)}
                         </Text>
                       </>
                     ) : null}
@@ -935,8 +927,7 @@ function Composicion({
             ) : null}
             <Group justify="space-between">
               <Text c="dimmed">
-                Precio unitario{' '}
-                {ivaIncluido ? '(con IVA, en el PDF)' : '(más IVA, en el PDF)'}
+                Precio unitario {ivaIncluido ? '(con IVA)' : '(más IVA)'}
               </Text>
               <Text fw={800} size="xl" ff="monospace">
                 {mostrado > 0 ? pesos(mostrado, 2) : '—'}
@@ -944,12 +935,12 @@ function Composicion({
             </Group>
             {ivaIncluido && precio > 0 ? (
               <Text size="xs" c="dimmed">
-                Neto sin IVA: {pesos(precio, 2)} (el margen se calcula sobre el neto)
+                Sin IVA: {pesos(precio, 2)}. El margen se calcula sobre este importe.
               </Text>
             ) : null}
             <Text size="sm">
-              Margen sobre el precio <b>{pct(m.sobrePrecio)}</b> · equivale a un recargo
-              sobre el costo de <b>{pct(m.sobreCosto)}</b>
+              Margen sobre el precio <b>{pct(m.sobrePrecio)}</b> · recargo sobre el costo{' '}
+              <b>{pct(m.sobreCosto)}</b>
             </Text>
             <Text size="sm" c="dimmed">
               Total del pedido:{' '}
@@ -958,8 +949,8 @@ function Composicion({
             </Text>
             {bajoMinimo ? (
               <Alert color="orange" icon={<IconAlertTriangle size={18} />}>
-                El margen queda por debajo del mínimo de Finanzas ({pct(margenMinimo)}).
-                Se puede emitir igual, con una nota de por qué.
+                Margen por debajo del mínimo de Finanzas ({pct(margenMinimo)}). Para
+                emitir hay que explicar por qué.
               </Alert>
             ) : null}
             {borrador ? (
@@ -1144,7 +1135,7 @@ function AgregarLinea({
             {ref ? (
               <Text size="sm" c={ref.costo_unitario_ars === null ? 'orange' : 'dimmed'}>
                 {ref.costo_unitario_ars === null
-                  ? 'Este insumo no tiene costo de referencia: la línea no va a sumar.'
+                  ? 'Sin costo de referencia: la línea no suma.'
                   : `Costo de referencia: ${pesos(ref.costo_unitario_ars, 4)} por ${ref.unidad_medida} (${ORIGEN_PRECIO[ref.origen ?? '']?.label ?? ''})`}
               </Text>
             ) : null}
@@ -1222,7 +1213,7 @@ function AgregarLinea({
               <Switch
                 size="md"
                 label="Incluye IVA recuperable (factura A)"
-                description="Si es monotributista, factura B/C o sin factura, dejalo apagado: el total es costo."
+                description="Con factura B o C, monotributo o sin factura, dejalo apagado: el total es costo."
                 checked={v.incluye_iva}
                 onChange={(e) => set({ incluye_iva: e.currentTarget.checked })}
               />
@@ -1242,7 +1233,7 @@ function AgregarLinea({
             </Group>
             {normalizado !== null ? (
               <Text size="sm">
-                Se entiende: <b>{pesos(normalizado, 4)}</b> neto por{' '}
+                Equivale a <b>{pesos(normalizado, 4)}</b> neto por{' '}
                 {v.unidad_presentacion.toLowerCase().startsWith('k')
                   ? 'g'
                   : v.unidad_presentacion.toLowerCase() === 'l'
@@ -1355,9 +1346,7 @@ function AnularModal({
   return (
     <Modal opened={abierto} onClose={onCerrar} title="Anular cotización" centered>
       <Stack>
-        <Text size="sm">
-          La cotización queda en el historial como anulada. No se borra.
-        </Text>
+        <Text size="sm">Queda en el historial como anulada.</Text>
         <Textarea
           label="Motivo"
           value={motivo}
@@ -1453,8 +1442,7 @@ function Productos({ c }: { c: Cotizacion }) {
       </Table>
       {borrador && lista.length === 0 ? (
         <Text size="sm" c="dimmed">
-          Para cotizar varios productos juntos, agregá otro: cada uno tiene su costo y su
-          precio, y salen todos en el mismo PDF.
+          Cada producto lleva su costo y su precio; salen todos en el mismo PDF.
         </Text>
       ) : null}
     </Paper>
@@ -1487,8 +1475,7 @@ function CostoTotal({ onUsar }: { onUsar: (importe: number) => void }) {
             data-autofocus
           />
           <Text size="xs" c="dimmed">
-            Entra como un solo componente y saca la mano de obra aparte: el total ya la
-            incluye.
+            Incluí la mano de obra: deja de sumarse aparte.
           </Text>
           <Button
             disabled={!(Number(importe) > 0)}

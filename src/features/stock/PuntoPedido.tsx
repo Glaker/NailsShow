@@ -39,7 +39,7 @@ export function PuntoPedido() {
     <>
       <EncabezadoPagina
         titulo="Punto de pedido"
-        descripcion="Los SKU que están por debajo del punto de pedido y cuánto falta para volver a cubrirlo. Lo más urgente arriba."
+        descripcion="Los SKU que hay que reponer y cuánto falta. Lo más urgente, arriba."
         acciones={
           <SegmentedControl
             value={accion}
@@ -61,11 +61,7 @@ export function PuntoPedido() {
         </Alert>
       ) : bajo.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
-          <Vacio
-            icono={IconChecks}
-            titulo="Nada por debajo del punto de pedido"
-            descripcion="Todo está cubierto."
-          />
+          <Vacio icono={IconChecks} titulo="Nada por debajo del punto de pedido" />
         </Paper>
       ) : (
         <Paper

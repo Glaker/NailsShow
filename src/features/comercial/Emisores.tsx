@@ -55,7 +55,7 @@ export function AvisoTope({ facturado }: { facturado: FacturadoEmisor | undefine
       title={`Tope del monotributo: ${numero((total / tope) * 100, 1)} % usado`}
     >
       {pesos(total)} de {pesos(tope)} en los últimos 12 meses. Solo cuenta lo emitido
-      desde la app: lo que se facture por otro lado no se ve acá.
+      desde la app.
     </Alert>
   );
 }
@@ -370,7 +370,7 @@ function FormularioEmisor({
         </SimpleGrid>
         {emisor ? null : (
           <Text size="sm" c="dimmed">
-            Se guarda sin activar: no se puede facturar a su nombre hasta que lo actives.
+            Se guarda sin activar: activalo para facturar a su nombre.
           </Text>
         )}
         <Group justify="flex-end">

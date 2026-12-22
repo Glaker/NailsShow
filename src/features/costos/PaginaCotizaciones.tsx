@@ -125,8 +125,8 @@ function NuevaCotizacion({
         <Stack gap="md">
           {propuesta ? (
             <Alert color="grape" title="Propuesta de Giorgio">
-              {propuesta.motivo} Revisala antes de crearla: al crearla vas a poder aplicar
-              el cliente, la cantidad y el margen.
+              {propuesta.motivo} Después de crearla vas a poder aplicar el cliente, la
+              cantidad y el margen.
             </Alert>
           ) : null}
           <TextInput
@@ -253,7 +253,7 @@ export function PaginaCotizaciones() {
     <Stack gap="lg">
       <EncabezadoPagina
         titulo="Cotizaciones"
-        descripcion="Armá el costo de un producto (exista o no), fijá precio o margen y emití el PDF para el cliente. Una cotización emitida no se edita: se duplica."
+        descripcion="Costo, precio y PDF para el cliente. Una cotización emitida no se edita: se duplica."
         {...(puedeCotizar
           ? {
               acciones: (
@@ -311,23 +311,25 @@ export function PaginaCotizaciones() {
           leftSection={<IconSearch size={17} />}
           defaultValue={texto}
           onChange={(e) => setTexto(e.currentTarget.value)}
-          w={{ base: '100%', sm: 260 }}
+          w={{ base: '100%', sm: 200 }}
         />
         <DateInput
           size="md"
-          label="Desde"
+          aria-label="Desde"
+          placeholder="Desde"
           valueFormat="DD/MM/YYYY"
           clearable
-          w={150}
+          w={140}
           value={desde}
           onChange={(v) => setDesde(desdeCalendario(v))}
         />
         <DateInput
           size="md"
-          label="Hasta"
+          aria-label="Hasta"
+          placeholder="Hasta"
           valueFormat="DD/MM/YYYY"
           clearable
-          w={150}
+          w={140}
           value={hasta}
           onChange={(v) => setHasta(desdeCalendario(v))}
         />
@@ -337,8 +339,8 @@ export function PaginaCotizaciones() {
         <Paper withBorder style={ESTILO_BORDE}>
           <Vacio
             icono={IconFileText}
-            titulo="Todavía no hay cotizaciones."
-            descripcion="Empezá con «Nueva cotización»: podés partir de un producto existente o de una hoja en blanco."
+            titulo="Todavía no hay cotizaciones"
+            descripcion="Empezá con «Nueva cotización»."
           />
         </Paper>
       ) : visibles.length === 0 ? (
@@ -346,7 +348,7 @@ export function PaginaCotizaciones() {
           <Vacio
             icono={IconSearch}
             titulo="Ninguna cotización coincide"
-            descripcion="Probá con otro filtro o con otro texto."
+            descripcion="Probá con otro texto o filtro."
           />
         </Paper>
       ) : (

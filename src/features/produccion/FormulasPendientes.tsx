@@ -46,7 +46,7 @@ export function FormulasPendientes() {
       <Vacio
         icono={IconClipboardCheck}
         titulo="No hay fórmulas pendientes"
-        descripcion="Cuando Gerencia de Producción no sepa la fórmula de un producto, aparece acá."
+        descripcion="Acá aparecen las que Gerencia de Producción no sabe."
       />
     );
 

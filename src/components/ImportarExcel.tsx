@@ -99,8 +99,8 @@ export function ImportarExcel<C>({
         <Stack>
           <Text size="sm">{plantilla.descripcion}</Text>
           <Text size="sm">
-            La primera fila lleva exactamente estos encabezados (el orden da igual). Si
-            sobra o falta una columna, la planilla se rechaza: no se adivina nada.
+            La primera fila lleva exactamente estos encabezados, en cualquier orden. Si
+            sobra o falta una columna, la planilla se rechaza.
           </Text>
           <Table withTableBorder>
             <Table.Thead>
@@ -232,8 +232,8 @@ export function ImportarExcel<C>({
             </Table.ScrollContainer>
             {cuenta('error') ? (
               <Alert color="orange">
-                Corregí los renglones con error en la planilla y volvé a subirla: no se
-                importa a medias.
+                Corregí los renglones con error y volvé a subir la planilla: no se importa
+                a medias.
               </Alert>
             ) : null}
             <Group justify="flex-end">

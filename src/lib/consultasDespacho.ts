@@ -288,8 +288,8 @@ export function useCargarFacturaX() {
       invalidar(qc);
       avisarExito(
         r.negativos.length
-          ? `Factura cargada. ${r.negativos.length} SKU quedaron en negativo: contalos.`
-          : 'Factura cargada: el stock bajó por lo facturado.',
+          ? `Factura cargada. Productos en negativo: ${r.negativos.length}. Contalos.`
+          : 'Factura cargada: el stock bajó.',
       );
     },
     onError: avisarError,
@@ -311,8 +311,8 @@ export function useCargarFacturaVenta() {
       invalidar(qc);
       avisarExito(
         r.negativos.length
-          ? `Factura cargada. ${r.negativos.length} SKU quedaron en negativo: contalos.`
-          : 'Factura cargada: el stock bajó por lo facturado.',
+          ? `Factura cargada. Productos en negativo: ${r.negativos.length}. Contalos.`
+          : 'Factura cargada: el stock bajó.',
       );
     },
     onError: avisarError,
@@ -345,8 +345,8 @@ export function useActualizarFactura() {
       invalidar(qc);
       avisarExito(
         r.negativos.length
-          ? `Factura actualizada. ${r.negativos.length} SKU quedaron en negativo: contalos.`
-          : 'Factura actualizada: la anterior quedó anulada y el stock se ajustó a la nueva.',
+          ? `Factura actualizada. Productos en negativo: ${r.negativos.length}. Contalos.`
+          : 'Factura actualizada: se anuló la anterior y se ajustó el stock.',
       );
     },
     onError: avisarError,
@@ -368,7 +368,7 @@ export function useCargarConteo() {
     },
     onSuccess: () => {
       invalidar(qc);
-      avisarExito('Conteo cargado: el stock quedó como lo contaste.');
+      avisarExito('Conteo cargado.');
     },
     onError: avisarError,
   });

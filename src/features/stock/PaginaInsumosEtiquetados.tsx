@@ -115,7 +115,7 @@ function Formulario({
       />
       {yaHabia ? (
         <Text size="sm" c="estadoCuarentena.8">
-          Ese producto ya tenía {numero(yaHabia.cantidad)}: queda en la cantidad de acá.
+          Ese producto ya tenía {numero(yaHabia.cantidad)}: esta cantidad la reemplaza.
         </Text>
       ) : null}
       <TextInput
@@ -198,7 +198,7 @@ export function PaginaInsumosEtiquetados() {
     <>
       <EncabezadoPagina
         titulo="Insumos etiquetados"
-        descripcion="Envases, tapas, cajas y bolsas que ya tienen la etiqueta de un producto. Es parte del stock del insumo: cargarlo o corregirlo no mueve el saldo."
+        descripcion="Envases, tapas, cajas y bolsas que ya llevan la etiqueta de un producto. No mueve el saldo del insumo."
         acciones={
           puede ? (
             <Button

@@ -65,12 +65,16 @@ const QUE_SE_CARGA: Partial<Record<EtapaOrden, string>> = {
   PESADA:
     'Verificaciones de área, balanza y vestimenta, y lo que pesaste de cada materia prima.',
   ELABORACION: 'Verificaciones de área y vestimenta, y cada paso con su equipo.',
-  FRACCIONAMIENTO: 'Verificaciones, envases usados y el recuento de cajas.',
+  FRACCIONAMIENTO: 'Verificaciones de área y envases, y la balanza que usaste.',
 };
 
 const hora = (t: string | null) =>
   t
-    ? new Date(t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+    ? new Date(t).toLocaleTimeString('es-AR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      })
     : '';
 
 /**
@@ -191,7 +195,7 @@ export function TareasProduccion({ titulo = true }: { titulo?: boolean }) {
           <Vacio
             icono={IconChecklist}
             titulo="Sin tareas"
-            descripcion="Cuando Gerencia de Producción abra una orden o cargue una tarea, aparece acá."
+            descripcion="Aparecen cuando Gerencia de Producción abre una orden o carga una tarea."
           />
         </Paper>
       ) : null}
@@ -455,7 +459,6 @@ function ModalNuevaTarea({
         />
         <Select
           label="Para quién (opcional)"
-          description="Si no elegís a nadie, la ven todos."
           placeholder="Para todos"
           clearable
           data={personal}

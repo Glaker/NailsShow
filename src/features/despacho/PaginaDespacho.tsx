@@ -95,7 +95,7 @@ export function PaginaDespacho() {
     <>
       <EncabezadoPagina
         titulo="Despacho"
-        descripcion="Las facturas son lo que salió de verdad: solo al cargarlas baja el stock. Mayorista (X con pedido), Educadores (J) y Minorista (C, B o X)."
+        descripcion="El stock baja recién al cargar la factura."
         acciones={
           <Button
             size="md"
@@ -147,19 +147,22 @@ export function PaginaDespacho() {
           Recargá la página. Si sigue igual, avisale a Administración.
         </Alert>
       ) : filas.length === 0 ? (
-        <Vacio
-          icono={IconTruckDelivery}
-          titulo={
-            vista === 'despachar'
-              ? 'No hay pedidos para despachar'
-              : 'Todavía no salió nada'
-          }
-          descripcion={
-            vista === 'despachar'
-              ? 'Acá aparecen los pedidos que Ventas aprobó.'
-              : 'Acá quedan los pedidos despachados, con su factura X.'
-          }
-        />
+        <Paper withBorder>
+          {' '}
+          <Vacio
+            icono={IconTruckDelivery}
+            titulo={
+              vista === 'despachar'
+                ? 'No hay pedidos para despachar'
+                : 'Todavía no salió nada'
+            }
+            descripcion={
+              vista === 'despachar'
+                ? 'Aparecen acá cuando Ventas los aprueba.'
+                : 'Acá quedan los pedidos despachados.'
+            }
+          />
+        </Paper>
       ) : (
         <Paper withBorder>
           <Table.ScrollContainer minWidth={640}>
@@ -252,8 +255,8 @@ export function PaginaDespacho() {
       >
         <Stack gap="md">
           <Text size="sm">
-            Cierra el pedido y libera lo reservado. No mueve stock: el stock baja cuando
-            se carga la factura X.
+            Cierra el pedido y libera lo reservado. No mueve stock: baja al cargar la
+            factura X.
           </Text>
           <Textarea
             label="Observación (opcional)"
@@ -266,7 +269,7 @@ export function PaginaDespacho() {
           <Checkbox
             size="md"
             label="Bajar también el stock (ajuste de stock)"
-            description="Por las dudas: baja lo reservado ahora, como antes. Si después se carga la factura X, corrige la diferencia sin descontar dos veces."
+            description="Baja lo reservado ahora. Si después se carga la factura X, no descuenta dos veces."
             checked={bajarStock}
             onChange={(e) => setBajarStock(e.currentTarget.checked)}
           />
@@ -324,11 +327,13 @@ function TablaFacturas({
     );
   if (facturas.length === 0)
     return (
-      <Vacio
-        icono={IconFileInvoice}
-        titulo="Todavía no hay facturas cargadas"
-        descripcion="Acá quedan todas las facturas que bajaron stock: mayoristas, de educadores y minoristas."
-      />
+      <Paper withBorder>
+        <Vacio
+          icono={IconFileInvoice}
+          titulo="Todavía no hay facturas cargadas"
+          descripcion="Cargá la primera con «Cargar factura»."
+        />
+      </Paper>
     );
   return (
     <Paper withBorder>
@@ -400,9 +405,8 @@ function TablaFacturas({
       >
         <Stack>
           <Text size="sm">
-            Lo que bajó del stock vuelve al depósito y la factura queda anulada: no se
-            borra, queda quién, cuándo y por qué. Después la podés cargar de nuevo,
-            corregida.
+            Lo que bajó del stock vuelve al depósito y la factura queda anulada, con tu
+            nombre y el motivo. Después la podés cargar de nuevo, corregida.
           </Text>
           <Textarea
             label="Por qué se anula"

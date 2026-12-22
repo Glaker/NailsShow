@@ -21,7 +21,7 @@ export function PaginaDepositos() {
     <>
       <EncabezadoPagina
         titulo="Depósitos"
-        descripcion="Cada depósito, qué material admite y en qué estado. Esa dedicación es la que mantiene separada la cuarentena."
+        descripcion="Qué material admite cada depósito y en qué estado."
       />
 
       <Paper

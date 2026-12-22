@@ -48,7 +48,7 @@ export function mensajeError(error: unknown): string {
   const texto = sinCitasDeRegla(e?.message ?? String(error));
 
   if (e?.code === '42501' || /row-level security/i.test(texto)) {
-    return 'Tu rol no tiene permiso para esta operación. Si creés que corresponde, pedile al administrador que revise tu rol.';
+    return 'Tu rol no tiene permiso para esta operación.';
   }
   if (/renglones_anulado_sin_opcion/.test(`${texto} ${e?.details ?? ''}`)) {
     return 'Ese producto viene de una caja del portal: cambiá la caja en «Cajas del portal».';
@@ -57,7 +57,7 @@ export function mensajeError(error: unknown): string {
     return 'Ya existe un registro con ese identificador.';
   }
   if (e?.code === '23503') {
-    return 'Falta un dato relacionado o el registro referenciado no existe.';
+    return 'Falta un dato relacionado, o ya no existe.';
   }
   return texto;
 }
@@ -247,7 +247,7 @@ export function useEliminarLote() {
     onSuccess: () => {
       for (const k of [['lotes'], ['kardex'], ['stock-existencias'], ['stock-articulos']])
         void qc.invalidateQueries({ queryKey: k });
-      avisarExito('Lote eliminado. Quedó registrado con tu nombre y el motivo.');
+      avisarExito('Lote eliminado.');
     },
     onError: avisarError,
   });
@@ -288,7 +288,7 @@ export function useCorregirDatoLote() {
         ['remito-recepcion'],
       ])
         void qc.invalidateQueries({ queryKey: k });
-      avisarExito('Dato corregido. Quedó registrado con el valor anterior y el motivo.');
+      avisarExito('Dato corregido.');
     },
     onError: avisarError,
   });
@@ -332,9 +332,7 @@ export function useCorregirLote() {
         ['stock-articulos'],
       ])
         void qc.invalidateQueries({ queryKey: k });
-      avisarExito(
-        'Cantidad corregida. Quedó registrado con el valor anterior y el motivo.',
-      );
+      avisarExito('Cantidad corregida.');
     },
     onError: avisarError,
   });
@@ -675,7 +673,7 @@ export function useActualizarInsumo() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['insumos'] });
       void qc.invalidateQueries({ queryKey: ['tablero'] });
-      avisarExito('Ficha del insumo actualizada.');
+      avisarExito('Insumo actualizado.');
     },
     onError: avisarError,
   });
@@ -722,7 +720,7 @@ export function useActualizarProducto() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['productos'] });
-      avisarExito('Ficha del producto actualizada.');
+      avisarExito('Producto actualizado.');
     },
     onError: avisarError,
   });
@@ -885,9 +883,7 @@ export function useActualizarUsuario() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['usuarios'] });
       void qc.invalidateQueries({ queryKey: ['tablero'] });
-      avisarExito(
-        'Ficha de usuario actualizada. El cambio de rol se aplica al renovar la sesión.',
-      );
+      avisarExito('Usuario actualizado. El cambio de rol rige cuando renueve la sesión.');
     },
     onError: avisarError,
   });
@@ -1418,7 +1414,7 @@ export function useAnularMovimiento() {
     },
     onSuccess: () => {
       invalidarStock(qc);
-      avisarExito('Movimiento anulado con su inverso.');
+      avisarExito('Movimiento anulado.');
     },
     onError: avisarError,
   });
@@ -1480,9 +1476,7 @@ export function useLevantarBloqueo() {
       /* Un UPDATE que RLS filtra no falla: afecta cero filas. Sin esto, la
          pantalla informaría un levantamiento que nunca ocurrió. */
       if (!data || data.length === 0) {
-        throw new Error(
-          'No se levantó el bloqueo: tu rol no tiene esa atribución. El levantamiento es de Dirección Técnica.',
-        );
+        throw new Error('No se levantó el bloqueo: es de Dirección Técnica.');
       }
       return data[0];
     },

@@ -64,7 +64,7 @@ export function FormularioAnalisis({
       />
       <Textarea
         label="Descripción de la muestra"
-        description="Color, olor, aspecto, partículas extrañas, lo que se observó (I.50.5)."
+        description="Color, olor, aspecto, partículas extrañas."
         autosize
         minRows={3}
         value={descripcion}

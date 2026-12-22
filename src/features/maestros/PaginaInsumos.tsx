@@ -181,9 +181,7 @@ export function FormularioInsumo({
               label="Código interno"
               placeholder="MP-0001"
               description={
-                editando
-                  ? 'Si tiene lotes o stock, el cambio pasa solo a sus lotes y al stock.'
-                  : undefined
+                editando ? 'Cambia también en sus lotes y en el stock.' : undefined
               }
               {...form.getInputProps('codigo_interno')}
             />
@@ -243,7 +241,7 @@ export function FormularioInsumo({
                 <NumberInput
                   label="Capacidad del envase"
                   placeholder="15"
-                  description="Cuánto producto entra. Vacía si no contiene (tapas, pinceles)."
+                  description="Vacía si no lleva producto (tapas, pinceles)."
                   min={0}
                   decimalScale={3}
                   decimalSeparator=","
@@ -290,17 +288,17 @@ export function FormularioInsumo({
         <Stack gap="sm">
           <Switch
             label="Exige protocolo de análisis del fabricante"
-            description="Sin protocolo cargado, no se puede recepcionar este insumo."
+            description="Sin protocolo no se puede recepcionar."
             {...form.getInputProps('requiere_protocolo', { type: 'checkbox' })}
           />
           <Switch
             label="Es pigmento: se pesa al recibirlo"
-            description="Solo pigmentos. No tiene que ver con la unidad: un aceite o un extracto va sin tildar."
+            description="Solo pigmentos: un aceite o un extracto va sin tildar."
             {...form.getInputProps('requiere_pesada_recepcion', { type: 'checkbox' })}
           />
           <Switch
             label="Inflamable"
-            description="Va al depósito exterior certificado."
+            description="Va al depósito exterior."
             {...form.getInputProps('es_inflamable', { type: 'checkbox' })}
           />
           {/* Dar de baja manteniendo apretado (2026-11-06): no se hace de un toque.
@@ -328,13 +326,13 @@ export function FormularioInsumo({
                 Mantené apretado para dar de baja
               </HoldButton>
               <Text size="xs" c="dimmed">
-                No se borra: queda inactivo y los registros que lo citan quedan intactos.
+                No se borra: queda inactivo.
               </Text>
             </Stack>
           ) : editando ? (
             <Switch
               label="Activo"
-              description="Un insumo no se borra, se desactiva. Los registros que lo citan quedan intactos."
+              description="Activalo para volver a usarlo."
               {...form.getInputProps('activo', { type: 'checkbox' })}
             />
           ) : null}
@@ -408,7 +406,7 @@ export function PaginaInsumos() {
     <>
       <EncabezadoPagina
         titulo="Catálogo de insumos"
-        descripcion="Cada ficha define el circuito del material: qué exige al recibirlo y a qué depósito va."
+        descripcion="Qué exige cada insumo al recibirlo y a qué depósito va."
         acciones={
           puedeCrear ? (
             <Button leftSection={<IconPlus size={18} />} onClick={abrirAlta}>
@@ -432,7 +430,7 @@ export function PaginaInsumos() {
           <Vacio
             icono={IconFlask}
             titulo="El catálogo está vacío"
-            descripcion="Cargá los insumos que la planta recibe. Sin catálogo no se puede registrar una recepción."
+            descripcion="Cargá insumos para poder registrar recepciones."
             accion={
               puedeCrear ? (
                 <Button
@@ -494,7 +492,7 @@ export function PaginaInsumos() {
                               : ''}
                           </Text>
                         ) : (
-                          <Tooltip label="Pendiente de confirmación en planta. Sin unidad no se puede recepcionar este insumo.">
+                          <Tooltip label="Falta confirmarla en planta. Sin unidad no se puede recepcionar.">
                             <Text size="sm" c="dimmed">
                               sin definir
                             </Text>

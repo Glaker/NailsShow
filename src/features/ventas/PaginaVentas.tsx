@@ -125,7 +125,7 @@ export function PaginaVentas() {
     <>
       <EncabezadoPagina
         titulo="Ventas"
-        descripcion="Los pedidos mayoristas, como en la planilla. El monto, el descuento y lo que hay en Calle 5 salen solos."
+        descripcion="Pedidos mayoristas."
         acciones={
           <Button
             component={Link}

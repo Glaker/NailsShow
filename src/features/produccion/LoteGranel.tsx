@@ -30,7 +30,7 @@ export function SelectLoteGranel({
   return (
     <Select
       label="Lote del granel (opcional)"
-      description="El bidón o lote con que se hace esta orden. Al descontar, sale primero de ése."
+      description="El bidón de esta orden: al descontar stock, sale primero de ahí."
       placeholder={
         lotes.isLoading
           ? 'Cargando…'

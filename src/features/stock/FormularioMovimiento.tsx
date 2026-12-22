@@ -48,10 +48,7 @@ const esquema = z
       .number({ message: 'Indicá la cantidad.' })
       .positive('La cantidad tiene que ser mayor que cero.'),
     motivoTipo: z.enum(MOTIVOS).nullable(),
-    motivo: z
-      .string()
-      .trim()
-      .min(10, 'Escribí el motivo: un movimiento sin explicación no se puede auditar.'),
+    motivo: z.string().trim().min(10, 'Escribí el motivo, con al menos 10 letras.'),
   })
   .superRefine((v, ctx) => {
     if (TIPOS_CON_MOTIVO_TIPIFICADO.includes(v.tipo) && !v.motivoTipo) {
@@ -136,7 +133,7 @@ export function FormularioMovimiento({ posicion, onListo, tipoInicial }: Props) 
           min={0}
           decimalScale={3}
           hideControls
-          description="Siempre en positivo. El signo lo determina el tipo."
+          description="Siempre en positivo."
           {...form.getInputProps('cantidad')}
         />
 
@@ -155,7 +152,7 @@ export function FormularioMovimiento({ posicion, onListo, tipoInicial }: Props) 
           withAsterisk
           autosize
           minRows={2}
-          placeholder="Qué pasó y por qué corresponde este movimiento."
+          placeholder="Qué pasó"
           {...form.getInputProps('motivo')}
         />
 
@@ -166,9 +163,8 @@ export function FormularioMovimiento({ posicion, onListo, tipoInicial }: Props) 
             radius="md"
             icon={<IconAlertTriangle size={18} />}
           >
-            En esta posición hay {numero(saldo, 3)} {posicion.unidad}. El sistema va a
-            rechazar el movimiento: el saldo no puede quedar negativo. Si lo que hay no
-            coincide con lo registrado, hacé primero un ajuste de más.
+            No alcanza: hay {numero(saldo, 3)} {posicion.unidad}. Si en el depósito hay
+            más, registrá primero un ajuste de más.
           </Alert>
         ) : null}
 

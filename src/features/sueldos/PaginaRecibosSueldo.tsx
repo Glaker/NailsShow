@@ -151,7 +151,7 @@ function Resumen({
   return (
     <Paper withBorder p="md">
       <Group justify="space-between" mb="sm">
-        <Title order={3} tt="capitalize">
+        <Title order={3}>
           {empleado.nombre} · {nombreMes(mes)}
         </Title>
         <Badge color={cerrada ? 'green' : 'yellow'} size="lg">
@@ -333,8 +333,8 @@ function ValoresBase({
         </Text>
         {disabled ? (
           <Text size="xs" c="dimmed" mt="xs">
-            El mes está cerrado: sus valores quedaron congelados. Los cambios valen para
-            los meses abiertos.
+            Este mes está cerrado y no cambia. Para editar los valores, elegí un mes
+            abierto.
           </Text>
         ) : null}
       </Collapse>
@@ -360,8 +360,8 @@ function Feriados() {
         Feriados {abierto ? '(ocultar)' : '(mostrar)'}
       </Button>
       <Collapse in={abierto}>
-        <Text size="sm" my="xs">
-          Feriado trabajado se paga ×2. No laborable se trabaja como día común.
+        <Text size="sm" c="dimmed" my="xs">
+          Feriado trabajado: se paga ×2. No laborable: como un día común.
         </Text>
         <Table>
           <Table.Thead>

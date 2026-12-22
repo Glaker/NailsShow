@@ -30,8 +30,7 @@ export function PaginaCotizacionPdf() {
     return (
       <Text c="red">No se pudo cargar la cotización. Probá recargar la página.</Text>
     );
-  if (!cot.data || !pdf)
-    return <Text>La cotización todavía no se emitió: no tiene PDF.</Text>;
+  if (!cot.data || !pdf) return <Text>Todavía no tiene PDF: falta emitirla.</Text>;
   return (
     <>
       <Group justify="space-between" mb="md" className="no-imprimir">

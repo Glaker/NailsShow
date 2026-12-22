@@ -278,8 +278,7 @@ export function calcularLote(
         (sinDensidad.length > 0
           ? ` y no se puede estimar porque faltan densidades de: ${sinDensidad.join(', ')}`
           : '') +
-        '. Un volumen objetivo no se puede convertir a masa: medirla con el densitómetro ' +
-        '(I.50.25) o indicar el objetivo en masa.',
+        '. Medila con el densitómetro (I.50.25) o indicá el objetivo en masa.',
     );
   }
 
@@ -333,8 +332,8 @@ export function calcularLote(
 
   if (renglones.some((r) => r.densidadNoVerificada)) {
     avisos.push(
-      'Hay componentes cuya densidad es un valor de literatura. Para fabricar, reemplazarlo ' +
-        'por el del certificado del lote o por una medición propia.',
+      'Hay densidades de literatura. Para fabricar, usá la del certificado del lote o una ' +
+        'medición propia.',
     );
   }
 

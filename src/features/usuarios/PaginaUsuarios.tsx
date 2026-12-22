@@ -159,7 +159,7 @@ function ModalUsuario({
         {esCliente ? (
           <Select
             label="¿Qué cliente es?"
-            description="La cuenta ve la lista mayorista y solo los pedidos de este cliente."
+            description="Ve la lista mayorista y solo los pedidos de este cliente."
             placeholder="Buscá el cliente"
             searchable
             nothingFoundMessage="Ningún cliente con ese nombre"
@@ -172,7 +172,7 @@ function ModalUsuario({
         ) : (
           <MultiSelect
             label="Roles adicionales"
-            description="Para quien ocupa más de un puesto. Los permisos son la suma de todos los roles."
+            description="Se suman los permisos de todos los roles."
             data={ROLES.filter((r) => r !== rol && r !== 'CLIENTE').map((r) => ({
               value: r,
               label: etiquetaRol(r),
@@ -193,7 +193,7 @@ function ModalUsuario({
 
         <Switch
           label="Cuenta habilitada"
-          description="Un usuario no se elimina, se desactiva: la ficha y su historial quedan."
+          description="Si la deshabilitás, la persona pierde el acceso. Su historial queda."
           checked={activo}
           onChange={(e) => setActivo(e.currentTarget.checked)}
         />
@@ -204,28 +204,25 @@ function ModalUsuario({
           radius="md"
           icon={<IconInfoCircle size={18} />}
         >
-          El rol viaja en la credencial. El cambio se aplica cuando la persona renueva su
-          sesión: puede hacerlo desde su menú, con «Actualizar permisos».
+          El cambio se aplica cuando la persona toca «Actualizar permisos» en su menú.
         </Alert>
 
         {esUnoMismo ? (
           <Alert color="estadoCuarentena" variant="light" radius="md">
-            Estás editando tu propia cuenta. Si te quitás el rol de administrador del
-            sistema, vas a perder el acceso a esta pantalla.
+            Es tu propia cuenta. Si te quitás el rol de administrador del sistema, perdés
+            el acceso a esta pantalla.
           </Alert>
         ) : null}
 
         {autoBaja ? (
           <Text size="sm" c="red.8" fw={600}>
-            No podés desactivar tu propia cuenta: te quedarías sin acceso. Pedíselo a otra
-            persona administradora.
+            No podés desactivar tu propia cuenta. Pedíselo a otra persona administradora.
           </Text>
         ) : null}
 
         {sinCliente ? (
           <Text size="sm" c="orange.8" fw={600}>
-            Una cuenta Cliente tiene que estar vinculada a su cliente para guardarla.
-            Elegilo arriba.
+            Para guardar, elegí arriba el cliente de esta cuenta.
           </Text>
         ) : null}
 
@@ -289,7 +286,7 @@ export function PaginaUsuarios() {
     <>
       <EncabezadoPagina
         titulo="Usuarios"
-        descripcion="Quién tiene cuenta y con qué rol. Un usuario nunca se elimina: se desactiva y su historial queda."
+        descripcion="Un usuario nunca se elimina: se desactiva y su historial queda."
       />
 
       <Paper
@@ -300,8 +297,7 @@ export function PaginaUsuarios() {
           <Skeleton h={240} />
         ) : usuarios.isError ? (
           <Alert color="red" m="md">
-            No se pudo cargar la lista de usuarios. Recargá la página; si sigue igual,
-            avisale al administrador.
+            No se pudo cargar la lista de usuarios. Recargá la página.
           </Alert>
         ) : (usuarios.data ?? []).length === 0 ? (
           <Vacio icono={IconUsers} titulo="Sin usuarios" />

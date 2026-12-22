@@ -109,7 +109,7 @@ export function PaginaConteo() {
       <Box className="no-imprimir">
         <EncabezadoPagina
           titulo="Conteo de inventario"
-          descripcion="Se imprime la planilla, se cuenta en el depósito y se carga lo contado. El saldo pasa a lo que se contó."
+          descripcion="Imprimí la planilla, contá y cargá: el saldo pasa a ser lo contado."
           acciones={
             <Button
               variant="default"
@@ -129,12 +129,9 @@ export function PaginaConteo() {
           radius="md"
           icon={<IconInfoCircle size={18} />}
         >
-          El saldo de las materias primas es <b>provisorio</b>: se tomó un envase de cada
-          una con el contenido de la planilla (el monómero, un tacho de 200 L; el agua, un
-          bidón de 10 L). Hasta que se cuenten, los faltantes de los pedidos se calculan
-          sobre esa estimación. Las fragancias y algunas materias primas no tienen
-          provisorio y hay que contarlas. Se cuenta todo lo que hay del insumo, en
-          cualquier depósito.
+          El saldo <b>provisorio</b> es una estimación: un envase por materia prima. Hasta
+          contarla, los faltantes de los pedidos salen de ahí. Contá todo lo que hay del
+          insumo, sumando todos los depósitos.
         </Alert>
 
         <Group gap="sm" wrap="wrap" align="flex-end">

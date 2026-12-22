@@ -70,7 +70,7 @@ export function AvisoFaltantes() {
         )
         .join(
           '; ',
-        )}${nuevos.length > 4 ? '…' : ''}. El sistema dice que hay stock: confirmalo en el depósito y consultale al cliente. Tocá para verlos.`,
+        )}${nuevos.length > 4 ? '…' : ''}. Confirmá el stock en el depósito y consultale al cliente. Tocá para verlos.`,
       style: { cursor: 'pointer' },
       onClick: () => void navigate('/ventas?vista=faltantes'),
     });
@@ -96,8 +96,7 @@ export function PanelFaltantes({ vista }: { vista: 'ventas' | 'produccion' }) {
     return vista === 'ventas' && faltantes.isSuccess ? (
       <Paper withBorder radius="lg" p="md">
         <Text size="sm" c="dimmed">
-          No hay faltantes pendientes: todo lo pedido se entregó, se agregó a otro pedido
-          o se descartó.
+          No hay faltantes pendientes.
         </Text>
       </Paper>
     ) : null;
@@ -125,8 +124,7 @@ export function PanelFaltantes({ vista }: { vista: 'ventas' | 'produccion' }) {
           Faltantes de pedidos despachados
         </Text>
         <Text size="sm" c="dimmed" mb="sm">
-          Lo que los clientes pidieron y no se les pudo entregar. Ventas decide si se lo
-          vuelve a ofrecer; acá se ve qué falta producir.
+          Lo que se pidió y no se pudo entregar.
         </Text>
         <Table verticalSpacing="xs" striped>
           <Table.Thead>
@@ -175,13 +173,12 @@ export function PanelFaltantes({ vista }: { vista: 'ventas' | 'produccion' }) {
         <Alert color="estadoAprobado" variant="light" mb="sm">
           Según el sistema hay stock para completar {completables}{' '}
           {completables === 1 ? 'faltante' : 'faltantes'}: confirmalo en el depósito (lo
-          armado sin reservar no se descuenta) y consultale al cliente si lo quiere.
-          Cuando cargues su próximo pedido, la app te ofrece agregarlo.
+          armado sin reservar no se descuenta) y consultale al cliente. Lo agregás al
+          cargar su próximo pedido.
         </Alert>
       ) : (
         <Text size="sm" c="dimmed" mb="sm">
-          Lo que el cliente pidió y no se le pudo entregar. Cuando cargues su próximo
-          pedido, la app te ofrece agregarlo.
+          Los podés agregar al cargar el próximo pedido del cliente.
         </Text>
       )}
       <Table verticalSpacing="xs" striped>

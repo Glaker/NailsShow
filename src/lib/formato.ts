@@ -35,6 +35,7 @@ export function fechaHora(valor: string | Date | null | undefined): string {
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
+    hourCycle: 'h23',
     minute: '2-digit',
     timeZone: ZONA,
   }).format(d);

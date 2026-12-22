@@ -64,8 +64,7 @@ const esquema = z
       ctx.addIssue({
         code: 'custom',
         path: ['tipo_documento'],
-        message:
-          'A un Responsable Inscripto o Monotributo se le factura A: hace falta el CUIT.',
+        message: 'Se le factura A: hace falta el CUIT.',
       });
     }
     if (v.tipo_documento === 'SIN_IDENTIFICAR') {
@@ -219,9 +218,7 @@ export function FormularioCliente({
             }}
             error={
               form.errors.numero_documento ??
-              (mismoDocumento
-                ? `Ya está cargado: ${mismoDocumento.razon_social}. No se carga dos veces.`
-                : null)
+              (mismoDocumento ? `Ya está cargado: ${mismoDocumento.razon_social}.` : null)
             }
           />
         </Group>

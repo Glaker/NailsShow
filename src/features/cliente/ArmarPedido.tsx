@@ -742,7 +742,7 @@ function ResumenPedido({
                 Producto que ya no está en la lista
               </Text>
               <Text size="xs" c="dimmed">
-                {numero(c, 0)} u. Sacalo para poder enviar el pedido.
+                {numero(c, 0)} u. Sacalo para enviar el pedido.
               </Text>
             </div>
             <ActionIcon
@@ -764,7 +764,7 @@ function ResumenPedido({
                 Caja que ya no está en la lista · {etiquetaOpcion(opcion)}
               </Text>
               <Text size="xs" c="dimmed">
-                {textoCajas(opcion, c)}. Sacala para poder enviar el pedido.
+                {textoCajas(opcion, c)}. Sacala para enviar el pedido.
               </Text>
             </div>
             <ActionIcon
@@ -1048,8 +1048,7 @@ function Festejo({
           </ThemeIcon>
           <Title order={1}>{editado ? '¡Cambios guardados!' : '¡Pedido enviado!'}</Title>
           <Text size="lg">
-            Ya le llegó a Ventas. En «Mis pedidos» ves en qué está y, mientras lo revisan,
-            podés corregirlo.
+            Ya le llegó a Ventas. Mientras lo revisan, podés corregirlo en «Mis pedidos».
           </Text>
           <Button size="xl" radius="xl" color="grape" onClick={onCerrar}>
             Ver mis pedidos

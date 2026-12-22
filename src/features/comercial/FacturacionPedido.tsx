@@ -112,9 +112,8 @@ export function ClienteDelPedido({ pedido }: { pedido: PedidoRow }) {
             title: 'Asignar cliente al pedido',
             children: (
               <Text size="sm">
-                Vas a facturar este pedido a <b>{elegido.razon_social}</b> (Factura{' '}
-                {claseFactura(elegido.condicion_iva)}). Una vez asignado no se puede
-                cambiar.
+                Este pedido se factura a <b>{elegido.razon_social}</b> (Factura{' '}
+                {claseFactura(elegido.condicion_iva)}). Después no se puede cambiar.
               </Text>
             ),
             labels: { confirm: 'Asignar', cancel: 'Volver' },
@@ -381,8 +380,8 @@ export function SeccionFactura({
                 , a nombre de <b>{emisor.razon_social}</b>
               </>
             ) : null}
-            . Se pide el CAE a ARCA: una factura autorizada no se modifica ni se borra; se
-            corrige con nota de crédito.
+            . Si ARCA la autoriza, no se modifica ni se borra: se corrige con nota de
+            crédito.
           </Text>
           {sinImprimir.length > 0 ? (
             <Text size="sm" c="estadoEnAnalisis">
@@ -509,7 +508,7 @@ export function SeccionFactura({
           </Alert>
         ) : lista.length === 0 ? (
           <Text size="sm" c="dimmed">
-            Todavía no se emitió factura para este pedido.
+            Sin facturas emitidas.
           </Text>
         ) : (
           <Table.ScrollContainer minWidth={640}>
@@ -631,9 +630,8 @@ export function SeccionFactura({
         <Stack gap="md">
           <Text size="sm">
             Se emite una nota de crédito por el total (
-            {pesos(Number(anulando?.importe_total ?? 0))}) que anula la factura entera.
-            Después, el pedido se puede volver a facturar. La nota de crédito autorizada
-            tampoco se modifica ni se borra.
+            {pesos(Number(anulando?.importe_total ?? 0))}) que anula la factura entera. No
+            se puede deshacer, pero el pedido se puede volver a facturar.
           </Text>
           <Textarea
             label="Motivo"

@@ -4,7 +4,7 @@ import { Alert, Button } from '@mantine/core';
 export function ErrorCarga({ onReintentar }: { onReintentar: () => void }) {
   return (
     <Alert color="red" title="No se pudieron cargar los datos">
-      Revisá la conexión y volvé a intentar.{' '}
+      Revisá la conexión.{' '}
       <Button size="xs" variant="light" color="red" ml="xs" onClick={onReintentar}>
         Reintentar
       </Button>

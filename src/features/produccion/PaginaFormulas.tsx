@@ -103,19 +103,19 @@ export function FormularioNuevaFormula({
         <TextInput
           label="Variedad"
           placeholder="Opcional: color, terminación, línea"
-          description="Distingue dos fórmulas del mismo producto base."
+          description="Distingue dos fórmulas del mismo producto."
           {...form.getInputProps('variedad')}
         />
         <TextInput
           label="Código ME"
           placeholder="Opcional"
-          description="Código interno de la fórmula maestra, si ya está asignado."
+          description="Código interno de la fórmula maestra."
           {...form.getInputProps('codigo_me')}
         />
         <TextInput
           label="Versión"
           withAsterisk
-          description="v1 para la primera fórmula de este producto y variedad. Una fórmula vigente no se edita: la corrección es una versión nueva."
+          description="1 para la primera fórmula de este producto y variedad."
           {...form.getInputProps('version')}
         />
 
@@ -128,7 +128,7 @@ export function FormularioNuevaFormula({
           <Stack gap="xs">
             <Select
               label="Copiar de una fórmula vigente"
-              description="Opcional: si es igual a la de otro producto, nace con sus componentes y la ajustás."
+              description="Opcional: trae sus componentes y después la ajustás."
               placeholder="Desde cero"
               searchable
               clearable
@@ -210,7 +210,7 @@ export function PaginaFormulas() {
     <>
       <EncabezadoPagina
         titulo="Fórmulas de fabricación"
-        descripcion="Fórmula maestra en %P/P (PG.60.8), por producto. La calculadora de lote explota la que elijas."
+        descripcion="Fórmula maestra de cada producto (PG.60.8)."
         acciones={
           puedeEditar ? (
             <Button leftSection={<IconPlus size={18} />} onClick={modal.open}>
@@ -232,7 +232,7 @@ export function PaginaFormulas() {
         <Skeleton h={260} />
       ) : formulas.isError ? (
         <Text c="red" size="sm">
-          No se pudieron cargar las fórmulas. Probá recargar la página.
+          No se pudieron cargar las fórmulas. Recargá la página.
         </Text>
       ) : grupos.length === 0 && busqueda.trim() ? (
         <Text c="dimmed" size="sm">
@@ -243,7 +243,7 @@ export function PaginaFormulas() {
           <Vacio
             icono={IconFlask}
             titulo="Todavía no hay fórmulas cargadas"
-            descripcion="Dirección Técnica carga acá la fórmula maestra de cada producto: el punto de partida de la calculadora de lote."
+            descripcion="Las cargan Dirección Técnica y Gerencia de Producción."
             accion={
               puedeEditar ? (
                 <Button

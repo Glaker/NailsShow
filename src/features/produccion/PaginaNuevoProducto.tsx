@@ -124,8 +124,7 @@ function CopiarDeOtro({
           Copiar como borrador
         </Button>
         <Text size="xs" c="dimmed">
-          Queda como borrador de este producto: lo podés cambiar todo antes de que
-          Dirección Técnica lo apruebe.
+          Podés cambiar todo antes de que Dirección Técnica lo apruebe.
         </Text>
       </Stack>
     </Paper>
@@ -150,7 +149,7 @@ function NoLaSe({
         radius="md"
         icon={<IconHelpCircle size={18} />}
       >
-        Se lo pediste a Dirección Técnica: lo ve en sus pendientes y lo carga acá mismo.
+        Se lo pediste a Dirección Técnica: lo ve en sus pendientes.
       </Alert>
     );
   return (
@@ -545,8 +544,7 @@ export function PaginaNuevoProducto() {
                         />
                       ) : (
                         <Text size="sm" c="dimmed">
-                          Para cargarlo o copiarlo, primero la fórmula (paso 2): el
-                          procedimiento va con ella.
+                          Primero cargá la fórmula (paso 2).
                         </Text>
                       )}
                     </>
@@ -587,7 +585,7 @@ export function PaginaNuevoProducto() {
                       extra={
                         <TextInput
                           label="Código de la nueva"
-                          description="El del documento de este producto, p. ej. I-E.50.12"
+                          description="El del documento, p. ej. I-E.50.12"
                           value={codigoPoe}
                           onChange={(e) => setCodigoPoe(e.currentTarget.value)}
                         />
@@ -615,8 +613,8 @@ export function PaginaNuevoProducto() {
               <>
                 <Stack gap="sm">
                   <Text size="sm" c="dimmed">
-                    El costo de cada envase y etiqueta se carga en el paso 3; acá, el de
-                    las materias primas de la fórmula.
+                    Acá va el costo de las materias primas; el de envases y etiquetas, en
+                    el paso 3.
                   </Text>
                   <CostosFormula productoId={productoId} />
                   <Anchor

@@ -103,14 +103,14 @@ export function ListaOrdenes() {
         <Skeleton h={240} />
       ) : ordenes.isError ? (
         <Alert color="red" title="No se pudieron cargar las órdenes">
-          Probá recargar la página. Si sigue fallando, avisá a Sistemas.
+          Recargá la página. Si sigue fallando, avisá a Sistemas.
         </Alert>
       ) : filas.length === 0 ? (
         <Paper withBorder style={{ borderColor: 'var(--superficie-borde)' }}>
           <Vacio
             icono={IconClipboardList}
             titulo="Todavía no hay órdenes de producción"
-            descripcion="Abrí una por lote: toma la fórmula, arma el número de lote según I.40.25 y guía cada etapa."
+            descripcion="Abrí una por lote con «Producción», arriba."
           />
         </Paper>
       ) : (
@@ -189,7 +189,7 @@ export function ListaOrdenes() {
         <Stack gap="md">
           <TextInput
             label="Motivo"
-            description="Queda registrado en la orden anulada."
+            description="La orden queda anulada."
             data-autofocus
             value={motivoDescarte}
             onChange={(e) => setMotivoDescarte(e.currentTarget.value)}
@@ -431,7 +431,6 @@ export function ModalAbrirOrden({
         ) : null}
         <Select
           label="Producto"
-          description="La fórmula la trae el sistema"
           withAsterisk
           searchable
           clearable
@@ -502,14 +501,13 @@ export function ModalAbrirOrden({
               </Group>
               {sinGranel ? (
                 <Text size="sm">
-                  La orden va en unidades: descuenta solo los materiales del producto (por
-                  ejemplo, la toalla y la estampa). Sin pesada, elaboración ni control del
-                  granel; el producto terminado se controla y libera como siempre.
+                  La orden va en unidades y descuenta solo los materiales del producto.
+                  Sin pesada, elaboración ni control del granel; el producto terminado se
+                  controla y libera igual.
                 </Text>
               ) : sinFormula ? (
                 <Select
                   label="¿Qué granel se envasa?"
-                  description="La pesada va a registrar qué lote de ese granel se usó."
                   searchable
                   limit={60}
                   data={(insumos.data ?? [])
@@ -527,8 +525,7 @@ export function ModalAbrirOrden({
                 />
               ) : (
                 <Text size="sm">
-                  Si cargás la fórmula en la otra pestaña, volvé y elegí el producto de
-                  nuevo.
+                  Después de cargar la fórmula, volvé y elegí el producto de nuevo.
                 </Text>
               )}
             </Stack>
@@ -548,7 +545,7 @@ export function ModalAbrirOrden({
               <Select
                 style={{ flex: 1 }}
                 label="Especificación"
-                description="Contra la que se controla el producto terminado. Un borrador lo aprueba la DT."
+                description="Contra la que se controla el producto terminado."
                 clearable
                 searchable
                 nothingFoundMessage="Sin coincidencias: cargala con «Nueva»"
@@ -657,7 +654,7 @@ export function ModalAbrirOrden({
           />
           <TextInput
             label="Vencimiento (MM/AA)"
-            description="Por defecto, dos años después de la elaboración"
+            description="Por defecto, 2 años desde la elaboración"
             placeholder="10/28"
             value={textoVenc}
             onChange={(e) => setVencimiento(e.currentTarget.value)}
@@ -690,7 +687,7 @@ export function ModalAbrirOrden({
             label="Unidades a producir"
             description={
               otro
-                ? 'Si las cargás, la producción se suma a la planificación de ese día.'
+                ? 'Se suman a la planificación de ese día.'
                 : 'Con la cantidad por unidad, calcula la teórica.'
             }
             min={1}
@@ -728,7 +725,7 @@ export function ModalAbrirOrden({
           <b>
             P{n(partida)} {vencValido ? textoVenc : '…'}
           </b>{' '}
-          (I.40.25, borrador: R-08)
+          (I.40.25, borrador)
         </Text>
         <Group justify="flex-end">
           <Button

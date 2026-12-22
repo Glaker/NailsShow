@@ -71,8 +71,8 @@ export function VentasEsperandoFecha({ pedidos }: { pedidos: PedidoConConteoRow[
         {enVentas ? (
           <Text size="sm" c="dimmed">
             {enVentas === 1
-              ? '1 con fecha propuesta, esperando que Ventas la apruebe'
-              : `${enVentas} con fecha propuesta, esperando que Ventas las apruebe`}
+              ? '1 con fecha propuesta, falta que Ventas la apruebe'
+              : `${enVentas} con fecha propuesta, falta que Ventas las apruebe`}
           </Text>
         ) : null}
       </Group>
@@ -224,8 +224,8 @@ function FormularioFecha({
   return (
     <Stack gap="md">
       <Text size="sm">
-        Sale de <b>{nombreOrigen}</b>. Lo que hay en stock reservalo acá; la fecha es solo
-        para lo que hay que producir. Si reservás todo, el pedido queda aprobado para hoy.
+        Sale de <b>{nombreOrigen}</b>. Reservá lo que hay en stock; la fecha es solo para
+        lo que hay que producir.
       </Text>
       {yaReservados > 0 ? (
         <Text size="sm" c="teal.8" fw={600}>
@@ -360,8 +360,8 @@ function FormularioFecha({
       />
       {demoraPosterior ? (
         <Alert color="orange" variant="light">
-          Un producto demora más que la fecha del pedido entero. Corré la fecha del pedido
-          a la del producto más demorado.
+          Un producto demora más que el pedido entero: corré la fecha del pedido a la del
+          producto más demorado.
         </Alert>
       ) : null}
       {descartando ? (

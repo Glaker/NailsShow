@@ -139,7 +139,7 @@ export function PaginaLiberacion() {
         <Skeleton h={240} />
       ) : ordenes.isError ? (
         <Alert color="red" title="No se pudieron cargar las órdenes">
-          Probá recargar la página. Si sigue fallando, avisá a Sistemas.
+          Recargá la página. Si sigue fallando, avisá a Sistemas.
         </Alert>
       ) : (
         <Stack gap="xl">

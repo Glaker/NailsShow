@@ -83,8 +83,7 @@ const esquemaComponente = z
     },
   )
   .refine((v) => !v.se_mide_a_volumen || Boolean(v.densidad_id), {
-    message:
-      'Se carga con probeta: elegí la densidad, sin ella no se puede calcular el volumen',
+    message: 'Se mide con probeta: elegí la densidad para calcular el volumen',
     path: ['densidad_id'],
   });
 
@@ -275,7 +274,7 @@ function FormularioComponente({
         {form.values.origen === 'CATALOGO' || form.values.se_mide_a_volumen ? (
           <Select
             label="Densidad del componente"
-            description="Viene la del insumo, si tiene. Con ella la calculadora da el volumen de este componente a la temperatura del lote."
+            description="Viene la del insumo, si tiene. Sirve para calcular el volumen."
             withAsterisk={form.values.se_mide_a_volumen}
             searchable
             clearable
@@ -303,7 +302,7 @@ function FormularioComponente({
 
         <TextInput
           label="Etapa"
-          placeholder="Opcional: fase de carga, si corresponde"
+          placeholder="Opcional: fase de carga"
           {...form.getInputProps('etapa')}
         />
 
@@ -386,13 +385,12 @@ function ResumenPorcentajes({ componentes }: { componentes: FormulaComponenteRow
       </Group>
       {csp && restante < 0 ? (
         <Text size="xs" c="estadoRechazado" mt={4}>
-          Los demás componentes ya suman más de 100 %: al csp no le queda nada. La base va
-          a rechazar el paso a vigente.
+          Los demás componentes suman más de 100 %: así no puede pasar a vigente.
         </Text>
       ) : null}
       {!csp && Math.abs(suma - 100) > 1e-4 ? (
         <Text size="xs" c="estadoEnAnalisis" mt={4}>
-          Sin csp, la suma tiene que dar exactamente 100 % para poder pasar a vigente.
+          Sin csp, la suma tiene que dar exactamente 100 % para pasar a vigente.
         </Text>
       ) : null}
     </Paper>
@@ -442,9 +440,9 @@ function PanelDensidadProducto({
         Densidad del producto terminado
       </Title>
       <Text size="sm" c="dimmed" mb="xs">
-        Convierte un volumen objetivo del lote en una masa. Por defecto se usa la estimada
-        por el modelo de mezcla; si la medís con el densitómetro (I.50.25), cargala acá y
-        pasa a usarse esa. En una fórmula vigente es lo único que se puede cambiar.
+        Pasa los litros del lote a kg. Si la medís con el densitómetro (I.50.25), cargala
+        y se usa en lugar de la estimada. En una fórmula vigente es lo único que se puede
+        cambiar.
       </Text>
       <Text size="sm" mb="sm">
         Estimada por el modelo:{' '}
@@ -592,8 +590,8 @@ function PegarDeOtra({
             onChange={(e) => setConProcedimiento(e.currentTarget.checked)}
           />
           <Text size="xs" c="dimmed">
-            Los componentes se agregan al final de los que ya tiene. Queda en borrador: la
-            revisás y la deja vigente Dirección Técnica.
+            Se agregan al final de los componentes que ya tiene. Queda en borrador hasta
+            que Dirección Técnica la deje vigente.
           </Text>
           <Group justify="flex-end">
             <Button
@@ -735,9 +733,8 @@ export function PaginaFormula({ formulaId: embebida }: { formulaId?: string } = 
           <Group justify="space-between" gap="sm" wrap="wrap">
             <Text size="sm">
               Esta fórmula está {f.estado === 'VIGENTE' ? 'vigente' : 'dada de baja'} y no
-              se edita: al editarla se crea la versión siguiente con lo mismo, para
-              corregirla. Cuando Dirección Técnica la deje vigente, esta queda dada de
-              baja.
+              se edita: se corrige en una versión nueva. Cuando Dirección Técnica la deje
+              vigente, esta queda dada de baja.
             </Text>
             <Button
               leftSection={<IconPencil size={16} />}
@@ -756,8 +753,8 @@ export function PaginaFormula({ formulaId: embebida }: { formulaId?: string } = 
         </Alert>
       ) : !puedeEditar ? (
         <Alert color="azul" variant="light" radius="md" mb="md">
-          Estás viendo esta fórmula en modo lectura: la edita Dirección Técnica, y
-          Gerencia de Producción mientras está en borrador.
+          Solo lectura: la edita Dirección Técnica, y Gerencia de Producción mientras está
+          en borrador.
         </Alert>
       ) : null}
 
@@ -797,7 +794,7 @@ export function PaginaFormula({ formulaId: embebida }: { formulaId?: string } = 
       {esDT || esGP ? (
         <Stack gap={4} mt="md">
           <Text size="sm" fw={600}>
-            Contenido de cada unidad del producto terminado
+            Contenido de cada unidad
           </Text>
           <GranelPorUnidad productoId={f.producto_id} />
         </Stack>

@@ -52,7 +52,7 @@ import {
  */
 
 const TEXTO_CABECERA =
-  'Costos fijos y otros gastos del mes al que corresponden (no del pago). Una inversión (máquina, equipo) se carga con su vida útil y se reparte mes a mes: no pega entera en el mes. La nómina de producción se carga en su categoría y no suma como fijo: sólo cuenta la parte que no quedó en el costo de lo vendido.';
+  'Las inversiones se reparten mes a mes según su vida útil. De la nómina de producción sólo suma lo que no quedó en el costo de lo vendido.';
 
 const CLASES: ClaseGasto[] = ['FIJO', 'OPERATIVO', 'INVERSION'];
 const COLOR_CLASE: Record<ClaseGasto, string> = {
@@ -186,7 +186,7 @@ export function PestaniaGastos() {
           <Vacio
             icono={IconReceipt}
             titulo="Todavía no hay gastos cargados"
-            descripcion="Empezá por los costos fijos del mes (alquiler, servicios, sueldos no productivos) y la nómina de producción."
+            descripcion="Empezá por los costos fijos del mes (alquiler, servicios) y la nómina de producción."
           />
         </Paper>
       ) : visibles.length === 0 ? (
@@ -194,7 +194,7 @@ export function PestaniaGastos() {
           <Vacio
             icono={IconSearch}
             titulo="Ningún gasto coincide"
-            descripcion="Probá con otro texto o cambiá el filtro."
+            descripcion="Probá con otro texto o filtro."
           />
         </Paper>
       ) : (
@@ -479,8 +479,7 @@ function FormularioGasto({
       <Stack gap="md">
         {rectifica ? (
           <Text size="sm" c="dimmed">
-            El gasto no se edita: se carga uno nuevo que corrige al anterior. Para
-            quitarlo, corregilo con importe 0.
+            Se carga un gasto nuevo que reemplaza al anterior. Para anularlo, importe 0.
           </Text>
         ) : null}
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
@@ -515,7 +514,7 @@ function FormularioGasto({
         {v.clase === 'INVERSION' ? (
           <NumberInput
             label="Vida útil (meses)"
-            description="Se amortiza en partes iguales: neto / vida útil por mes."
+            description="El neto se reparte en partes iguales por mes."
             required
             min={1}
             max={600}

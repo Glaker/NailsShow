@@ -167,7 +167,7 @@ function InformeAnual() {
             size="lg"
             radius="sm"
           >
-            {anio === este ? 'Año en curso: cierra el 31 de diciembre' : 'Año cerrado'}
+            {anio === este ? 'Año en curso' : 'Año cerrado'}
           </Badge>
         </Group>
         <Button
@@ -179,8 +179,8 @@ function InformeAnual() {
         </Button>
       </Group>
       <Text size="sm" c="dimmed">
-        Cada columna es la semana que cierra ese viernes; sale de las órdenes de
-        producción terminadas (lo rechazado no cuenta).
+        Cada columna es la semana que cierra ese viernes. Cuenta las órdenes terminadas,
+        sin lo rechazado.
       </Text>
       {semanal.isLoading || productos.isLoading ? (
         <Skeleton h={200} />
@@ -205,10 +205,7 @@ export function PaginaInformes() {
   const [desde, hasta] = limitesMes(mes);
   return (
     <>
-      <EncabezadoPagina
-        titulo="Informes y estadísticas"
-        descripcion="Productividad de planta y los informes de producción, para mirar o bajar a Excel."
-      />
+      <EncabezadoPagina titulo="Informes y estadísticas" />
       <Tabs value={vista} onChange={setVista} keepMounted={false} color="azul">
         <Tabs.List mb="lg">
           <Tabs.Tab value="productividad" leftSection={<IconChartBar size={18} />}>

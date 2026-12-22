@@ -115,7 +115,7 @@ export function PantallaIngreso() {
             <Text size="sm" c="dimmed">
               {modo === 'ingreso'
                 ? 'Usá el correo con el que te dieron de alta.'
-                : 'La cuenta queda pendiente de habilitación por el administrador.'}
+                : 'Después la tiene que habilitar el administrador.'}
             </Text>
           </Stack>
 
@@ -192,7 +192,7 @@ export function PantallaIngreso() {
         </Paper>
 
         <Text size="xs" c="dimmed" ta="center">
-          Todo lo que se registre acá queda auditado con autor, momento y valor anterior.
+          Todo registro queda auditado con autor, momento y valor anterior.
         </Text>
       </Stack>
     </Box>

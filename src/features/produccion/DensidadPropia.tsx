@@ -154,8 +154,7 @@ export function DensidadPropia({ onListo }: { onListo: (id: string) => void }) {
             />
           ) : null}
           <Text size="sm" c="dimmed">
-            La calculadora usa este valor a cualquier temperatura, sin corregir por
-            dilatación.
+            Se usa a cualquier temperatura, sin corregir por dilatación.
           </Text>
         </>
       ) : (
@@ -209,8 +208,7 @@ export function DensidadPropia({ onListo }: { onListo: (id: string) => void }) {
             </Text>
           </Group>
           <Text size="sm" c="dimmed">
-            La densidad se calcula a 20 °C con el modelo de mezcla, contracción incluida.
-            La dilatación se toma de la diferencia entre 20 y 30 °C.
+            Se calcula a 20 °C, con la contracción de la mezcla incluida.
           </Text>
         </>
       )}

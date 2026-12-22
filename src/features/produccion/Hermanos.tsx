@@ -66,8 +66,8 @@ export function ProductosHermanos({ productoId }: { productoId: string }) {
         </Group>
       ) : (
         <Text size="sm" c="dimmed">
-          Sin hermanos. Agregá los productos que se envasan del mismo granel (otra
-          presentación): al terminar la orden se carga cuántos salieron de cada uno.
+          Sin hermanos. Agregá los productos que se envasan del mismo granel, en otra
+          presentación.
         </Text>
       )}
       <Select
@@ -178,9 +178,8 @@ export function CorregirReparto({
           {lote.isLoading ? <Text size="sm">Buscando cuánto hay hoy…</Text> : null}
           <Text size="sm">
             Hay <b>{numero(total)}</b> {ordenId ? 'de este lote' : 'sin lote'} entre estos
-            productos. Poné cuántas hay de cada uno; si salieron de más o de menos, la
-            diferencia queda {ordenId ? 'en este mismo lote' : 'sin lote'}. Queda
-            registrado como ajuste, con el motivo.
+            productos. Poné cuántas hay de cada uno; la diferencia queda{' '}
+            {ordenId ? 'en este lote' : 'sin lote'}, como ajuste de stock.
           </Text>
           <CamposReparto
             productos={familia}

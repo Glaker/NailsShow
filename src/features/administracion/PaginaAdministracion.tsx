@@ -109,7 +109,7 @@ export function PaginaAdministracion() {
     <>
       <EncabezadoPagina
         titulo="Administración"
-        descripcion="Lo que hay que resolver hoy: pagos, comprobantes, diferencias y posición del mes."
+        descripcion="Lo que hay que resolver hoy."
       />
       <Stack gap="lg">
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }}>
@@ -118,7 +118,7 @@ export function PaginaAdministracion() {
             valor={pesos(vencido)}
             icono={IconAlertTriangle}
             {...(vencido > 0 ? { color: 'estadoRechazado' } : {})}
-            detalle={`${proximos.length} vencen en los próximos 7 días`}
+            detalle={`${proximos.length} ${proximos.length === 1 ? 'vence' : 'vencen'} en los próximos 7 días`}
             a="/cuentas-proveedores"
           />
           <TarjetaIndicador
@@ -134,14 +134,14 @@ export function PaginaAdministracion() {
             valor={String(sinFactura.length)}
             icono={IconFileInvoice}
             {...(sinFactura.length > 0 ? { color: 'estadoRechazado' } : {})}
-            detalle="Recepciones sin factura cargada"
+            detalle="Recepciones sin factura"
           />
           <TarjetaIndicador
             etiqueta="Diferencias con proveedores"
             valor={String(diferencias.length)}
             icono={IconScale}
             {...(diferencias.length > 0 ? { color: 'estadoEnAnalisis' } : {})}
-            detalle="Según la última conciliación de cada uno"
+            detalle="Según la última conciliación"
             a="/cuentas-proveedores"
           />
           <TarjetaIndicador
@@ -168,7 +168,7 @@ export function PaginaAdministracion() {
             icono={IconUsers}
             detalle={
               sinImputar > 0
-                ? `${pesos(sinImputar)} cobrados sin imputar a una factura`
+                ? `${pesos(sinImputar)} cobrados sin imputar`
                 : 'Todo lo cobrado está imputado'
             }
             a="/cuentas-clientes"
@@ -189,8 +189,7 @@ export function PaginaAdministracion() {
 
         <Alert color="gray" variant="light" icon={<IconInfoCircle size={18} />}>
           <Text size="sm">
-            El stock valorizado todavía no está: falta cargar el costo de cada insumo.
-            Monotributos, sueldos y comercio exterior tampoco están en el sistema.
+            No incluye stock valorizado, monotributos, sueldos ni comercio exterior.
           </Text>
         </Alert>
 
@@ -236,9 +235,8 @@ function FacturasPorCargar({
       title={`Tenés ${filas.length} ${filas.length === 1 ? 'factura' : 'facturas'} por cargar`}
     >
       <Text size="sm" mb="sm">
-        Estas recepciones entraron sin comprobante. Cargalo para que quede el IVA crédito
-        y la deuda con el proveedor. Si de verdad vino sin factura, cargalo como «Sin
-        factura».
+        Cargá el comprobante de cada recepción para registrar el IVA crédito y la deuda.
+        Si vino sin factura, elegí «Sin factura».
       </Text>
       <Table.ScrollContainer minWidth={560}>
         <Table verticalSpacing="xs">

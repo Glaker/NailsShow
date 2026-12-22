@@ -146,7 +146,7 @@ function Formulario({
           {pideDensidad ? (
             <NumberInput
               label="Densidad del granel (g/mL)"
-              description={`Hace falta para pasar a ${enVV ? 'litros' : 'kg'}: la fórmula no tiene densidad.`}
+              description={`Para pasar a ${enVV ? 'litros' : 'kg'}: la fórmula no la tiene.`}
               w={220}
               min={0}
               decimalSeparator=","

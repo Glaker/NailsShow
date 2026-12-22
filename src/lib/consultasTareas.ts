@@ -142,7 +142,7 @@ export const useEmpezarTarea = () =>
 export const useTerminarTarea = () =>
   useMutacion(
     (id: string) => gmp().rpc('terminar_tarea', { p_id: id }),
-    'Listo. Le avisamos a Producción.',
+    'Le avisamos a Producción.',
   );
 
 export const useMarcarVista = () =>

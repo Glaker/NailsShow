@@ -117,8 +117,7 @@ export function CostoAprox({
         Cancelar
       </Button>
       <Text size="xs" c="dimmed" w="100%">
-        Si se compra en kg y el insumo se mide en ml (o al revés), hace falta su densidad
-        para pasarlo.
+        Para pasar de kg a ml (o al revés) hace falta la densidad del insumo.
       </Text>
     </Group>
   );

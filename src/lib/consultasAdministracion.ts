@@ -266,7 +266,7 @@ export const useAnularMovimientoFondos = () =>
       avisarSiFalla(
         comercial().rpc('anular_movimiento_fondos', { p_id: a.id, p_motivo: a.motivo }),
       ),
-    'Movimiento anulado con su inverso.',
+    'Movimiento anulado.',
   );
 
 /** B1 (20261001170000): una transferencia se anula entera, las dos patas en una transacción. */
@@ -286,7 +286,7 @@ export const useAnularPagoProveedor = () =>
       avisarSiFalla(
         comercial().rpc('anular_pago_proveedor', { p_id: a.id, p_motivo: a.motivo }),
       ),
-    'Pago anulado: el egreso se revirtió y la deuda volvió a la cuenta corriente.',
+    'Pago anulado: se revirtió el egreso y volvió la deuda.',
   );
 
 /** B4: anular un cobro (revierte su ingreso; la factura vuelve a pendiente). */
@@ -296,7 +296,7 @@ export const useAnularCobroCliente = () =>
       avisarSiFalla(
         comercial().rpc('anular_cobro_cliente', { p_id: a.id, p_motivo: a.motivo }),
       ),
-    'Cobro anulado: el ingreso se revirtió y la factura volvió a pendiente.',
+    'Cobro anulado: se revirtió el ingreso y la factura quedó pendiente.',
   );
 
 /** B4: anular un comprobante de proveedor (B5: antes, sus pagos y notas de crédito). */
@@ -400,7 +400,7 @@ export const useRegistrarPagoProveedor = () =>
           ...(p.solicitudId === null ? {} : { p_solicitud_id: p.solicitudId }),
         }),
       ),
-    'Pago registrado. El egreso quedó en la cuenta elegida.',
+    'Pago registrado.',
   );
 
 export const useConciliarProveedor = () =>
@@ -487,7 +487,7 @@ export const useRegistrarCobro = () =>
           ...(c.referencia === null ? {} : { p_referencia: c.referencia }),
         }),
       ),
-    'Cobro registrado. El ingreso quedó en la cuenta elegida.',
+    'Cobro registrado.',
   );
 
 /* ------------------------- Solicitudes de pago -------------------------- */
@@ -583,7 +583,7 @@ export const usePagarSolicitudConEgreso = () =>
           ...(p.comprobante === null ? {} : { p_comprobante: p.comprobante }),
         }),
       ),
-    'Solicitud pagada. El egreso quedó en la cuenta elegida.',
+    'Solicitud pagada.',
   );
 
 /* ------------------------------- Reportes ------------------------------- */

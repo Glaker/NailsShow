@@ -97,8 +97,7 @@ export function AppCliente() {
           <Marca size={72} />
           <Title order={2}>¡Ya casi!</Title>
           <Text>
-            Tu cuenta todavía no está vinculada a tu comercio. Avisanos y en un rato la
-            habilitamos.
+            Falta vincular tu cuenta a tu comercio. Avisanos y en un rato la habilitamos.
           </Text>
           <Button variant="default" size="lg" onClick={() => void perfil.refetch()}>
             Ya me avisaron, probar de nuevo
@@ -186,8 +185,7 @@ export function AppCliente() {
           icon={<IconFlask size={20} />}
           title="Modo demostración"
         >
-          Precios reales, pedidos de ejemplo. Lo que envíes acá no se guarda ni le llega a
-          Ventas.
+          Los precios son reales. Lo que envíes no se guarda ni le llega a Ventas.
         </Alert>
       ) : null}
 

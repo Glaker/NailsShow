@@ -82,8 +82,8 @@ export function FormularioProductoTercero({
         icon={<IconInfoCircle size={18} />}
       >
         {modo === 'ETIQUETA'
-          ? 'Se copia lo que lleva el producto de Nail Show (envase, tapa, etiqueta…). Después cambiale la etiqueta por la del cliente en «Qué lleva cada producto». El granel es el mismo: usa la fórmula del producto de Nail Show.'
-          : 'Queda sin lista de materiales: cargala en «Qué lleva cada producto» para que el sistema sepa qué insumos usa.'}
+          ? 'Se copian los materiales del producto de Nail Show y se usa su misma fórmula. Después cambiá la etiqueta por la del cliente en «Qué lleva cada producto».'
+          : 'Queda sin materiales: cargalos en «Qué lleva cada producto».'}
       </Alert>
       <Group justify="flex-end">
         <Button variant="subtle" color="gray" onClick={() => onListo(null)}>

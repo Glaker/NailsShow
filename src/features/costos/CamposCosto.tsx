@@ -225,7 +225,7 @@ export function CamposCosto({
         <Group gap="md" wrap="wrap">
           {valor.tipo_comprobante === 'SIN_COMPROBANTE' ? (
             <Badge color="orange" variant="light">
-              Sin comprobante: sin crédito fiscal, el total es costo
+              Sin crédito fiscal: el total es costo
             </Badge>
           ) : !esA ? (
             <Badge color="gray" variant="light">
@@ -253,7 +253,7 @@ export function CamposCosto({
           {variacion !== null ? (
             <Text size="sm" c={Math.abs(variacion) > 0.05 ? 'orange' : 'dimmed'}>
               {variacion >= 0 ? '+' : ''}
-              {numero(variacion * 100, 1)} % contra el costo de referencia (
+              {numero(variacion * 100, 1)} % contra la referencia (
               {pesos(referencia!.costo_unitario_ars!)})
             </Text>
           ) : null}

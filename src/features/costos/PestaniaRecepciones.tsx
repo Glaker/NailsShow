@@ -55,9 +55,8 @@ export function PestaniaRecepciones() {
   return (
     <Stack gap="md">
       <Text size="sm" c="dimmed">
-        Compara la suma de netos de los lotes con la factura del proveedor (en B y C, el
-        total). No incluye compras sin factura. Tocá una recepción para ver sus costos
-        accesorios.
+        Neto de los lotes contra la factura del proveedor (en B y C, el total); no incluye
+        compras sin factura. Tocá una recepción para ver sus costos accesorios.
       </Text>
 
       {filas.length === 0 ? (
@@ -65,7 +64,7 @@ export function PestaniaRecepciones() {
           <Vacio
             icono={IconReceipt}
             titulo="Sin recepciones para conciliar"
-            descripcion="Cuando se reciba un lote con factura, acá aparece la comparación contra el proveedor."
+            descripcion="Aparecen al recibir un lote con factura."
           />
         </Paper>
       ) : (
@@ -157,7 +156,7 @@ function ContenidoAccesorios({ recepcionId }: { recepcionId: string }) {
 
       {filas.length === 0 ? (
         <Text size="sm" c="dimmed">
-          Esta recepción todavía no tiene costos accesorios.
+          Sin costos accesorios.
         </Text>
       ) : (
         <Paper

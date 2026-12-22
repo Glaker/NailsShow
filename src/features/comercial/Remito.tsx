@@ -230,7 +230,7 @@ export function VistaRemito({
     <Stack gap="md">
       <style>{CSS}</style>
       <Group gap="sm" wrap="wrap">
-        <Tooltip label="Se abre la impresión: elegí «Guardar como PDF». El archivo ya lleva su nombre.">
+        <Tooltip label="En la impresión, elegí «Guardar como PDF».">
           <Button
             variant="default"
             leftSection={<IconDownload size={18} />}
@@ -239,7 +239,7 @@ export function VistaRemito({
             Descargar original
           </Button>
         </Tooltip>
-        <Tooltip label="Se abre la impresión: elegí «Guardar como PDF». El archivo ya lleva su nombre.">
+        <Tooltip label="En la impresión, elegí «Guardar como PDF».">
           <Button
             variant="default"
             leftSection={<IconDownload size={18} />}
@@ -494,8 +494,8 @@ export function ModalRemito({
             onChange={(e) => setObs(e.currentTarget.value)}
           />
           <Text size="sm" c="dimmed">
-            Remito interno «X»: lleva «Documento no válido como factura». Al emitirlo toma
-            número y ya no se modifica.
+            Remito interno «X», no válido como factura. Al emitirlo toma número y ya no se
+            modifica.
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={onCerrar}>
@@ -577,7 +577,7 @@ export function ModalRemitosEmitidos({
         </Text>
       ) : (remitos.data ?? []).length === 0 ? (
         <Text size="sm" c="dimmed">
-          Todavía no se emitieron remitos desde este depósito.
+          Sin remitos emitidos desde este depósito.
         </Text>
       ) : (
         <Table highlightOnHover>

@@ -47,7 +47,7 @@ function sugerencia(lote: LoteVista): {
     return {
       cantidad: 1,
       unidad: 'tubo de ensayo',
-      criterio: 'Un tubo de ensayo (I.50.4)',
+      criterio: 'I.50.4',
       destino: 'CONTRAMUESTRA',
     };
   }
@@ -55,7 +55,7 @@ function sugerencia(lote: LoteVista): {
     return {
       cantidad: 1,
       unidad: 'tubo de ensayo',
-      criterio: 'Un tubo de ensayo (I.50.4)',
+      criterio: 'I.50.4',
       destino: 'CONTRAMUESTRA',
     };
   }
@@ -67,7 +67,7 @@ function sugerencia(lote: LoteVista): {
   return {
     cantidad,
     unidad: lote.unidad ?? '',
-    criterio: '5 % de la cantidad recibida (I.50.4)',
+    criterio: '5 % de lo recibido (I.50.4)',
     destino: 'REUTILIZACION_ENVASE',
   };
 }
@@ -146,7 +146,7 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
     if (desvia && v.justificacion_cantidad.trim() === '') {
       form.setFieldError(
         'justificacion_cantidad',
-        'Si te apartás del tamaño sugerido, hay que decir por qué.',
+        'Explicá por qué no es la cantidad sugerida.',
       );
       return;
     }
@@ -197,13 +197,7 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
           </Paper>
 
           <Stack gap="sm">
-            <div>
-              <Title order={4}>Verificaciones previas</Title>
-              <Text size="xs" c="dimmed">
-                Las cinco son obligatorias y bloqueantes: si alguna da mal, no se
-                muestrea.
-              </Text>
-            </div>
+            <Title order={4}>Verificaciones previas</Title>
 
             <Checkbox
               label="El contenedor está íntegro"
@@ -215,13 +209,12 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
             />
             <Checkbox
               label="El rotulado es correcto"
-              description="El rótulo del material corresponde a lo que dice el registro (I.20.2)"
+              description="Coincide con el registro del material (I.20.2)"
               {...form.getInputProps('rotulado_correcto', { type: 'checkbox' })}
             />
             {exigeCertificado ? (
               <Checkbox
                 label="El lote coincide con el certificado del proveedor"
-                description="Este insumo se recibe con protocolo del fabricante, así que hay contra qué comparar"
                 {...form.getInputProps('lote_coincide_certificado', { type: 'checkbox' })}
               />
             ) : (
@@ -231,13 +224,11 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
                 radius="md"
                 icon={<IconInfoCircle size={17} />}
               >
-                Este insumo no exige protocolo del fabricante, así que no hay certificado
-                contra el cual comparar el lote. La cuarta verificación no aplica.
+                Este insumo no lleva protocolo: no hay certificado que comparar.
               </Alert>
             )}
             <NumberInput
               label="Cantidad de contenedores verificada"
-              description="Cuántos contenedores se controlaron"
               min={0}
               allowDecimal={false}
               {...form.getInputProps('cantidad_contenedores')}
@@ -250,10 +241,8 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
                 radius="md"
                 icon={<IconAlertTriangle size={18} />}
               >
-                Mientras alguna verificación previa no esté conforme, no corresponde
-                muestrear. Si el material está en mal estado o mal rotulado, lo que
-                corresponde es abrir una no conformidad (PG.60.18), no tomar la muestra
-                igual.
+                Tildá todas para poder muestrear. Si alguna da mal, no tomes la muestra:
+                corresponde una no conformidad (PG.60.18).
               </Alert>
             ) : null}
           </Stack>
@@ -283,7 +272,6 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
               <Grid.Col span={{ base: 12, sm: 4 }}>
                 <Select
                   label="Destino del sobrante"
-                  description="Qué se hace con lo que no se usa"
                   data={DESTINOS}
                   allowDeselect={false}
                   {...form.getInputProps('destino_sobrante')}
@@ -294,7 +282,6 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
             {desvia ? (
               <Textarea
                 label="Justificación del tamaño de muestra"
-                description="Se puede apartar del criterio, pero explicando por qué."
                 placeholder="Por qué se tomó una cantidad distinta a la sugerida"
                 autosize
                 minRows={2}
@@ -310,7 +297,7 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
 
             <Textarea
               label="Circunstancia inusual"
-              placeholder="Opcional. Cualquier cosa que se salió de lo habitual."
+              placeholder="Opcional"
               autosize
               minRows={2}
               {...form.getInputProps('circunstancia_inusual')}
@@ -318,8 +305,8 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
 
             <Textarea
               label="Signos de no conformidad observados"
-              description="Lo que se anota acá es lo que después sostiene una no conformidad (PG.60.18)."
-              placeholder="Opcional."
+              description="Respaldan una no conformidad (PG.60.18)."
+              placeholder="Opcional"
               autosize
               minRows={2}
               {...form.getInputProps('signos_no_conformidad')}
@@ -332,8 +319,8 @@ export function FormularioMuestreo({ lote, onListo }: Props) {
 
       <Group justify="space-between" wrap="wrap" gap="sm">
         <Text size="xs" c="dimmed" maw={340}>
-          Al guardar se emite la etiqueta R.50.4.1 de la muestra y el lote pasa a
-          muestreado. El rótulo amarillo del material sigue puesto hasta el análisis.
+          Se emite la etiqueta de la muestra (R.50.4.1) y el lote pasa a muestreado. No
+          saques el rótulo amarillo hasta el análisis.
         </Text>
         <Group gap="sm">
           <Button

@@ -52,7 +52,7 @@ export function PaginaFacturas() {
     <>
       <EncabezadoPagina
         titulo="Facturas"
-        descripcion="Emitidas desde la app. Una factura autorizada no se modifica: se corrige con nota de crédito."
+        descripcion="Emitidas desde la app. Las autorizadas no se modifican: se corrigen con nota de crédito."
       />
       <SegmentedControl
         size="md"
@@ -90,8 +90,7 @@ function ListaFacturas() {
             radius="md"
             icon={<IconInfoCircle size={18} />}
           >
-            Se está facturando en <b>homologación</b> de ARCA, con el CUIT de
-            demostración: estos comprobantes son pruebas y no tienen validez fiscal.
+            Los comprobantes de <b>homologación</b> son pruebas: no tienen validez fiscal.
           </Alert>
         ) : null}
 
@@ -108,14 +107,14 @@ function ListaFacturas() {
             valor={String(todas.filter((f) => f.estado === 'RECHAZADA').length)}
             icono={IconAlertTriangle}
             color="estadoRechazado"
-            detalle="Con el motivo que dio ARCA."
+            detalle="El motivo está en la lista."
           />
           <TarjetaIndicador
             etiqueta="Pendientes"
             valor={String(todas.filter((f) => f.estado === 'PENDIENTE').length)}
             icono={IconFileInvoice}
             color="estadoEnAnalisis"
-            detalle="En curso o sin respuesta: se reintentan desde el pedido, o acá si son de una factura de Holistor."
+            detalle="Sin respuesta de ARCA. Se reintentan desde el pedido; las de Holistor, desde acá."
           />
         </SimpleGrid>
 
@@ -194,6 +193,7 @@ function ListaFacturas() {
                             size="sm"
                             c="azul"
                             fw={600}
+                            style={{ whiteSpace: 'nowrap' }}
                           >
                             {f.pedido.numero}
                           </Text>

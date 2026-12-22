@@ -70,7 +70,7 @@ export function PaginaEficiencia() {
     <Stack gap="lg">
       <EncabezadoPagina
         titulo="Eficiencia"
-        descripcion="Qué productos explican la facturación (Pareto ABC), cuánto deja cada uno, y dónde está la plata parada en stock."
+        descripcion="Qué productos facturan más, cuánto deja cada uno y dónde hay plata parada en stock."
         acciones={
           <Group gap="xs">
             <SegmentedControl
@@ -143,8 +143,8 @@ export function PaginaEficiencia() {
               </Badge>
             ))}
             <Text size="xs" c="dimmed">
-              Cortes: A hasta {pct(corteA)} de la facturación acumulada, B hasta{' '}
-              {pct(corteB)} (los cambia Finanzas en Costos › Parámetros).
+              A: hasta {pct(corteA)} de la facturación acumulada. B: hasta {pct(corteB)}.
+              Se cambian en Costos › Parámetros.
             </Text>
           </Group>
           <SimpleGrid cols={{ base: 1, lg: 2 }}>
@@ -170,8 +170,7 @@ export function PaginaEficiencia() {
                 Facturación × margen
               </Title>
               <Text size="xs" c="dimmed" mb="sm">
-                Un A de margen bajo y un C de margen alto piden decisiones distintas. Sólo
-                productos con costo completo.
+                Sólo productos con costo completo.
               </Text>
               <GraficoMatriz
                 titulo="Participación en la facturación contra margen sobre el precio"
@@ -284,8 +283,7 @@ export function PaginaEficiencia() {
         <Tabs.Panel value="alertas">
           <TablaAlertasPrecio />
           <Text size="xs" c="dimmed" mt="sm">
-            Las variaciones del precio de compra contra la referencia están en Costos ›
-            Avisos.
+            Variaciones del precio de compra: Costos › Avisos.
           </Text>
         </Tabs.Panel>
       </Tabs>

@@ -363,8 +363,8 @@ export function FamiliasFormulas() {
       <Stack gap="md">
         {ps.length > 1 ? (
           <Alert variant="light" color="azul" radius="md">
-            Una sola fórmula para las {ps.length} presentaciones: al dejarla vigente en
-            una, pasa vigente a las demás. Solo cambian las cantidades del lote.
+            Las {ps.length} presentaciones comparten la fórmula: al dejarla vigente en
+            una, queda vigente en todas.
           </Alert>
         ) : null}
         <Presentaciones productos={ps} formulas={fs} />

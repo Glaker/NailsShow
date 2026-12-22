@@ -349,7 +349,7 @@ export function useAnularCotizacion() {
     },
     onSuccess: () => {
       invalidar(qc);
-      avisarExito('Cotización anulada. Queda en el historial.');
+      avisarExito('Cotización anulada.');
     },
     onError: avisarError,
   });
@@ -497,10 +497,7 @@ export function useProponerCatalogo() {
       const { error } = await c().from('solicitudes_catalogo').insert(p);
       if (error) throw error as Error;
     },
-    onSuccess: () =>
-      avisarExito(
-        'Propuesta enviada a Dirección Técnica. El catálogo no cambia hasta que la DT lo cargue.',
-      ),
+    onSuccess: () => avisarExito('Propuesta enviada a Dirección Técnica.'),
     onError: avisarError,
   });
 }
