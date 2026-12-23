@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Alert,
   Badge,
@@ -15,7 +16,13 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core';
-import { IconFileInvoice, IconSearch, IconTruckDelivery } from '@tabler/icons-react';
+import {
+  IconFileInvoice,
+  IconPrinter,
+  IconReceipt,
+  IconSearch,
+  IconTruckDelivery,
+} from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { Vacio } from '@/components/Vacio';
 import { fecha, fechaHora, numero } from '@/lib/formato';
@@ -30,6 +37,7 @@ import {
   type FacturaXCargada,
 } from '@/lib/consultasDespacho';
 import { CargarFacturaX } from './CargarFacturaX';
+import { EmitirFacturaX } from './EmitirFacturaX';
 import { useTieneRol } from '@/features/auth/sesion';
 
 type Vista = 'despachar' | 'historial' | 'facturas';
@@ -55,6 +63,10 @@ export function PaginaDespacho() {
   const [vista, setVista] = useState<Vista>('despachar');
   const [buscar, setBuscar] = useState('');
   const [cargando, setCargando] = useState<{ pedido: string | null } | null>(null);
+  const [emitiendo, setEmitiendo] = useState<{
+    pedidoId: string | null;
+    titulo: string;
+  } | null>(null);
   const [despachando, setDespachando] = useState<FilaVenta | null>(null);
   const [obs, setObs] = useState('');
   const [bajarStock, setBajarStock] = useState(false);
@@ -95,15 +107,27 @@ export function PaginaDespacho() {
     <>
       <EncabezadoPagina
         titulo="Despacho"
-        descripcion="El stock baja recién al cargar la factura."
+        descripcion="El stock baja recién al emitir o cargar la factura."
         acciones={
-          <Button
-            size="md"
-            leftSection={<IconFileInvoice size={20} />}
-            onClick={() => setCargando({ pedido: null })}
-          >
-            Cargar factura
-          </Button>
+          <Group gap="sm">
+            <Button
+              size="md"
+              leftSection={<IconReceipt size={20} />}
+              onClick={() =>
+                setEmitiendo({ pedidoId: null, titulo: 'Emitir factura X sin pedido' })
+              }
+            >
+              Emitir factura X
+            </Button>
+            <Button
+              size="md"
+              variant="light"
+              leftSection={<IconFileInvoice size={20} />}
+              onClick={() => setCargando({ pedido: null })}
+            >
+              Cargar factura
+            </Button>
+          </Group>
         }
       />
       <Group mb="md" gap="sm" wrap="wrap">
@@ -208,10 +232,23 @@ export function PaginaDespacho() {
                           <Button
                             size="sm"
                             variant={fx.length ? 'default' : 'light'}
+                            leftSection={<IconReceipt size={18} />}
+                            onClick={() =>
+                              setEmitiendo({
+                                pedidoId: v.id,
+                                titulo: `Emitir factura X · ${v.numero} · ${v.cliente}`,
+                              })
+                            }
+                          >
+                            Emitir X
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="default"
                             leftSection={<IconFileInvoice size={18} />}
                             onClick={() => setCargando({ pedido: v.id })}
                           >
-                            Factura
+                            Cargar PDF
                           </Button>
                           {vista === 'despachar' && cierraPedidos ? (
                             <Button
@@ -244,6 +281,8 @@ export function PaginaDespacho() {
         pedidos={aprobados}
         pedidoInicial={cargando?.pedido ?? null}
       />
+
+      <EmitirFacturaX destino={emitiendo} cerrar={() => setEmitiendo(null)} />
 
       <Modal
         opened={despachando !== null}
@@ -314,6 +353,7 @@ function TablaFacturas({
     'VENTAS',
     'ADMINISTRACION',
     'GERENCIA_PRODUCCION',
+    'GERENCIA',
   );
   const anular = useAnularFactura();
   const [anulando, setAnulando] = useState<FacturaXCargada | null>(null);
@@ -331,7 +371,7 @@ function TablaFacturas({
         <Vacio
           icono={IconFileInvoice}
           titulo="Todavía no hay facturas cargadas"
-          descripcion="Cargá la primera con «Cargar factura»."
+          descripcion="Hacé la primera con «Emitir factura X» o «Cargar factura»."
         />
       </Paper>
     );
@@ -374,23 +414,40 @@ function TablaFacturas({
                 </Table.Td>
                 <Table.Td>{fechaHora(f.cargada_en)}</Table.Td>
                 <Table.Td>
-                  {f.anulada_en ? (
-                    <Badge color="red" variant="light">
-                      Anulada
-                    </Badge>
-                  ) : anula ? (
-                    <Button
-                      variant="subtle"
-                      color="red"
-                      size="sm"
-                      onClick={() => {
-                        setMotivo('');
-                        setAnulando(f);
-                      }}
-                    >
-                      Anular
-                    </Button>
-                  ) : null}
+                  <Group gap="xs" justify="flex-end" wrap="nowrap">
+                    {f.emitida && !f.emitida.factura_id ? (
+                      <Button
+                        component={Link}
+                        to={`/facturas-x/${f.id}/imprimir`}
+                        size="sm"
+                        variant="light"
+                        leftSection={<IconPrinter size={16} />}
+                      >
+                        Ver / imprimir
+                      </Button>
+                    ) : null}
+                    {f.anulada_en ? (
+                      <Badge color="red" variant="light">
+                        Anulada
+                      </Badge>
+                    ) : f.emitida?.factura_id ? (
+                      <Text size="xs" c="dimmed">
+                        De ARCA: se anula con nota de crédito, en el pedido
+                      </Text>
+                    ) : anula ? (
+                      <Button
+                        variant="subtle"
+                        color="red"
+                        size="sm"
+                        onClick={() => {
+                          setMotivo('');
+                          setAnulando(f);
+                        }}
+                      >
+                        Anular
+                      </Button>
+                    ) : null}
+                  </Group>
                 </Table.Td>
               </Table.Tr>
             ))}

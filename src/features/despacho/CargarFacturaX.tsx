@@ -6,7 +6,6 @@ import {
   FileInput,
   Group,
   Modal,
-  NumberInput,
   SegmentedControl,
   Select,
   Stack,
@@ -23,7 +22,6 @@ import {
 } from '@/lib/facturaX';
 import {
   useActualizarFactura,
-  useCargarConteo,
   useCargarFacturaVenta,
   useCargarFacturaX,
   useFacturaYaCargada,
@@ -34,6 +32,7 @@ import {
   type ResultadoFacturaX,
 } from '@/lib/consultasDespacho';
 import type { FilaVenta } from '@/lib/consultasVentas';
+import { ConteoNegativos } from './ConteoNegativos';
 import { NotaCreditoX } from './NotaCreditoX';
 
 const norm = (s: string | null | undefined) => (s ?? '').trim().toUpperCase();
@@ -81,10 +80,8 @@ export function CargarFacturaX({
   const [pedidoElegido, setPedidoElegido] = useState<string | null>(null);
   const [canalElegido, setCanalElegido] = useState<Canal | null>(null);
   const [resultado, setResultado] = useState<ResultadoFacturaX | null>(null);
-  const [conteo, setConteo] = useState<Record<string, number | string>>({});
   const cargar = useCargarFacturaX();
   const vender = useCargarFacturaVenta();
-  const contar = useCargarConteo();
   const actualizar = useActualizarFactura();
   const yaCargada = useFacturaYaCargada(resultado ? null : factura);
   const repetida = yaCargada.data ?? null;
@@ -183,15 +180,13 @@ export function CargarFacturaX({
   }, [factura, renglones.data, catalogo.data, catalogo.isLoading]);
 
   // Mientras se guarda no se cierra: si no, la respuesta llegaría con el modal ya reiniciado.
-  const ocupado =
-    cargar.isPending || vender.isPending || actualizar.isPending || contar.isPending;
+  const ocupado = cargar.isPending || vender.isPending || actualizar.isPending;
   const salir = () => {
     setFactura(null);
     setErrorPdf(null);
     setPedidoElegido(null);
     setCanalElegido(null);
     setResultado(null);
-    setConteo({});
     setConfirmaIgnorar(false);
     actualizar.reset();
     cerrar();
@@ -226,7 +221,6 @@ export function CargarFacturaX({
   };
 
   const pedido = pedidos.find((p) => p.id === pedidoId);
-  const negativos = resultado?.negativos ?? [];
 
   return (
     <Modal
@@ -251,91 +245,7 @@ export function CargarFacturaX({
               ? `El stock bajó por lo facturado, lo reservado que no salió quedó libre y el pedido ${pedido?.numero ?? ''} quedó despachado.`
               : `El stock de ${(factura && nombreDeposito(factura)) ?? 'Berna'} bajó por lo facturado.`}
           </Alert>
-          {resultado.sin_catalogo ? (
-            <Alert color="orange" variant="light" icon={<IconAlertTriangle size={20} />}>
-              Estos códigos no están en el catálogo y no movieron stock:{' '}
-              {resultado.sin_catalogo}. Avisale a Administración.
-            </Alert>
-          ) : null}
-          {negativos.length ? (
-            <>
-              <Alert
-                color="red"
-                variant="light"
-                icon={<IconAlertTriangle size={20} />}
-                title="Estos SKU quedaron en negativo: contalos"
-              >
-                Contá cuántos hay en el depósito y cargalo: el stock queda como lo
-                contaste.
-              </Alert>
-              <Table verticalSpacing="sm">
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Código</Table.Th>
-                    <Table.Th>Producto</Table.Th>
-                    <Table.Th ta="right">En el sistema</Table.Th>
-                    <Table.Th>Contados</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {negativos.map((n) => (
-                    <Table.Tr key={n.producto_id}>
-                      <Table.Td>{n.codigo}</Table.Td>
-                      <Table.Td>{n.producto}</Table.Td>
-                      <Table.Td ta="right" c="red.8" fw={600}>
-                        {numero(n.saldo)}
-                      </Table.Td>
-                      <Table.Td>
-                        <NumberInput
-                          size="md"
-                          min={0}
-                          allowDecimal={false}
-                          value={conteo[n.producto_id] ?? ''}
-                          onChange={(v) =>
-                            setConteo((c) => ({ ...c, [n.producto_id]: v }))
-                          }
-                          aria-label={`Contados de ${n.codigo}`}
-                        />
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-              <Group justify="flex-end">
-                <Button variant="default" size="md" disabled={ocupado} onClick={salir}>
-                  Contar después
-                </Button>
-                <Button
-                  size="md"
-                  loading={contar.isPending}
-                  disabled={negativos.some(
-                    (n) =>
-                      conteo[n.producto_id] === undefined || conteo[n.producto_id] === '',
-                  )}
-                  onClick={() =>
-                    contar.mutate(
-                      {
-                        depositoId: resultado.deposito_id,
-                        conteos: negativos.map((n) => ({
-                          producto_id: n.producto_id,
-                          cantidad: Number(conteo[n.producto_id]),
-                        })),
-                      },
-                      { onSuccess: salir },
-                    )
-                  }
-                >
-                  Cargar conteo
-                </Button>
-              </Group>
-            </>
-          ) : (
-            <Group justify="flex-end">
-              <Button size="md" onClick={salir}>
-                Listo
-              </Button>
-            </Group>
-          )}
+          <ConteoNegativos resultado={resultado} alTerminar={salir} />
         </Stack>
       ) : (
         <Stack gap="md">

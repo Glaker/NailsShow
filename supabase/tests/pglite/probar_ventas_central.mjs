@@ -277,19 +277,18 @@ await prueba(
   },
 );
 await como('mati@x');
-await prueba('la factura de una venta toma lo despachado, no lo pedido', async () => {
+await prueba('la factura de una venta toma lo pedido (D-factura-x-app-1)', async () => {
   const x = await uno(`select comercial.preparar_factura($1) j`, [p1]);
   const fac = await uno(
-    `select importe_neto from comercial.facturas where pedido_id=$1 and comprobante='FACTURA'`,
+    `select f.id, (select sum(cantidad) from comercial.factura_renglones where factura_id=f.id) c
+       from comercial.facturas f where pedido_id=$1 and comprobante='FACTURA'`,
     [p1],
   );
-  const esperado = await uno(
-    `select round(5 * (select precio_unitario from comercial.pedido_renglones where pedido_id=$1 and producto_id=$2 and not anulado)
-     + 20 * (select precio_unitario from comercial.pedido_renglones where pedido_id=$1 and producto_id=$3 and not anulado), 2) n`,
-    [p1, pack, mono],
+  const pedido = await uno(
+    `select sum(cantidad) c from comercial.pedido_renglones where pedido_id=$1 and not anulado`,
+    [p1],
   );
-  if (!x.j || N(fac.importe_neto) !== N(esperado.n))
-    throw new Error(JSON.stringify({ fac, esperado }));
+  if (!x.j || N(fac.c) !== N(pedido.c)) throw new Error(JSON.stringify({ fac, pedido }));
 });
 await como('silveira@x');
 

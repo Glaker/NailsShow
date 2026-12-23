@@ -16,6 +16,7 @@ import { comercial, supabase } from './supabase';
 import { avisarError, avisarExito } from './consultas';
 import { MODO_PRACTICA } from './practica';
 import { invalidarAdministracion } from './consultasAdministracion';
+import { invalidarFacturasVenta } from './consultasDespacho';
 import { traerTodo } from './traerTodo';
 
 export type Cliente = Database['comercial']['Tables']['clientes']['Row'];
@@ -577,6 +578,8 @@ function refrescarTrasEmitir(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: ['facturas'] });
   void qc.invalidateQueries({ queryKey: ['pedidos'] });
   void qc.invalidateQueries({ queryKey: ['pedido'] });
+  // La autorizada en producción baja el stock (D-factura-x-app-1); su nota lo devuelve.
+  invalidarFacturasVenta(qc);
   invalidarAdministracion(qc);
 }
 
@@ -587,10 +590,18 @@ export function useEmitirFactura() {
     mutationFn: ({
       pedidoId,
       emisorId,
+      cantidades,
     }: {
       pedidoId: string;
       emisorId?: string | null;
-    }) => emitir({ pedido_id: pedidoId, ...(emisorId && { emisor_id: emisorId }) }),
+      /** Solo pedidos de venta: producto_id → cantidad a facturar. */
+      cantidades?: Record<string, number>;
+    }) =>
+      emitir({
+        pedido_id: pedidoId,
+        ...(emisorId && { emisor_id: emisorId }),
+        ...(cantidades && { cantidades }),
+      }),
     onSuccess: (r) => {
       if (r.estado === 'AUTORIZADA')
         avisarExito(`Factura ${r.tipo} autorizada. CAE ${r.cae}.`);

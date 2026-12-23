@@ -1,0 +1,275 @@
+/**
+ * Factura X emitida por la app (D-factura-x-app-1): sin pedido, desde un pedido
+ * y su hoja; y las cantidades de la electrónica de un pedido de venta.
+ * Capturas: CAPTURAS=1 npx playwright test factura-x → test-results/.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+const PEDIDO = {
+  id: 'v1',
+  numero: 'V-0200',
+  cliente: 'Comercio de prueba',
+  cliente_id: 'c1',
+  es_venta: true,
+  estado: 'CONFIRMADO',
+  forma_pago: 'Efectivo',
+  fecha: '2026-12-20',
+  creado_en: '2026-12-20T12:00:00Z',
+  eliminado_en: null,
+  entregado_en: null,
+  tercero_id: null,
+  productos: 2,
+};
+const POR_FACTURAR = [
+  {
+    producto_id: 'p1',
+    codigo: '101',
+    descripcion: 'Monómero 1 L',
+    pedido: 10,
+    facturado: 4,
+    precio_iva: 1210,
+  },
+  {
+    producto_id: 'p2',
+    codigo: '102',
+    descripcion: 'Polímero 500 g',
+    pedido: 5,
+    facturado: 0,
+    precio_iva: 1800,
+  },
+];
+const FACTURA_X = {
+  id: 'x1',
+  tipo: 'X',
+  numero: '00101-00000007',
+  comprobante: 'FACTURA',
+  canal: 'MAYORISTA',
+  cliente: 'Comercio de prueba',
+  pedido_id: null,
+  fecha: '2026-12-23',
+  total: 2420,
+  cargada_en: '2026-12-23T12:00:00Z',
+  anulada_en: null,
+  motivo_anulacion: null,
+  renglones: [
+    {
+      id: 'r1',
+      orden: 1,
+      codigo: '101',
+      descripcion: 'Monómero 1 L',
+      cantidad: 2,
+      precio_unitario: 1210,
+      bonificacion_pct: 0,
+      subtotal: 2420,
+    },
+  ],
+  emitida: {
+    factura_id: null,
+    condicion_venta: 'Efectivo',
+    receptor_datos: {
+      razon_social: 'Comercio de prueba',
+      condicion_iva: 'RESPONSABLE_INSCRIPTO',
+      tipo_documento: 'CUIT',
+      numero_documento: '30711111111',
+      domicilio: 'Av. 7 N° 1234',
+    },
+  },
+};
+const RESULTADO = {
+  factura_id: 'x1',
+  deposito_id: 'd1',
+  negativos: [],
+  sin_catalogo: null,
+  numero: '00101-00000007',
+  total: 2420,
+};
+
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+
+interface Enviado {
+  x?: unknown;
+  arca?: unknown;
+}
+
+async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
+  const enviado: Enviado = {};
+  const exp = Math.floor(Date.now() / 1000) + 86400;
+  const id = '00000000-0000-4000-8000-000000000001';
+  const sesion = {
+    access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, exp, role: 'authenticated', rol: 'ADMINISTRACION', roles: ['ADMINISTRACION'], app_metadata: { rol: 'ADMINISTRACION' } })}.firma`,
+    refresh_token: 'r',
+    token_type: 'bearer',
+    expires_in: 86400,
+    expires_at: exp,
+    user: { id, aud: 'authenticated', role: 'authenticated', email: 'demo@x.test' },
+  };
+  await page.addInitScript(
+    (s) => localStorage.setItem('sb-falso-auth-token', s),
+    JSON.stringify(sesion),
+  );
+  const tablas: Record<string, unknown[]> = {
+    v_ventas: [PEDIDO],
+    pedidos: [PEDIDO],
+    facturas_x: [FACTURA_X],
+    clientes: [
+      {
+        id: 'c1',
+        razon_social: 'Comercio de prueba',
+        tipo_documento: 'CUIT',
+        numero_documento: '30711111111',
+        condicion_iva: 'RESPONSABLE_INSCRIPTO',
+        domicilio: 'Av. 7 N° 1234',
+      },
+    ],
+    configuracion_fiscal: [
+      {
+        id: 'e1',
+        razon_social: 'EMISOR DE PRUEBA S.R.L.',
+        cuit_emisor: '20409378472',
+        condicion_iva: 'RESPONSABLE_INSCRIPTO',
+        ambiente: 'HOMOLOGACION',
+        vigente: true,
+        puntos: [],
+      },
+    ],
+    productos: [
+      { id: 'p1', codigo_interno: '101', nombre: 'Monómero 1 L', tercero_id: null },
+    ],
+    v_lista_mayorista: [
+      {
+        producto_id: 'p1',
+        codigo_interno: '101',
+        producto: 'Monómero 1 L',
+        precio_promo: 1210,
+        unidades_pack: 1,
+      },
+    ],
+    pedido_renglones: [
+      {
+        id: 'pr1',
+        pedido_id: 'v1',
+        producto_id: 'p1',
+        cantidad: 10,
+        precio_unitario: 1000,
+        alicuota_iva: 21,
+        anulado: false,
+      },
+    ],
+    usuarios: [
+      {
+        id,
+        email: 'demo@x.test',
+        nombre_completo: 'Prueba',
+        rol: 'ADMINISTRACION',
+        activo: true,
+      },
+    ],
+  };
+  await page.route('http://falso.supabase.test/**', (route) => {
+    const url = new URL(route.request().url());
+    const nombre = url.pathname.split('/').pop()!;
+    const una = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    if (nombre === 'renglones_por_facturar') return route.fulfill({ json: porFacturar });
+    if (nombre === 'emitir_factura_x') {
+      enviado.x = route.request().postDataJSON();
+      return route.fulfill({ json: RESULTADO });
+    }
+    if (nombre === 'emitir-factura' && route.request().method() === 'POST') {
+      enviado.arca = route.request().postDataJSON();
+      return route.fulfill({
+        json: { estado: 'RECHAZADA', tipo: 'A', motivo: 'Motivo de prueba' },
+      });
+    }
+    const filas = tablas[nombre] ?? [];
+    return route.fulfill({ json: una ? (filas[0] ?? null) : filas });
+  });
+  await page.goto(ruta);
+  await page.locator('h1, h2').first().waitFor({ timeout: 60_000 });
+  return enviado;
+}
+
+const captura = async (page: Page, nombre: string) => {
+  if (process.env.CAPTURAS) await page.screenshot({ path: `test-results/${nombre}.png` });
+};
+
+for (const ancho of [820, 1280])
+  test(`X sin pedido a ${ancho} px`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    const enviado = await abrir(page, '/despacho');
+    await page.getByRole('button', { name: 'Emitir factura X' }).click();
+    const modal = page.getByRole('dialog');
+    const emitir = modal.getByRole('button', { name: 'Emitir y descontar stock' });
+    await expect(emitir).toBeDisabled();
+    await modal.getByRole('textbox', { name: 'Cliente' }).fill('Comercio de prueba');
+    await page.keyboard.press('Escape');
+    await modal.getByRole('textbox', { name: 'Agregar producto' }).click();
+    await page.getByRole('option', { name: /101/ }).click();
+    await modal.getByLabel('Cantidad de 101').fill('2');
+    await expect(modal.getByText('Total: $ 2.420,00')).toBeVisible();
+    await captura(page, `x-sin-pedido-${ancho}`);
+    await emitir.click();
+    await expect(modal.getByText('Factura X 00101-00000007')).toBeVisible();
+    await expect(modal.getByRole('link', { name: 'Ver / imprimir' })).toHaveAttribute(
+      'href',
+      '/facturas-x/x1/imprimir',
+    );
+    expect(enviado.x).toEqual({
+      p_canal: 'MAYORISTA',
+      p_cliente_id: 'c1',
+      p_cliente: 'Comercio de prueba',
+      p_condicion_venta: '',
+      p_renglones: [{ producto_id: 'p1', cantidad: 2, precio: 1210, bonificacion: 0 }],
+    });
+  });
+
+test('X de un pedido: propone lo que falta', async ({ page }) => {
+  const enviado = await abrir(page, '/despacho');
+  await page.getByRole('button', { name: 'Emitir X' }).click();
+  const modal = page.getByRole('dialog');
+  await expect(modal.getByLabel('Facturar de 101')).toHaveValue('6');
+  await modal.getByLabel('Facturar de 102').fill('0');
+  await captura(page, 'x-pedido');
+  await modal.getByRole('button', { name: 'Emitir y descontar stock' }).click();
+  await expect(modal.getByText('Factura X 00101-00000007')).toBeVisible();
+  expect(enviado.x).toEqual({ p_pedido_id: 'v1', p_cantidades: { p1: 6 } });
+});
+
+test('hoja de la X: no válida como factura, sin CAE', async ({ page }) => {
+  await abrir(page, '/facturas-x/x1/imprimir').catch(() => undefined);
+  const hoja = page.locator('.hoja-factura');
+  await expect(hoja).toContainText('DOCUMENTO NO VÁLIDO COMO FACTURA');
+  await expect(hoja).toContainText('00101-00000007');
+  await expect(hoja).toContainText('$ 2.420,00');
+  await expect(hoja).not.toContainText('CAE');
+  if (process.env.CAPTURAS) await page.waitForTimeout(5000);
+  if (process.env.CAPTURAS) await hoja.screenshot({ path: 'test-results/x-hoja.png' });
+});
+
+test('electrónica de una venta: manda las cantidades elegidas', async ({ page }) => {
+  const enviado = await abrir(
+    page,
+    '/pedidos/v1',
+    POR_FACTURAR.map((r) => ({ ...r, facturado: 0 })),
+  );
+  await page.getByRole('button', { name: 'Emitir factura', exact: true }).click();
+  const modal = page.getByRole('dialog');
+  await expect(modal.getByText('Es una prueba: no tiene validez fiscal.')).toBeVisible();
+  await expect(modal.getByLabel('Facturar de 101')).toHaveValue('10');
+  await modal.getByLabel('Facturar de 101').fill('7');
+  await captura(page, 'arca-cantidades');
+  await modal.getByRole('button', { name: 'Emitir', exact: true }).click();
+  await expect(page.getByText('ARCA rechazó el comprobante')).toBeVisible();
+  expect(enviado.arca).toEqual({
+    pedido_id: 'v1',
+    emisor_id: 'e1',
+    cantidades: { p1: 7, p2: 5 },
+  });
+});
+
+test('con una X previa, la electrónica copia sus cantidades', async ({ page }) => {
+  await abrir(page, '/pedidos/v1');
+  await page.getByRole('button', { name: 'Emitir factura', exact: true }).click();
+  const campo = page.getByRole('dialog').getByLabel('Facturar de 101');
+  await expect(campo).toHaveValue('4');
+  await expect(campo).toBeDisabled();
+});

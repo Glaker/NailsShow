@@ -241,6 +241,19 @@ export function esNotaCreditoExterna(
   );
 }
 
+/** Cantidades a facturar de un pedido: {producto_id: cantidad}. La base las topea. */
+export function sonCantidades(v: unknown, esUuid: RegExp): v is Record<string, number> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const pares = Object.entries(v);
+  return (
+    pares.length > 0 &&
+    pares.length <= 500 &&
+    pares.every(
+      ([k, n]) => esUuid.test(k) && typeof n === 'number' && Number.isFinite(n) && n >= 0,
+    )
+  );
+}
+
 /** Errores de FECompConsultar («602: No existen datos…»), para mostrarlos. */
 export function erroresConsulta(resp: unknown): string | null {
   const err = (resp as { FECompConsultarResult?: { Errors?: { Err?: ErrorArca[] } } })

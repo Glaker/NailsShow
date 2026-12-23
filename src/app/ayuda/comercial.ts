@@ -3,6 +3,17 @@ import type { MapaAyuda } from './tipos';
 const NADA_SE_BORRA =
   'Nada se borra: si algo se cargó mal, se corrige con otro registro que lo anula.';
 
+const EMITIR_X_PEDIDO =
+  '«Emitir X», en la fila del pedido: propone lo que falta facturar; corregí las cantidades (no más de lo pedido) y tocá «Emitir y descontar stock». El pedido queda despachado.';
+const EMITIR_X_SIN_PEDIDO =
+  '«Emitir factura X» (arriba), para vender sin pedido: elegí el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y bonificación, y tocá «Emitir y descontar stock». Sale de Berna.';
+const CARGAR_PDF =
+  'Si la factura ya está hecha afuera: «Cargar factura» (arriba) o «Cargar PDF» en la fila del pedido. Elegí el PDF y el canal.';
+const VER_Y_ANULAR =
+  'En «Facturas cargadas»: «Ver / imprimir» abre las X hechas en la app y «Anular» deshace una factura.';
+const EMITIR_DESDE_PEDIDO =
+  'En el pedido, sección «Factura», «Emitir factura» (A o B, va a ARCA) pide las cantidades: propone lo ya facturado con X o, si no hay, lo pedido. También está «Emitir factura X».';
+
 export const AYUDA_COMERCIAL: MapaAyuda = {
   '/ventas': {
     queEs:
@@ -90,25 +101,35 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
 
   '/despacho': {
     queEs:
-      'Acá se registra lo que salió de verdad. Las facturas son lo único que baja el stock real: Mayorista (factura X de un pedido o, si no tiene, sin pedido: solo descuenta stock), Educadores (factura J) y Minorista (factura C, B o X de mostrador), estas dos de Berna. «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas.',
+      'Acá se registra lo que salió de verdad. Las facturas son lo único que baja el stock real: Mayorista (con pedido o sin él), Educadores (factura J o X) y Minorista (C, B o X de mostrador). La factura X se puede emitir desde la app: se numera 00101-…, no va a ARCA y dice «Documento no válido como factura». «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas.',
     porRol: {
       DESPACHO: [
-        'Tocá «Cargar factura» (arriba, o «Factura» en la fila del pedido) y elegí el PDF. Se lee en tu dispositivo y no se guarda.',
-        'Elegí el canal: Mayorista, Educadores o Minorista (se sugiere por la letra). En Mayorista revisá que el pedido sea el correcto: se sugiere por el nombre del cliente y la tabla lo compara con la factura.',
-        'Tocá «Cargar factura y descontar stock». Si un producto queda en negativo, contá cuántos hay de verdad y cargalo ahí mismo: el stock queda como lo contaste.',
-        '«Despachado» cierra el pedido y libera lo reservado, pero no baja stock: el stock baja cuando cargás la factura X.',
+        EMITIR_X_PEDIDO,
+        EMITIR_X_SIN_PEDIDO,
+        CARGAR_PDF + ' El PDF se lee en tu dispositivo y no se guarda.',
+        'Si un producto queda en negativo, contá cuántos hay de verdad y cargalo ahí mismo: el stock queda como lo contaste.',
+        '«Despachado» cierra el pedido y libera lo reservado, pero no baja stock: el stock baja con la factura X.',
+        VER_Y_ANULAR,
       ],
       VENTAS: [
-        'Podés cargar facturas: «Cargar factura», elegí el PDF y el canal. El stock que ves al reservar es orientativo: el real baja al cargar la factura.',
+        EMITIR_X_PEDIDO,
+        EMITIR_X_SIN_PEDIDO,
+        CARGAR_PDF,
+        'El stock que ves al reservar es orientativo: el real baja con la factura.',
+        VER_Y_ANULAR,
       ],
-      ADMINISTRACION: [
-        'Podés cargar facturas: «Cargar factura», elegí el PDF y el canal.',
-      ],
+      ADMINISTRACION: [EMITIR_X_PEDIDO, EMITIR_X_SIN_PEDIDO, CARGAR_PDF, VER_Y_ANULAR],
       GERENCIA_PRODUCCION: [
-        'Podés cargar facturas: «Cargar factura», elegí el PDF y el canal (Mayorista con su pedido, Educadores o Minorista). Si un producto queda en negativo, cargá el conteo ahí mismo.',
+        EMITIR_X_PEDIDO,
+        EMITIR_X_SIN_PEDIDO,
+        CARGAR_PDF,
+        'Si un producto queda en negativo, cargá el conteo ahí mismo.',
+        VER_Y_ANULAR,
       ],
+      GERENCIA: [EMITIR_X_PEDIDO, EMITIR_X_SIN_PEDIDO, CARGAR_PDF, VER_Y_ANULAR],
     },
     aTener: [
+      'Emitir o cargar una factura baja el stock: revisá las cantidades antes.',
       'Una factura no se carga dos veces: letra y número no se repiten en el mismo emisor.',
       'Los códigos que no están en el catálogo quedan anotados pero no mueven stock.',
     ],
@@ -192,12 +213,14 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
         'Tocá el número de pedido para abrirlo.',
         '«CAE / motivo» muestra el CAE si está autorizada. Si está «Rechazada», el motivo que dio ARCA. Si está «Pendiente», dice «En curso» y se reintenta desde el pedido.',
         'Las facturas de la app se emiten y se anulan desde el pedido.',
+        EMITIR_DESDE_PEDIDO,
         'Para una factura hecha en Holistor: «Nota de crédito sobre factura de Holistor». Copiá tipo, punto de venta, número y fecha, elegí el cliente, poné el importe y el motivo, y tocá «Verificar y emitir».',
       ],
       ADMINISTRACION: [
         'Filtrá con «Todas», «Autorizadas», «Rechazadas» o «Pendientes».',
         '«CAE / motivo» muestra el CAE o el motivo del rechazo.',
         'Para emitir, reintentar una pendiente o anular con nota de crédito, abrí el pedido (tocá su número).',
+        EMITIR_DESDE_PEDIDO,
         'Para una factura hecha en Holistor: «Nota de crédito sobre factura de Holistor». Copiá tipo, punto de venta, número y fecha, elegí el cliente, poné el importe (todo o una parte) y el motivo, y tocá «Verificar y emitir».',
         'Las notas de crédito aparecen aparte y restan del total autorizado.',
       ],
@@ -206,6 +229,11 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
         'Filtrá por estado con los botones de arriba.',
         'Tocá el pedido de una factura para ver su detalle.',
         'En una rechazada, «CAE / motivo» muestra el motivo que dio ARCA.',
+        EMITIR_DESDE_PEDIDO,
+      ],
+      GERENCIA_PRODUCCION: [
+        'Para emitir, reintentar o anular con nota de crédito, abrí el pedido (tocá su número).',
+        EMITIR_DESDE_PEDIDO,
       ],
     },
     aTener: [
@@ -215,6 +243,8 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       'Antes de emitir, completá domicilio, localidad y provincia en «Clientes», y la forma de pago del pedido: después no se pueden agregar.',
       'La nota de crédito sobre una factura de Holistor se verifica en ARCA: si la factura no existe, no está autorizada, es de otro cliente o el importe la supera, no se emite. No cambia la cuenta corriente de la app. Si quedó «En curso», tocá «Reintentar» en su fila.',
       'Una factura autorizada no se edita ni se borra: se anula en el pedido con «Anular con nota de crédito» y se vuelve a facturar.',
+      'Cuando ARCA autoriza una factura real, el stock baja una sola vez: si el pedido ya tenía una factura que lo bajó, no vuelve a bajar. Si quedó sin bajar, en el pedido aparece «Descontar stock».',
+      'La nota de crédito hecha desde el pedido devuelve el stock.',
       'Si aparece el aviso de «homologación», son pruebas contra ARCA, sin validez fiscal.',
     ],
   },

@@ -54,6 +54,17 @@ import {
   type Factura,
   type ResultadoEmision,
 } from '@/lib/consultasFacturacion';
+import {
+  useDescontarStockFactura,
+  useFacturasVentaDePedido,
+  useRenglonesPorFacturar,
+} from '@/lib/consultasDespacho';
+import {
+  CantidadesPedido,
+  elegidas,
+  type Cantidades,
+} from '@/features/despacho/CantidadesPedido';
+import { EmitirFacturaX } from '@/features/despacho/EmitirFacturaX';
 import { AvisoTope } from './Emisores';
 
 const pesos = (n: number) => `$ ${numero(n, 2)}`;
@@ -325,6 +336,13 @@ export function SeccionFactura({
   const puedeFacturar = useTieneRol(...ROLES_FACTURAN);
   const [ultimo, setUltimo] = useState<ResultadoEmision | null>(null);
   const [emisorElegido, setEmisorElegido] = useState<string | null>(null);
+  // Pedido de venta: se elige qué cantidades van y la factura baja el stock.
+  const deVenta = pedido.es_venta === true;
+  const porFacturar = useRenglonesPorFacturar(deVenta ? pedido.id : null);
+  const deStock = useFacturasVentaDePedido(pedido.id);
+  const descontar = useDescontarStockFactura();
+  const [cantidades, setCantidades] = useState<Cantidades | null>(null);
+  const [emitiendoX, setEmitiendoX] = useState(false);
   const [anulando, setAnulando] = useState<Factura | null>(null);
   const [motivo, setMotivo] = useState('');
 
@@ -365,39 +383,83 @@ export function SeccionFactura({
     !pedido.forma_pago && 'la condición de venta (forma de pago del pedido)',
   ].filter(Boolean);
 
+  const clase = cliente
+    ? claseFactura(cliente.condicion_iva, emisor?.condicion_iva)
+    : '?';
+  const lineas = porFacturar.data ?? [];
+  const yaFacturado = lineas.some((r) => r.facturado > 0);
+  const yaBajo = deStock.data ?? [];
+  // Autorizada de verdad y sin su baja de stock: aquella vez no se pudo.
+  const sinDescontar =
+    deVenta &&
+    autorizada?.ambiente === 'PRODUCCION' &&
+    deStock.isSuccess &&
+    yaBajo.length === 0;
+
+  const enviar = (van?: Record<string, number>) =>
+    emitir.mutate(
+      {
+        pedidoId: pedido.id,
+        emisorId: pendiente ? null : (emisor?.id ?? null),
+        ...(van && { cantidades: van }),
+      },
+      {
+        onSuccess: (r) => {
+          setUltimo(r);
+          setCantidades(null);
+        },
+      },
+    );
+
+  const queSale = (
+    <Stack gap="xs">
+      <Text size="sm">
+        A <b>{cliente?.razon_social}</b> por el pedido {pedido.numero}
+        {emisor?.razon_social ? (
+          <>
+            , a nombre de <b>{emisor.razon_social}</b>
+          </>
+        ) : null}
+        . Si ARCA la autoriza, no se modifica ni se borra: se corrige con nota de crédito.
+      </Text>
+      {sinImprimir.length > 0 ? (
+        <Text size="sm" c="estadoEnAnalisis">
+          La factura impresa va a salir sin {sinImprimir.join(' ni ')}: después no se
+          puede completar.
+        </Text>
+      ) : null}
+      <Text size="sm" fw={600}>
+        {(pendiente ?? emisor)?.ambiente === 'PRODUCCION'
+          ? 'Es una factura real: se informa a ARCA.'
+          : 'Es una prueba: no tiene validez fiscal.'}
+      </Text>
+    </Stack>
+  );
+
+  const puedeEmitirX =
+    puedeFacturar &&
+    deVenta &&
+    !pendiente &&
+    !sinDescontar &&
+    ['CONFIRMADO', 'EN_PRODUCCION', 'CUMPLIDO'].includes(pedido.estado) &&
+    lineas.some((r) => r.pedido > r.facturado);
+
   function confirmarEmision() {
-    const clase = cliente
-      ? claseFactura(cliente.condicion_iva, emisor?.condicion_iva)
-      : '?';
+    // La pendiente ya tiene sus cantidades guardadas.
+    if (deVenta && !pendiente) {
+      setCantidades(
+        Object.fromEntries(
+          lineas.map((r) => [r.producto_id, yaFacturado ? r.facturado : r.pedido]),
+        ),
+      );
+      return;
+    }
     modals.openConfirmModal({
       title: `Emitir Factura ${clase}`,
-      children: (
-        <Stack gap="xs">
-          <Text size="sm">
-            A <b>{cliente?.razon_social}</b> por el pedido {pedido.numero}
-            {emisor?.razon_social ? (
-              <>
-                , a nombre de <b>{emisor.razon_social}</b>
-              </>
-            ) : null}
-            . Si ARCA la autoriza, no se modifica ni se borra: se corrige con nota de
-            crédito.
-          </Text>
-          {sinImprimir.length > 0 ? (
-            <Text size="sm" c="estadoEnAnalisis">
-              La factura impresa va a salir sin {sinImprimir.join(' ni ')}: después no se
-              puede completar.
-            </Text>
-          ) : null}
-        </Stack>
-      ),
+      children: queSale,
       labels: { confirm: 'Emitir', cancel: 'Volver' },
       confirmProps: { color: 'azul' },
-      onConfirm: () =>
-        emitir.mutate(
-          { pedidoId: pedido.id, emisorId: pendiente ? null : (emisor?.id ?? null) },
-          { onSuccess: setUltimo },
-        ),
+      onConfirm: () => enviar(),
     });
   }
 
@@ -414,34 +476,82 @@ export function SeccionFactura({
             <IconFileInvoice size={20} />
             <Text fw={600}>Factura</Text>
           </Group>
-          {puedeFacturar && !autorizada ? (
-            <Group gap="sm" wrap="wrap">
-              {!pendiente && vigentes.length > 1 ? (
-                <Select
-                  aria-label="A nombre de"
-                  placeholder="A nombre de…"
-                  size="md"
-                  w={260}
-                  data={vigentes.map((e) => ({
-                    value: e.id,
-                    label: `${e.razon_social ?? formatearCuit(e.cuit_emisor)} · ${TEXTO_CONDICION[e.condicion_iva]}`,
-                  }))}
-                  value={emisor?.id ?? null}
-                  onChange={setEmisorElegido}
-                />
-              ) : null}
+          <Group gap="sm" wrap="wrap">
+            {puedeEmitirX ? (
               <Button
                 size="md"
+                variant="light"
                 leftSection={<IconReceipt size={18} />}
-                disabled={faltas.length > 0}
-                loading={emitir.isPending}
-                onClick={confirmarEmision}
+                onClick={() => setEmitiendoX(true)}
               >
-                {pendiente ? 'Reintentar emisión' : 'Emitir factura'}
+                Emitir factura X
               </Button>
-            </Group>
-          ) : null}
+            ) : null}
+            {puedeFacturar && !autorizada ? (
+              <Group gap="sm" wrap="wrap">
+                {!pendiente && vigentes.length > 1 ? (
+                  <Select
+                    aria-label="A nombre de"
+                    placeholder="A nombre de…"
+                    size="md"
+                    w={260}
+                    data={vigentes.map((e) => ({
+                      value: e.id,
+                      label: `${e.razon_social ?? formatearCuit(e.cuit_emisor)} · ${TEXTO_CONDICION[e.condicion_iva]}`,
+                    }))}
+                    value={emisor?.id ?? null}
+                    onChange={setEmisorElegido}
+                  />
+                ) : null}
+                <Button
+                  size="md"
+                  leftSection={<IconReceipt size={18} />}
+                  disabled={faltas.length > 0 || (deVenta && !porFacturar.isSuccess)}
+                  loading={emitir.isPending}
+                  onClick={confirmarEmision}
+                >
+                  {pendiente ? 'Reintentar emisión' : 'Emitir factura'}
+                </Button>
+              </Group>
+            ) : null}
+          </Group>
         </Group>
+
+        {yaBajo.length > 0 ? (
+          <Text size="sm" c="dimmed">
+            Ya bajó el stock:{' '}
+            {yaBajo.map((f) => (
+              <Text key={f.id} span fw={600}>
+                {f.tipo} {f.numero}{' '}
+                {f.emitida && !f.emitida.factura_id ? (
+                  <Anchor component={Link} to={`/facturas-x/${f.id}/imprimir`} size="sm">
+                    Ver
+                  </Anchor>
+                ) : null}{' '}
+              </Text>
+            ))}
+            {autorizada ? null : '· La factura de ARCA no lo vuelve a bajar.'}
+          </Text>
+        ) : null}
+        {sinDescontar ? (
+          <Alert
+            color="yellow"
+            variant="light"
+            radius="md"
+            icon={<IconAlertTriangle size={18} />}
+            title="La factura está autorizada, pero el stock no bajó"
+          >
+            {puedeFacturar ? (
+              <Button
+                size="md"
+                loading={descontar.isPending}
+                onClick={() => descontar.mutate(autorizada.id)}
+              >
+                Descontar stock
+              </Button>
+            ) : null}
+          </Alert>
+        ) : null}
 
         {!autorizada && faltas.length > 0 && puedeFacturar ? (
           <Text size="sm" c="dimmed">
@@ -617,6 +727,61 @@ export function SeccionFactura({
           </Table.ScrollContainer>
         )}
       </Stack>
+
+      <Modal
+        opened={cantidades !== null}
+        onClose={() => {
+          if (!emitir.isPending) setCantidades(null);
+        }}
+        title={`Emitir Factura ${clase}`}
+        size="xl"
+        centered
+      >
+        <Stack gap="md">
+          {queSale}
+          <CantidadesPedido
+            renglones={lineas}
+            cantidades={cantidades ?? {}}
+            tope={(r) => r.pedido}
+            fijas={yaFacturado}
+            alCambiar={setCantidades}
+          />
+          <Text size="sm" c="dimmed">
+            {yaBajo.length > 0
+              ? 'Lleva las cantidades de la factura que ya bajó el stock; esta no lo mueve.'
+              : emisor?.ambiente === 'PRODUCCION'
+                ? 'Al autorizarla ARCA, el stock baja por estas cantidades.'
+                : 'En modo de prueba no baja stock.'}
+          </Text>
+          <Group justify="flex-end">
+            <Button
+              variant="default"
+              size="md"
+              disabled={emitir.isPending}
+              onClick={() => setCantidades(null)}
+            >
+              Volver
+            </Button>
+            <Button
+              size="md"
+              loading={emitir.isPending}
+              disabled={Object.keys(elegidas(cantidades ?? {})).length === 0}
+              onClick={() => enviar(elegidas(cantidades ?? {}))}
+            >
+              Emitir
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <EmitirFacturaX
+        destino={
+          emitiendoX
+            ? { pedidoId: pedido.id, titulo: `Emitir factura X · ${pedido.numero}` }
+            : null
+        }
+        cerrar={() => setEmitiendoX(false)}
+      />
 
       <Modal
         opened={anulando !== null}
