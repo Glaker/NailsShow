@@ -144,6 +144,13 @@ await prueba('asociado el bidón que vence después, descuenta de ése', async (
   if ((await saldoLote(aTarde)) !== 990 || (await saldoLote(aPronto)) !== 30)
     throw new Error('aTarde ' + (await saldoLote(aTarde)));
 });
+await prueba('la trazabilidad de la orden muestra el lote descontado', async () => {
+  const f = await q(
+    `select cantidad from comercial.v_trazabilidad_orden where orden_id = $1 and sentido = 'INSUMO'`,
+    [o0],
+  );
+  if (!f.some((x) => N(x.cantidad) === 10)) throw new Error(JSON.stringify(f));
+});
 await rechaza(
   'descontada la materia prima, el lote ya no cambia',
   `select comercial.asociar_lote_orden('${o0}', '${aPronto}')`,
