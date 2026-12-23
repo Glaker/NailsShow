@@ -13,6 +13,7 @@ const MIG = `${RAIZ}/supabase/migrations`;
 // propósito si no la encuentran. En una base de prueba esa fila no existe:
 // se saltean, y lo que prueban las suites no depende de ellas.
 const SOLO_PRODUCCION = new Set([
+  '20261224120000_comercial_activar_emisores_arca.sql', // los emisores reales
   '20261020130000_comercial_restituye_recepcion_00003.sql', // la recepción 00003/2026 real
   // Cargas de stock e insumos con códigos que solo existen en la base real.
   '20261104150000_carga_inventario_etiquetas.sql',

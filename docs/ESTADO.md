@@ -1170,14 +1170,17 @@ en el almacén privado `comprobantes-proveedor`, con su SHA-256 como nombre, sin
 reemplazo ni borrado. Pruebas: `probar_adjunto_comprobante.mjs`,
 `comprobanteCompra.test.ts`, `e2e/factura-compra.spec.ts`.
 
-**Bloqueo encontrado (D-facturacion-iva-total-1):** los pedidos de venta no se
-pueden facturar electrónicamente hasta decidir qué cantidades toma la factura.
+**Factura X desde la app y bloqueo resuelto (`20261223180000`, 2026-12-23).**
+Despacho emite la X con pedido o sin él, y el pedido de venta ya se puede
+facturar electrónicamente: pide las cantidades y, autorizada en producción, baja
+el stock una sola vez (D-facturacion-iva-total-1, opción 1; D-factura-x-app-1).
+Prueba: `probar_emitir_factura_x.mjs`.
 
-**Falta para producción:** cargar los emisores en «Emisores», los certificados de
-cada CUIT como secretos (AFIP_CERT_<CUIT> y AFIP_KEY_<CUIT>), el punto de venta de
-Nazarena, la fecha de corte con Holistor y la decisión D-32. Recién ahí se da de
-baja el emisor de demostración y se activan los reales: todos los activos van en
-el mismo ambiente.
+**Producción (`20261224120000`).** Emiten Nail Show SRL (punto 4) y Athene del
+Plata SRL (punto 3); el emisor de demostración queda de baja y cada cuenta de
+fondos tiene su emisor (D-37). Certificados y claves son secretos de la función
+(`AFIP_CERT_<CUIT>`, `AFIP_KEY_<CUIT>`). **Falta:** certificado y punto de venta
+de Nazarena, y el control diario contra ARCA (FECompConsultar).
 
 ---
 

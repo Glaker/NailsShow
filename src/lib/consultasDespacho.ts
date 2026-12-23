@@ -88,6 +88,8 @@ export interface FacturaXCargada {
   /** Anulada por error de carga (20261127150000): su stock ya volvió. */
   anulada_en: string | null;
   motivo_anulacion: string | null;
+  /** La hizo la app: una X (factura_id nulo) o la baja de stock de una electrónica. */
+  emitida: { factura_id: string | null } | null;
 }
 
 /** Facturas de venta ya cargadas (para el historial). */
@@ -100,7 +102,7 @@ export function useFacturasX() {
         comercial()
           .from('facturas_x')
           .select(
-            'id, numero, tipo, comprobante, canal, fecha, cliente, total, pedido_id, cargada_en, anulada_en, motivo_anulacion',
+            'id, numero, tipo, comprobante, canal, fecha, cliente, total, pedido_id, cargada_en, anulada_en, motivo_anulacion, emitida:facturas_x_emitidas(factura_id)',
           )
           .order('cargada_en', { ascending: false })
           .order('id')
@@ -129,7 +131,7 @@ export interface ResultadoFacturaX {
   sin_catalogo: string | null;
 }
 
-const invalidar = (qc: ReturnType<typeof useQueryClient>) => {
+export const invalidarFacturasVenta = (qc: ReturnType<typeof useQueryClient>) => {
   for (const k of [
     'ventas',
     'venta',
@@ -239,7 +241,7 @@ export function useAnularFactura() {
       if (error) throw error;
     },
     onSuccess: () => {
-      invalidar(qc);
+      invalidarFacturasVenta(qc);
       avisarExito('Factura anulada: el stock volvió. Ya la podés cargar de nuevo.');
     },
     onError: avisarError,
@@ -262,7 +264,7 @@ export function useCargarNotaCredito() {
       return data as unknown as ResultadoFacturaX;
     },
     onSuccess: (_r, a) => {
-      invalidar(qc);
+      invalidarFacturasVenta(qc);
       avisarExito(
         a.depositoId
           ? 'Nota de crédito cargada: la mercadería volvió al stock.'
@@ -285,7 +287,7 @@ export function useCargarFacturaX() {
       return data as unknown as ResultadoFacturaX;
     },
     onSuccess: (r) => {
-      invalidar(qc);
+      invalidarFacturasVenta(qc);
       avisarExito(
         r.negativos.length
           ? `Factura cargada. Productos en negativo: ${r.negativos.length}. Contalos.`
@@ -308,7 +310,7 @@ export function useCargarFacturaVenta() {
       return data as unknown as ResultadoFacturaX;
     },
     onSuccess: (r) => {
-      invalidar(qc);
+      invalidarFacturasVenta(qc);
       avisarExito(
         r.negativos.length
           ? `Factura cargada. Productos en negativo: ${r.negativos.length}. Contalos.`
@@ -342,7 +344,7 @@ export function useActualizarFactura() {
       return r.data!;
     },
     onSuccess: (r) => {
-      invalidar(qc);
+      invalidarFacturasVenta(qc);
       avisarExito(
         r.negativos.length
           ? `Factura actualizada. Productos en negativo: ${r.negativos.length}. Contalos.`
@@ -367,9 +369,145 @@ export function useCargarConteo() {
       if (error) throw error;
     },
     onSuccess: () => {
-      invalidar(qc);
+      invalidarFacturasVenta(qc);
       avisarExito('Conteo cargado.');
     },
     onError: avisarError,
+  });
+}
+
+/* ------------------------------------------------------------------------- *
+ * Facturas X que emite la app (D-factura-x-app-1, 20261223180000)
+ * ------------------------------------------------------------------------- */
+
+/** Por producto del pedido: lo pedido, lo ya facturado y el precio con IVA. */
+export interface RenglonPorFacturar {
+  producto_id: string;
+  codigo: string;
+  descripcion: string;
+  pedido: number;
+  facturado: number;
+  precio_iva: number;
+}
+
+export function useRenglonesPorFacturar(pedidoId: string | null) {
+  return useQuery({
+    queryKey: ['facturas-x', 'por-facturar', pedidoId],
+    enabled: !!pedidoId,
+    queryFn: async (): Promise<RenglonPorFacturar[]> => {
+      const { data, error } = await comercial().rpc('renglones_por_facturar', {
+        p_pedido_id: pedidoId!,
+      });
+      if (error) throw error;
+      return (data ?? [])
+        .map((r) => ({
+          ...r,
+          pedido: Number(r.pedido),
+          facturado: Number(r.facturado),
+          precio_iva: Number(r.precio_iva),
+        }))
+        .sort((a, b) => a.codigo.localeCompare(b.codigo));
+    },
+  });
+}
+
+export interface RenglonFacturaX {
+  producto_id: string;
+  cantidad: number;
+  precio: number;
+  bonificacion: number;
+}
+
+export type EmisionFacturaX =
+  | { pedidoId: string; cantidades: Record<string, number> }
+  | {
+      canal: Canal;
+      clienteId: string | null;
+      cliente: string;
+      condicionVenta: string;
+      renglones: RenglonFacturaX[];
+    };
+
+/** Emite una X: la base la numera, la carga y baja el stock. No va a ARCA. */
+export function useEmitirFacturaX() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: EmisionFacturaX) => {
+      const { data, error } = await comercial().rpc(
+        'emitir_factura_x',
+        'pedidoId' in a
+          ? { p_pedido_id: a.pedidoId, p_cantidades: a.cantidades }
+          : {
+              p_canal: a.canal,
+              ...(a.clienteId ? { p_cliente_id: a.clienteId } : {}),
+              p_cliente: a.cliente,
+              p_condicion_venta: a.condicionVenta,
+              p_renglones: a.renglones as unknown as Json,
+            },
+      );
+      if (error) throw error;
+      return data as unknown as ResultadoFacturaX & { numero: string; total: number };
+    },
+    onSuccess: (r) => {
+      invalidarFacturasVenta(qc);
+      avisarExito(`Factura X ${r.numero} emitida: el stock bajó.`);
+    },
+    onError: avisarError,
+  });
+}
+
+/** Si al autorizarse una electrónica no se pudo bajar el stock, se reintenta. */
+export function useDescontarStockFactura() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (facturaId: string) => {
+      const { error } = await comercial().rpc('descontar_stock_factura', {
+        p_factura_id: facturaId,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      invalidarFacturasVenta(qc);
+      avisarExito('El stock bajó por lo facturado.');
+    },
+    onError: avisarError,
+  });
+}
+
+/** Las facturas de venta vigentes de un pedido (la X, o la baja de una electrónica). */
+export function useFacturasVentaDePedido(pedidoId: string) {
+  return useQuery({
+    queryKey: ['facturas-x', 'pedido', pedidoId],
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('facturas_x')
+        .select('id, tipo, numero, fecha, total, emitida:facturas_x_emitidas(factura_id)')
+        .eq('pedido_id', pedidoId)
+        .eq('comprobante', 'FACTURA')
+        .is('anulada_en', null)
+        .order('cargada_en');
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Una X emitida por la app, con lo que va en la hoja. */
+export function useFacturaXParaImprimir(id: string | undefined) {
+  return useQuery({
+    queryKey: ['facturas-x', 'imprimir', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('facturas_x')
+        .select(
+          'id, tipo, numero, fecha, total, anulada_en, renglones:facturas_x_renglones(*), emitida:facturas_x_emitidas!inner(factura_id, receptor_datos, condicion_venta)',
+        )
+        .eq('id', id!)
+        .maybeSingle();
+      if (error) throw error;
+      data?.renglones.sort((a, b) => a.orden - b.orden);
+      return data;
+    },
   });
 }

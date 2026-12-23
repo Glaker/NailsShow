@@ -473,6 +473,9 @@ o una verificación diaria que contraste cada factura AUTORIZADA con
 FECompConsultar.
 **Decide.** Dirección Técnica y conducción del proyecto.
 
+**Resuelta (2026-12-23).** Para arrancar alcanza con `ARCA_REGISTRO_CLAVE`.
+Después se suma el control diario contra ARCA (FECompConsultar): pendiente.
+
 ### D-34 · El módulo de Administración no está en el documento de alcance
 
 **Contexto.** `Requerimientos_App_Administracion_Nail_Show.docx` (2026-09-29)
@@ -546,6 +549,10 @@ suya, la sugerencia sale de los cobros del cliente sin imputar.
 **Sigue abierto.** Punto de venta y certificado de Nazarena, certificados de los
 tres CUIT, fecha de corte con Holistor, que Holistor no emita por el punto 3 de
 Athene, y la pregunta 4 de abajo.
+
+**Actualización (2026-12-23).** Certificados y relaciones de Nail Show y Athene
+cargados, y login a ARCA verificado. Holistor no usa más el punto de venta 4 de
+Nail Show ni el 3 de Athene. Nazarena sigue sin certificado ni punto de venta.
 
 **Planteo original (2026-09-30).**
 
@@ -2562,6 +2569,24 @@ pedido como despachado. Un pedido sigue implicando Mayorista
 **Dónde está.** `20261223120000_comercial_factura_mayorista_sin_pedido.sql`,
 `CargarFacturaX.tsx`.
 
+### D-factura-x-app-1 · La app emite las facturas X — adoptada 2026-12-23
+
+**Pedido del codirector técnico.** En Despacho se emite la factura X sin salir
+de la app, con pedido (propone lo que falta facturar; no más de lo pedido; el
+pedido queda despachado) o sin pedido (canal, cliente, productos con precio y
+bonificación; baja de Berna). Se numera 00101-0000000N, no va a ARCA y dice
+«Documento no válido como factura». La electrónica de un pedido de venta toma
+las cantidades que se eligen al emitir y, autorizada en producción, baja el
+stock una sola vez; la nota de crédito lo devuelve. Pueden Despacho, Ventas,
+Administración, Gerencia de Producción y Gerencia (que además carga y anula).
+**Límite.** Una X cargada por PDF después de una factura electrónica del mismo
+pedido sí baja stock de nuevo.
+Con una X vigente, la electrónica lleva esas mismas cantidades; con una
+electrónica en curso o sin descontar, no se emite una X (`20261223190000`).
+**Dónde está.** `20261223180000_comercial_emitir_factura_x.sql`,
+`EmitirFacturaX.tsx`, `FacturacionPedido.tsx`,
+`probar_emitir_factura_x.mjs`.
+
 ### D-factura-x-2 · Tres salidas de Berna y «Despachado» sin stock — decidida 2026-11-18
 
 **Decidido por el codirector técnico.** De Berna (Casiopea) hay una entrada (lo
@@ -2678,6 +2703,9 @@ tiene. Los otros 64 responden «todavía no salió nada» al emitir.
 
 **Mientras tanto.** Los pedidos de venta no se facturan desde la app.
 **Decide.** Administración.
+
+**Resuelta (2026-12-23), por el codirector técnico: opción 1.** Implementada en
+`20261223180000`. Ver D-factura-x-app-1.
 
 ### D-nc-factura-holistor-1 · Dónde resta la nota de crédito sobre una factura de Holistor
 

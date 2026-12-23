@@ -46,6 +46,7 @@ import {
   erroresConsulta,
   esElMismoComprobante,
   esNotaCreditoExterna,
+  sonCantidades,
   leerUltimoAutorizado,
   respuestaDesdeConsulta,
   sinAuth,
@@ -131,6 +132,8 @@ async function manejar(req: Request): Promise<Response> {
   let entrada: {
     pedido_id?: string;
     emisor_id?: string;
+    /** Pedido de venta: {producto_id: cantidad}. La base la topea en lo pedido. */
+    cantidades?: unknown;
     nota_credito_de?: string;
     nota_credito_externa?: unknown;
     reintentar?: string;
@@ -160,6 +163,7 @@ async function manejar(req: Request): Promise<Response> {
     malFormado(entrada.nota_credito_de) ||
     malFormado(entrada.reintentar) ||
     (externa !== undefined && !esNotaCreditoExterna(externa, ES_UUID)) ||
+    (entrada.cantidades !== undefined && !sonCantidades(entrada.cantidades, ES_UUID)) ||
     (entrada.motivo !== undefined &&
       (typeof entrada.motivo !== 'string' || entrada.motivo.length > 500))
   )
@@ -236,10 +240,16 @@ async function manejar(req: Request): Promise<Response> {
             p_factura_id: entrada.nota_credito_de,
             p_motivo: entrada.motivo ?? '',
           })
-        : await db.rpc('preparar_factura', {
-            p_pedido_id: entrada.pedido_id,
-            ...(entrada.emisor_id && { p_emisor_id: entrada.emisor_id }),
-          });
+        : entrada.cantidades !== undefined
+          ? await db.rpc('preparar_factura_venta', {
+              p_pedido_id: entrada.pedido_id,
+              p_emisor_id: entrada.emisor_id ?? null,
+              p_cantidades: entrada.cantidades,
+            })
+          : await db.rpc('preparar_factura', {
+              p_pedido_id: entrada.pedido_id,
+              ...(entrada.emisor_id && { p_emisor_id: entrada.emisor_id }),
+            });
   if (prep.error) return json({ error: prep.error.message }, 422);
   const f = prep.data as FacturaParaArca;
 

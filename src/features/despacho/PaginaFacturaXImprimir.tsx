@@ -1,0 +1,168 @@
+import { Link, useParams } from 'react-router-dom';
+import { Alert, Anchor, Button, Group, Skeleton } from '@mantine/core';
+import { IconPrinter } from '@tabler/icons-react';
+import { mensajeError } from '@/lib/consultas';
+import { useFacturaXParaImprimir } from '@/lib/consultasDespacho';
+import {
+  TEXTO_CONDICION,
+  TEXTO_DOCUMENTO,
+  formatearCuit,
+  type ReceptorImpreso,
+} from '@/lib/consultasFacturacion';
+import { importeEnLetras, repartirEnHojas } from '@/lib/facturaImpresa';
+import { fecha, numero } from '@/lib/formato';
+
+const pesos = (n: number | null) => `$ ${numero(n ?? 0, 2)}`;
+
+/**
+ * La X que emitió la app (D-factura-x-app-1), con lo guardado al emitirla. Es
+ * interna: sin CUIT, CAE ni QR, y dice que no es válida como factura.
+ */
+export function PaginaFacturaXImprimir() {
+  const { id } = useParams();
+  const factura = useFacturaXParaImprimir(id);
+  if (factura.isLoading) return <Skeleton h={600} />;
+  if (factura.isError)
+    return (
+      <Alert color="red" variant="light" radius="md">
+        No se pudo leer la factura: {mensajeError(factura.error)}
+      </Alert>
+    );
+  const volver = (
+    <Anchor component={Link} to="/despacho" size="sm">
+      Volver a Despacho
+    </Anchor>
+  );
+  const f = factura.data;
+  if (!f || f.emitida.factura_id)
+    return (
+      <>
+        {volver}
+        <Alert color="estadoEnAnalisis" variant="light" radius="md" mt="md">
+          No es una factura X emitida por la app.
+        </Alert>
+      </>
+    );
+  const r = f.emitida.receptor_datos as unknown as Partial<ReceptorImpreso>;
+  const hojas = repartirEnHojas(f.renglones);
+  return (
+    <>
+      <Group justify="space-between" mb="md" className="no-imprimir">
+        {volver}
+        <Button
+          size="md"
+          leftSection={<IconPrinter size={18} />}
+          onClick={() => window.print()}
+        >
+          Imprimir o guardar como PDF
+        </Button>
+      </Group>
+      <div className="facturas-impresas">
+        {hojas.map((renglones, i) => (
+          <section key={i} className="hoja-factura">
+            {f.anulada_en ? (
+              <div className="factura-marca" aria-hidden="true">
+                ANULADA
+              </div>
+            ) : null}
+            <header className="factura-encabezado">
+              <div className="factura-letra">
+                <b>X</b>
+                <span>No fiscal</span>
+              </div>
+              <div className="factura-emisor">
+                <img src="/marca-nailshow.png" alt="" />
+                <div>
+                  <h1>Nail Show</h1>
+                </div>
+              </div>
+              <div className="factura-numero">
+                <h2>FACTURA X{f.anulada_en ? ' · ANULADA' : ''}</h2>
+                <p className="factura-nro">N° {f.numero}</p>
+                <p>
+                  Fecha: <b>{fecha(f.fecha)}</b>
+                </p>
+                <p>
+                  <b>DOCUMENTO NO VÁLIDO COMO FACTURA</b>
+                </p>
+              </div>
+            </header>
+            <div className="factura-receptor">
+              <p>
+                <span>Cliente:</span> <b>{r.razon_social}</b>
+              </p>
+              {r.numero_documento && r.tipo_documento !== 'SIN_IDENTIFICAR' ? (
+                <p>
+                  <span>{TEXTO_DOCUMENTO[r.tipo_documento ?? 'CUIT']}:</span>{' '}
+                  {r.tipo_documento === 'DNI'
+                    ? numero(r.numero_documento)
+                    : formatearCuit(r.numero_documento)}
+                </p>
+              ) : null}
+              <p>
+                <span>Domicilio:</span>{' '}
+                {[r.domicilio, r.localidad, r.provincia].filter(Boolean).join(', ') ||
+                  '—'}
+              </p>
+              {r.condicion_iva ? (
+                <p>
+                  <span>Condición IVA:</span> {TEXTO_CONDICION[r.condicion_iva]}
+                </p>
+              ) : null}
+              <p>
+                <span>Condición de venta:</span>{' '}
+                {f.emitida.condicion_venta ?? 'No indicada'}
+              </p>
+            </div>
+            <table className="factura-renglones">
+              <thead>
+                <tr>
+                  <th className="izq" style={{ width: '11%' }}>
+                    Código
+                  </th>
+                  <th className="izq">Descripción</th>
+                  <th style={{ width: '9%' }}>Cant.</th>
+                  <th style={{ width: '15%' }}>Precio unit.</th>
+                  <th style={{ width: '9%' }}>% Bonif.</th>
+                  <th style={{ width: '16%' }}>Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {renglones.map((x) => (
+                  <tr key={x.id}>
+                    <td className="izq">{x.codigo}</td>
+                    <td className="izq">
+                      <div>{x.descripcion}</div>
+                    </td>
+                    <td>{numero(x.cantidad)}</td>
+                    <td>{pesos(x.precio_unitario)}</td>
+                    <td>{numero(x.bonificacion_pct ?? 0, 2)} %</td>
+                    <td>{pesos(x.subtotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <footer className="factura-pie">
+              {i === hojas.length - 1 ? (
+                <div className="factura-totales">
+                  <p className="factura-letras">
+                    Son: {importeEnLetras(Number(f.total ?? 0))}.
+                  </p>
+                  <dl>
+                    <dt className="grande">Total</dt>
+                    <dd className="grande">{pesos(f.total)}</dd>
+                  </dl>
+                </div>
+              ) : (
+                <p>Continúa en la hoja siguiente.</p>
+              )}
+              <p className="factura-hoja">
+                Hoja {i + 1} de {hojas.length}
+              </p>
+            </footer>
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}

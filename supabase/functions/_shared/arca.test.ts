@@ -6,6 +6,7 @@ import {
   erroresConsulta,
   esElMismoComprobante,
   esNotaCreditoExterna,
+  sonCantidades,
   leerUltimoAutorizado,
   respuestaDesdeConsulta,
   sinAuth,
@@ -67,6 +68,20 @@ describe('reintento', () => {
     expect(esElMismoComprobante(consulta(122, 0), f)).toBe(false);
     expect(esElMismoComprobante({}, f)).toBe(false);
   });
+});
+
+describe('cantidades a facturar', () => {
+  const uuid = /^[0-9a-f-]{36}$/;
+  const id = '00000000-0000-4000-8000-000000000001';
+  it('acepta producto y cantidad', () => {
+    expect(sonCantidades({ [id]: 12 }, uuid)).toBe(true);
+  });
+  it.each([[null], [[]], [{}], [{ x: 1 }], [{ [id]: '1' }], [{ [id]: -1 }]])(
+    'rechaza %j',
+    (v) => {
+      expect(sonCantidades(v, uuid)).toBe(false);
+    },
+  );
 });
 
 describe('nota de crédito sobre una factura de Holistor', () => {

@@ -1135,6 +1135,22 @@ export type Database = {
         }
         Relationships: []
       }
+      contadores_factura_x: {
+        Row: {
+          punto_venta: number
+          ultimo: number
+        }
+        ComputedFields: never
+        Insert: {
+          punto_venta: number
+          ultimo?: number
+        }
+        Update: {
+          punto_venta?: number
+          ultimo?: number
+        }
+        Relationships: []
+      }
       conteos_inventario: {
         Row: {
           cantidad_contada: number
@@ -3264,6 +3280,53 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_ventas_pedidas"
             referencedColumns: ["pedido_id"]
+          },
+        ]
+      }
+      facturas_x_emitidas: {
+        Row: {
+          condicion_venta: string | null
+          emitida_en: string
+          factura_id: string | null
+          factura_x_id: string
+          receptor_datos: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          condicion_venta?: string | null
+          emitida_en?: string
+          factura_id?: string | null
+          factura_x_id: string
+          receptor_datos?: NonNullable<Json>
+        }
+        Update: {
+          condicion_venta?: string | null
+          emitida_en?: string
+          factura_id?: string | null
+          factura_x_id?: string
+          receptor_datos?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facturas_x_emitidas_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: true
+            referencedRelation: "facturas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_x_emitidas_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: true
+            referencedRelation: "v_facturas_pendientes_cobro"
+            referencedColumns: ["factura_id"]
+          },
+          {
+            foreignKeyName: "facturas_x_emitidas_factura_x_id_fkey"
+            columns: ["factura_x_id"]
+            isOneToOne: true
+            referencedRelation: "facturas_x"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -10346,6 +10409,7 @@ export type Database = {
         Args: { p_consumo: string; p_motivo: string }
         Returns: undefined
       }
+      descontar_stock_factura: { Args: { p_factura_id: string }; Returns: Json }
       descuento_por_monto: { Args: { p_monto: number }; Returns: number }
       deshacer_apertura: {
         Args: { p_migracion_id: string; p_motivo: string }
@@ -10413,6 +10477,18 @@ export type Database = {
       emitir_cotizacion: {
         Args: { p_id: string; p_justificacion?: string }
         Returns: number
+      }
+      emitir_factura_x: {
+        Args: {
+          p_canal?: string
+          p_cantidades?: Json
+          p_cliente?: string
+          p_cliente_id?: string
+          p_condicion_venta?: string
+          p_pedido_id?: string
+          p_renglones?: Json
+        }
+        Returns: Json
       }
       emitir_remito: {
         Args: { p_remito: Json; p_renglones: Json }
@@ -10573,7 +10649,15 @@ export type Database = {
         }[]
       }
       fn_clave_arca_valida: { Args: { p_clave: string }; Returns: boolean }
+      fn_electronica_debe_stock: {
+        Args: { p_pedido_id: string }
+        Returns: boolean
+      }
       fn_factura_para_arca: { Args: { p_factura_id: string }; Returns: Json }
+      fn_fijar_cantidades_factura: {
+        Args: { p_cantidades: Json; p_pedido_id: string }
+        Returns: undefined
+      }
       fn_renglones_a_facturar: {
         Args: { p_pedido_id: string }
         Returns: {
@@ -10778,6 +10862,10 @@ export type Database = {
         Args: { p_emisor_id?: string; p_pedido_id: string }
         Returns: Json
       }
+      preparar_factura_venta: {
+        Args: { p_cantidades: Json; p_emisor_id: string; p_pedido_id: string }
+        Returns: Json
+      }
       preparar_nota_credito: {
         Args: { p_factura_id: string; p_motivo: string }
         Returns: Json
@@ -10910,6 +10998,21 @@ export type Database = {
           cantidad: number
           codigo: string
           descripcion: string
+        }[]
+      }
+      renglones_por_facturar: {
+        Args: { p_pedido_id: string }
+        Returns: {
+          alicuota_iva: number
+          bonificacion_pct: number
+          codigo: string
+          descripcion: string
+          facturado: number
+          pedido: number
+          precio_iva: number
+          precio_lista_iva: number
+          precio_unitario: number
+          producto_id: string
         }[]
       }
       repartir_stock_hermanos: {
