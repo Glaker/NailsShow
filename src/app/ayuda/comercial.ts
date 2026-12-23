@@ -90,7 +90,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
 
   '/despacho': {
     queEs:
-      'Acá se registra lo que salió de verdad. Las facturas son lo único que baja el stock real: Mayorista (factura X de un pedido), Educadores (factura J) y Minorista (factura C, B o X de mostrador), estas dos de Berna. «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas.',
+      'Acá se registra lo que salió de verdad. Las facturas son lo único que baja el stock real: Mayorista (factura X de un pedido o, si no tiene, sin pedido: solo descuenta stock), Educadores (factura J) y Minorista (factura C, B o X de mostrador), estas dos de Berna. «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas.',
     porRol: {
       DESPACHO: [
         'Tocá «Cargar factura» (arriba, o «Factura» en la fila del pedido) y elegí el PDF. Se lee en tu dispositivo y no se guarda.',
