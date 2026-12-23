@@ -296,11 +296,11 @@ export function useCargarFacturaX() {
   });
 }
 
-/** Educadores (J) o Minorista (C, B, X): sin pedido, sale de Berna (20261118193000). */
+/** Sin pedido (Mayorista desde 20261223120000, Educadores o Minorista): baja lo facturado del depósito de la factura o de Berna. */
 export function useCargarFacturaVenta() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (a: { canal: Exclude<Canal, 'MAYORISTA'>; factura: FacturaX }) => {
+    mutationFn: async (a: { canal: Canal; factura: FacturaX }) => {
       const { data, error } = await comercial().rpc('cargar_factura_venta', {
         p_factura: { ...a.factura, canal: a.canal } as unknown as Json,
       });

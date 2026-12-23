@@ -45,7 +45,7 @@
         "GERENCIA",
         "GERENCIA_PRODUCCION"
       ],
-      "queEs": "Acá se registra lo que salió de verdad. Las facturas son lo único que baja el stock real: Mayorista (factura X de un pedido), Educadores (factura J) y Minorista (factura C, B o X de mostrador), estas dos de Berna. «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas."
+      "queEs": "Acá se registra lo que salió de verdad. Las facturas son lo único que baja el stock real: Mayorista (factura X de un pedido o, si no tiene, sin pedido: solo descuenta stock), Educadores (factura J) y Minorista (factura C, B o X de mostrador), estas dos de Berna. «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas."
     },
     {
       "ruta": "/pedidos",

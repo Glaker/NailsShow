@@ -253,10 +253,28 @@ await rechaza(
   `select comercial.cargar_factura_venta('${venta('J', '0002-00004184', 'EDUCADORES', [['101', 1]])}'::jsonb)`,
   /ya está cargada/,
 );
+await prueba(
+  'una factura mayorista sin pedido solo descuenta stock (D-factura-sin-pedido-1)',
+  async () => {
+    const antes = await saldo(p101);
+    const r = (
+      await uno(`select comercial.cargar_factura_venta($1::jsonb) j`, [
+        venta('X', '0100-1', 'MAYORISTA', [['101', 1]]),
+      ])
+    ).j;
+    if ((await saldo(p101)) !== antes - 1) throw new Error('101 ' + (await saldo(p101)));
+    const f = await uno(
+      `select canal, pedido_id from comercial.facturas_x where id = $1`,
+      [r.factura_id],
+    );
+    if (f.canal !== 'MAYORISTA' || f.pedido_id !== null)
+      throw new Error(JSON.stringify(f));
+  },
+);
 await rechaza(
-  'sin pedido no hay factura mayorista',
-  `select comercial.cargar_factura_venta('${venta('X', '0100-1', 'MAYORISTA', [['101', 1]])}'::jsonb)`,
-  /Educadores o Minorista/,
+  'el canal tiene que ser uno de los tres',
+  `select comercial.cargar_factura_venta('${venta('X', '0100-2', 'OTRO', [['101', 1]])}'::jsonb)`,
+  /Mayorista, Educadores o Minorista/,
 );
 await como('naza@x');
 await prueba('Naza (Gerencia de Producción) carga una factura C minorista', async () => {

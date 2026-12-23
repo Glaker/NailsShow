@@ -37,6 +37,8 @@ import type { FilaVenta } from '@/lib/consultasVentas';
 import { NotaCreditoX } from './NotaCreditoX';
 
 const norm = (s: string | null | undefined) => (s ?? '').trim().toUpperCase();
+/** Opción del selector de pedido para una factura Mayorista sin pedido. */
+const SIN_PEDIDO = 'SIN_PEDIDO';
 
 /**
  * Cargar una factura de venta (D-factura-x-1, D-factura-x-2): se lee el PDF
@@ -128,7 +130,10 @@ export function CargarFacturaX({
         : factura?.tipo === 'X' && sugerido
           ? 'MAYORISTA'
           : 'MINORISTA');
-  const mayorista = canal === 'MAYORISTA';
+  // Mayorista sin pedido (D-factura-sin-pedido-1): solo descuenta stock, como Minorista.
+  const sinPedido = canal === 'MAYORISTA' && pedidoElegido === SIN_PEDIDO;
+  /** Mayorista con pedido: se compara con el pedido y lo marca despachado. */
+  const mayorista = canal === 'MAYORISTA' && !sinPedido;
   const pedidoId = mayorista ? (pedidoElegido ?? sugerido) : null;
   const renglones = useRenglonesPedido(pedidoId);
   const codigos = useMemo(
@@ -422,7 +427,7 @@ export function CargarFacturaX({
                 value={canal}
                 onChange={(v) => setCanalElegido(v as Canal)}
                 data={[
-                  { value: 'MAYORISTA', label: 'Mayorista (pedido)' },
+                  { value: 'MAYORISTA', label: 'Mayorista' },
                   { value: 'EDUCADORES', label: 'Educadores' },
                   { value: 'MINORISTA', label: 'Minorista' },
                 ]}
@@ -433,17 +438,20 @@ export function CargarFacturaX({
                   {nombreDeposito(factura) ?? 'Berna'}.
                 </Text>
               ) : null}
-              {mayorista ? (
+              {canal === 'MAYORISTA' ? (
                 <Select
                   size="md"
                   label="Pedido"
                   searchable
                   placeholder="Elegí el pedido de esta factura"
-                  data={pedidos.map((p) => ({
-                    value: p.id,
-                    label: `${p.numero} · ${p.cliente}${p.entregado_en ? ' (ya despachado)' : ''}`,
-                  }))}
-                  value={pedidoId}
+                  data={[
+                    { value: SIN_PEDIDO, label: 'Sin pedido (solo descuenta stock)' },
+                    ...pedidos.map((p) => ({
+                      value: p.id,
+                      label: `${p.numero} · ${p.cliente}${p.entregado_en ? ' (ya despachado)' : ''}`,
+                    })),
+                  ]}
+                  value={sinPedido ? SIN_PEDIDO : pedidoId}
                   onChange={setPedidoElegido}
                 />
               ) : null}

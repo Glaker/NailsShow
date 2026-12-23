@@ -2551,6 +2551,17 @@ regulada, conviene que la Dirección Técnica titular lo valide. Ventas y
 Administración también pueden cargar facturas X: siguen haciendo todo lo que
 hacían.
 
+### D-factura-sin-pedido-1 · Factura Mayorista sin pedido — adoptada 2026-12-23
+
+**Pedido del codirector técnico.** En «Cargar factura», con el canal Mayorista,
+el selector de pedido ofrece «Sin pedido (solo descuenta stock)». La factura
+baja lo facturado del depósito que dice la factura o, si no lo dice, de Berna,
+igual que las de Educadores y Minorista. No libera reservas ni marca ningún
+pedido como despachado. Un pedido sigue implicando Mayorista
+(`facturas_x_mayorista_con_pedido`). Se anula y se actualiza como las demás.
+**Dónde está.** `20261223120000_comercial_factura_mayorista_sin_pedido.sql`,
+`CargarFacturaX.tsx`.
+
 ### D-factura-x-2 · Tres salidas de Berna y «Despachado» sin stock — decidida 2026-11-18
 
 **Decidido por el codirector técnico.** De Berna (Casiopea) hay una entrada (lo
