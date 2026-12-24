@@ -196,8 +196,9 @@ for (const ancho of [820, 1280])
   test(`X sin pedido a ${ancho} px`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     const enviado = await abrir(page, '/despacho');
-    await page.getByRole('button', { name: 'Emitir factura X' }).click();
-    const modal = page.getByRole('dialog');
+    await page.getByRole('button', { name: 'Emitir factura' }).first().click();
+    const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+    await modal.getByRole('button', { name: /Factura X/ }).click();
     const emitir = modal.getByRole('button', { name: 'Emitir y descontar stock' });
     await expect(emitir).toBeDisabled();
     await modal.getByRole('textbox', { name: 'Cliente' }).fill('Comercio de prueba');
@@ -224,8 +225,12 @@ for (const ancho of [820, 1280])
 
 test('X de un pedido: propone lo que falta', async ({ page }) => {
   const enviado = await abrir(page, '/despacho');
-  await page.getByRole('button', { name: 'Emitir X' }).click();
-  const modal = page.getByRole('dialog');
+  await page
+    .getByRole('row', { name: /V-0200/ })
+    .getByRole('button', { name: 'Emitir factura' })
+    .click();
+  const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+  await modal.getByRole('button', { name: /Factura X/ }).click();
   await expect(modal.getByLabel('Facturar de 101')).toHaveValue('6');
   await modal.getByLabel('Facturar de 102').fill('0');
   await captura(page, 'x-pedido');
@@ -245,31 +250,48 @@ test('hoja de la X: no válida como factura, sin CAE', async ({ page }) => {
   if (process.env.CAPTURAS) await hoja.screenshot({ path: 'test-results/x-hoja.png' });
 });
 
-test('electrónica de una venta: manda las cantidades elegidas', async ({ page }) => {
-  const enviado = await abrir(
-    page,
-    '/pedidos/v1',
-    POR_FACTURAR.map((r) => ({ ...r, facturado: 0 })),
-  );
-  await page.getByRole('button', { name: 'Emitir factura', exact: true }).click();
-  const modal = page.getByRole('dialog');
-  await expect(modal.getByText('Es una prueba: no tiene validez fiscal.')).toBeVisible();
-  await expect(modal.getByLabel('Facturar de 101')).toHaveValue('10');
-  await modal.getByLabel('Facturar de 101').fill('7');
-  await captura(page, 'arca-cantidades');
-  await modal.getByRole('button', { name: 'Emitir', exact: true }).click();
-  await expect(page.getByText('ARCA rechazó el comprobante')).toBeVisible();
-  expect(enviado.arca).toEqual({
-    pedido_id: 'v1',
-    emisor_id: 'e1',
-    cantidades: { p1: 7, p2: 5 },
+for (const [ruta, donde] of [
+  ['/pedidos/v1', 'el pedido'],
+  ['/despacho', 'Despacho'],
+] as const)
+  test(`A o B desde ${donde}: manda las cantidades elegidas`, async ({ page }) => {
+    const enviado = await abrir(
+      page,
+      ruta,
+      POR_FACTURAR.map((r) => ({ ...r, facturado: 0 })),
+    );
+    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+    // Nada elegido de entrada: no se emite una real por costumbre.
+    await expect(modal.getByLabel('Facturar de 101')).toHaveCount(0);
+    if (ruta === '/despacho') await captura(page, 'elegir-tipo');
+    await modal.getByRole('button', { name: /Factura A o B/ }).click();
+    await expect(
+      modal.getByText('Es una prueba: no tiene validez fiscal.'),
+    ).toBeVisible();
+    await expect(modal.getByLabel('Facturar de 101')).toHaveValue('10');
+    await modal.getByLabel('Facturar de 101').fill('7');
+    await captura(page, 'arca-cantidades');
+    await modal.getByRole('button', { name: 'Emitir factura A', exact: true }).click();
+    const pregunta = page.getByRole('dialog', { name: '¿Emitir la factura de prueba?' });
+    await expect(pregunta).toContainText('$ 17.470,00');
+    expect(enviado.arca).toBeUndefined();
+    await captura(page, 'arca-confirmar');
+    await pregunta.getByRole('button', { name: 'Sí, emitir' }).click();
+    await expect(modal.getByText('ARCA rechazó el comprobante')).toBeVisible();
+    expect(enviado.arca).toEqual({
+      pedido_id: 'v1',
+      emisor_id: 'e1',
+      cantidades: { p1: 7, p2: 5 },
+    });
   });
-});
 
-test('con una X previa, la electrónica copia sus cantidades', async ({ page }) => {
+test('con una X previa, la A o B copia sus cantidades', async ({ page }) => {
   await abrir(page, '/pedidos/v1');
-  await page.getByRole('button', { name: 'Emitir factura', exact: true }).click();
-  const campo = page.getByRole('dialog').getByLabel('Facturar de 101');
+  await page.getByRole('button', { name: 'Emitir factura' }).click();
+  const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+  await modal.getByRole('button', { name: /Factura A o B/ }).click();
+  const campo = modal.getByLabel('Facturar de 101');
   await expect(campo).toHaveValue('4');
   await expect(campo).toBeDisabled();
 });

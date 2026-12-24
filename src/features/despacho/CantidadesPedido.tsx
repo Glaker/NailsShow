@@ -35,6 +35,11 @@ export function CantidadesPedido({
   );
   return (
     <>
+      {fijas ? null : (
+        <Text size="sm" c="dimmed">
+          Si algo no sale o sale menos, cambiá la cantidad en «Facturar».
+        </Text>
+      )}
       <Table.ScrollContainer minWidth={560}>
         <Table verticalSpacing="xs">
           <Table.Thead>

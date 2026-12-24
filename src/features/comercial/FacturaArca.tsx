@@ -1,0 +1,331 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Alert,
+  Anchor,
+  Button,
+  Group,
+  Select,
+  Skeleton,
+  Stack,
+  Text,
+} from '@mantine/core';
+import { modals } from '@mantine/modals';
+import { IconAlertTriangle, IconPrinter } from '@tabler/icons-react';
+import { mensajeError } from '@/lib/consultas';
+import { numero } from '@/lib/formato';
+import { usePedido, useRenglonesPedido } from '@/lib/consultasComercial';
+import {
+  TEXTO_CONDICION,
+  claseFactura,
+  emisorSugerido,
+  formatearCuit,
+  nombreComprobante,
+  numeroComprobante,
+  totalesConIva,
+  useClientes,
+  useCobrosDePedido,
+  useEmisores,
+  useEmitirFactura,
+  useFacturadoEmisores,
+  useFacturasDePedido,
+} from '@/lib/consultasFacturacion';
+import { useRenglonesPorFacturar } from '@/lib/consultasDespacho';
+import {
+  CantidadesPedido,
+  elegidas,
+  type Cantidades,
+} from '@/features/despacho/CantidadesPedido';
+import { AvisoTope } from './Emisores';
+
+/**
+ * Factura A o B de un pedido (C si el emisor es monotributista): a nombre de
+ * quién, qué cantidades y lo que contestó ARCA, también cuando rechaza. La
+ * emite la Edge Function; la letra la decide la base (RN-57).
+ */
+export function FacturaArca({
+  pedidoId,
+  alTerminar,
+}: {
+  pedidoId: string;
+  alTerminar: () => void;
+}) {
+  const consultaPedido = usePedido(pedidoId);
+  const pedido = consultaPedido.data;
+  const deVenta = pedido?.es_venta === true;
+  const renglones = useRenglonesPedido(pedidoId);
+  const porFacturar = useRenglonesPorFacturar(deVenta ? pedidoId : null);
+  const facturas = useFacturasDePedido(pedidoId);
+  const clientes = useClientes();
+  const emisores = useEmisores();
+  const cobros = useCobrosDePedido(pedidoId);
+  const facturado = useFacturadoEmisores();
+  const emitir = useEmitirFactura();
+  const [emisorElegido, setEmisorElegido] = useState<string | null>(null);
+  const [cambios, setCambios] = useState<Cantidades | null>(null);
+
+  const error = [consultaPedido, renglones, porFacturar, facturas, clientes, emisores]
+    .map((c) => c.error)
+    .find(Boolean);
+  if (error)
+    return (
+      <Alert color="red" variant="light">
+        No se pudo leer el pedido: {mensajeError(error)}
+      </Alert>
+    );
+  if (
+    !pedido ||
+    !renglones.data ||
+    !facturas.data ||
+    !clientes.data ||
+    !emisores.data ||
+    (deVenta && !porFacturar.data)
+  )
+    return <Skeleton h={240} />;
+
+  const r = emitir.data;
+  if (r?.estado === 'AUTORIZADA')
+    return (
+      <Stack gap="md">
+        <Alert
+          color="estadoAprobado"
+          variant="light"
+          title={`Factura ${r.tipo} autorizada`}
+        >
+          CAE {r.cae}.
+        </Alert>
+        <Group justify="flex-end">
+          <Button
+            component={Link}
+            to={`/facturas/${r.factura_id}/imprimir`}
+            size="md"
+            variant="light"
+            leftSection={<IconPrinter size={18} />}
+          >
+            Ver / imprimir
+          </Button>
+          <Button size="md" onClick={alTerminar}>
+            Listo
+          </Button>
+        </Group>
+      </Stack>
+    );
+
+  const lista = facturas.data;
+  const autorizada = lista.find(
+    (f) =>
+      f.comprobante === 'FACTURA' &&
+      f.estado === 'AUTORIZADA' &&
+      !lista.some((n) => n.factura_asociada_id === f.id && n.estado === 'AUTORIZADA'),
+  );
+  if (autorizada)
+    return (
+      <Alert color="blue" variant="light">
+        El pedido ya tiene la {nombreComprobante(autorizada)}{' '}
+        {numeroComprobante(autorizada)}. Para hacer otra, primero anulala con nota de
+        crédito desde el pedido.
+      </Alert>
+    );
+
+  const pendiente = lista.find(
+    (f) => f.comprobante === 'FACTURA' && f.estado === 'PENDIENTE',
+  );
+  const cliente = clientes.data.find((c) => c.id === pedido.cliente_id);
+  const vigentes = emisores.data;
+  // Con uno solo no se pregunta. Sugerencia, no decisión: se puede cambiar (D-37).
+  const sugerido = emisorSugerido(cobros.data ?? [], vigentes);
+  const emisor =
+    vigentes.length === 1
+      ? vigentes[0]
+      : vigentes.find((e) => e.id === (emisorElegido ?? sugerido?.emisor.id));
+
+  const lineas = porFacturar.data ?? [];
+  const yaFacturado = lineas.some((x) => x.facturado > 0);
+  const cantidades =
+    cambios ??
+    Object.fromEntries(
+      lineas.map((x) => [x.producto_id, yaFacturado ? x.facturado : x.pedido]),
+    );
+  const van = elegidas(cantidades);
+
+  const faltas: string[] = [];
+  if (!pendiente) {
+    if (pedido.estado === 'BORRADOR') faltas.push('el pedido está en borrador');
+    if (pedido.estado === 'CANCELADO') faltas.push('el pedido está cancelado');
+    if (['ESPERANDO_FECHA', 'FECHA_PROPUESTA'].includes(pedido.estado))
+      faltas.push('el pedido no está aprobado');
+    if (!pedido.cliente_id) faltas.push('falta el cliente del padrón');
+    if (renglones.data.length === 0) faltas.push('no tiene productos');
+    if (renglones.data.some((x) => x.precio_unitario === null))
+      faltas.push('hay productos sin precio');
+    if (!emisor) faltas.push('elegí a nombre de quién');
+    if (deVenta && Object.keys(van).length === 0)
+      faltas.push('poné la cantidad de al menos un producto');
+  }
+
+  // Lo que la factura impresa muestra y acá falta: se avisa, no se frena.
+  const sinImprimir = [
+    !cliente?.domicilio && 'el domicilio del cliente',
+    !pedido.forma_pago && 'la condición de venta (forma de pago del pedido)',
+  ].filter(Boolean);
+  const real = (pendiente ?? emisor)?.ambiente === 'PRODUCCION';
+  const clase =
+    pendiente?.tipo ??
+    (cliente ? claseFactura(cliente.condicion_iva, emisor?.condicion_iva) : null);
+
+  const enviar = () =>
+    emitir.mutate({
+      pedidoId,
+      // La pendiente ya tiene su emisor y sus cantidades.
+      emisorId: pendiente ? null : (emisor?.id ?? null),
+      ...(deVenta && !pendiente && { cantidades: van }),
+    });
+  const total = deVenta
+    ? lineas.reduce((t, x) => t + (van[x.producto_id] ?? 0) * x.precio_iva, 0)
+    : (({ neto, iva }) => neto + iva)(totalesConIva(renglones.data));
+  // Última pregunta: autorizada por ARCA ya no se borra.
+  const confirmar = () =>
+    modals.openConfirmModal({
+      title: real ? '¿Mandar esta factura a ARCA?' : '¿Emitir la factura de prueba?',
+      children: (
+        <Text size="sm">
+          Factura {clase} a <b>{cliente?.razon_social}</b> por <b>$ {numero(total, 2)}</b>
+          , a nombre de{' '}
+          <b>{emisor?.razon_social ?? formatearCuit(emisor?.cuit_emisor ?? '')}</b>.
+          {real ? ' Es real: después solo se corrige con nota de crédito.' : ''}
+        </Text>
+      ),
+      labels: { confirm: 'Sí, emitir', cancel: 'Volver' },
+      confirmProps: { color: 'azul' },
+      onConfirm: enviar,
+    });
+
+  return (
+    <Stack gap="md">
+      {pendiente ? (
+        <Alert color="estadoEnAnalisis" variant="light" title="Hay una factura en curso">
+          No se supo qué contestó ARCA. «Reintentar» consulta si salió, y si no, la emite:
+          no se duplica.
+        </Alert>
+      ) : (
+        <>
+          {vigentes.length > 1 ? (
+            <Select
+              label="A nombre de"
+              placeholder="Elegí la empresa"
+              size="md"
+              allowDeselect={false}
+              data={vigentes.map((e) => ({
+                value: e.id,
+                label: `${e.razon_social ?? formatearCuit(e.cuit_emisor)} · ${TEXTO_CONDICION[e.condicion_iva]}`,
+              }))}
+              value={emisor?.id ?? null}
+              onChange={setEmisorElegido}
+            />
+          ) : null}
+          {sugerido && emisor && sugerido.emisor.id !== emisor.id ? (
+            <Alert
+              color="yellow"
+              variant="light"
+              radius="md"
+              icon={<IconAlertTriangle size={18} />}
+            >
+              El cliente pagó a {sugerido.cuenta}, que corresponde a{' '}
+              {sugerido.emisor.razon_social}. Estás por facturar a nombre de{' '}
+              {emisor.razon_social}.
+            </Alert>
+          ) : sugerido ? (
+            <Text size="sm" c="dimmed">
+              Pagó a {sugerido.cuenta} → {sugerido.emisor.razon_social}.
+            </Text>
+          ) : pedido.forma_pago ? (
+            <Text size="sm" c="dimmed">
+              Forma de pago del pedido: {pedido.forma_pago}.
+            </Text>
+          ) : null}
+          <AvisoTope
+            facturado={(facturado.data ?? []).find((f) => f.emisor_id === emisor?.id)}
+          />
+          {deVenta ? (
+            <>
+              <CantidadesPedido
+                renglones={lineas}
+                cantidades={cantidades}
+                tope={(x) => x.pedido}
+                fijas={yaFacturado}
+                alCambiar={setCambios}
+              />
+              <Text size="sm" c="dimmed">
+                {yaFacturado
+                  ? 'Lleva las cantidades de la factura que ya bajó el stock; esta no lo mueve.'
+                  : real
+                    ? 'Al autorizarla ARCA, el stock baja por estas cantidades.'
+                    : 'En modo de prueba no baja stock.'}
+              </Text>
+            </>
+          ) : null}
+          {cliente && sinImprimir.length > 0 ? (
+            <Text size="sm" c="estadoEnAnalisis">
+              La factura impresa va a salir sin {sinImprimir.join(' ni ')}: después no se
+              puede completar.
+            </Text>
+          ) : null}
+        </>
+      )}
+
+      {r ? (
+        <Alert
+          color={r.estado === 'RECHAZADA' ? 'estadoRechazado' : 'estadoEnAnalisis'}
+          variant="light"
+          radius="md"
+          icon={<IconAlertTriangle size={18} />}
+          title={
+            r.estado === 'RECHAZADA'
+              ? 'ARCA rechazó el comprobante'
+              : 'No se supo qué contestó ARCA'
+          }
+        >
+          {r.motivo}
+        </Alert>
+      ) : null}
+
+      <Text size="sm" fw={600}>
+        {real
+          ? 'Es una factura real: se informa a ARCA. Una vez autorizada, se corrige con nota de crédito.'
+          : 'Es una prueba: no tiene validez fiscal.'}
+      </Text>
+      <Group justify="space-between" wrap="wrap">
+        <Text size="sm" c="dimmed">
+          {faltas.length > 0 ? (
+            <>
+              Para facturar: {faltas.join(', ')}.{' '}
+              {pedido.cliente_id ? null : (
+                <Anchor component={Link} to={`/pedidos/${pedidoId}`} size="sm">
+                  Asignarlo en el pedido
+                </Anchor>
+              )}
+            </>
+          ) : cliente ? (
+            <>
+              A <b>{cliente.razon_social}</b>
+              {emisor && !pendiente ? (
+                <>
+                  , a nombre de{' '}
+                  <b>{emisor.razon_social ?? formatearCuit(emisor.cuit_emisor)}</b>
+                </>
+              ) : null}
+            </>
+          ) : null}
+        </Text>
+        <Button
+          size="md"
+          loading={emitir.isPending}
+          disabled={faltas.length > 0}
+          onClick={() => (pendiente ? enviar() : confirmar())}
+        >
+          {pendiente ? 'Reintentar' : `Emitir factura${clase ? ` ${clase}` : ''}`}
+        </Button>
+      </Group>
+    </Stack>
+  );
+}

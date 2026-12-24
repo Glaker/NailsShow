@@ -2584,7 +2584,7 @@ pedido sí baja stock de nuevo.
 Con una X vigente, la electrónica lleva esas mismas cantidades; con una
 electrónica en curso o sin descontar, no se emite una X (`20261223190000`).
 **Dónde está.** `20261223180000_comercial_emitir_factura_x.sql`,
-`EmitirFacturaX.tsx`, `FacturacionPedido.tsx`,
+`EmitirFactura.tsx` (un solo botón para A, B y X), `FacturaArca.tsx`,
 `probar_emitir_factura_x.mjs`.
 
 ### D-factura-x-2 · Tres salidas de Berna y «Despachado» sin stock — decidida 2026-11-18
