@@ -517,16 +517,7 @@ export function useFacturaXParaImprimir(id: string | undefined) {
       if (error) throw error;
       data?.renglones.sort((a, b) => a.orden - b.orden);
       // La relación consigo misma sale mal tipada: es una sola fila.
-      return data as
-        | (Omit<NonNullable<typeof data>, 'asociada'> & {
-            asociada: {
-              tipo: string;
-              numero: string;
-              fecha: string;
-              comprobante: string;
-            } | null;
-          })
-        | null;
+      return data;
     },
   });
 }
