@@ -5,6 +5,7 @@ await usuario('mati@x', 'VENTAS');
 await usuario('gg@x', 'GERENCIA');
 await usuario('cc@x', 'CONTROL_CALIDAD');
 await usuario('adm@x', 'ADMINISTRACION');
+await usuario('naza@x', 'GERENCIA_PRODUCCION');
 const igual = (a, b) => {
   if (JSON.stringify(a) !== JSON.stringify(b))
     throw new Error(`${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
@@ -518,6 +519,113 @@ await prueba('un cobro en X baja la X y no la de ARCA', async () => {
   igual(await saldos(), [antes[0], antes[1] - 1000, antes[2] - 1000]);
   await como('adm@x');
 });
+const [NS, ATH] = ['30715187821', '30717978575'];
+let pr, comp;
+await prueba('proveedor: cada empresa por separado', async () => {
+  pr = (
+    await uno(
+      `insert into gmp.proveedores (razon_social) values ('Prov empresas') returning id`,
+    )
+  ).id;
+  await q(`select comercial.cargar_saldo_inicial($1::jsonb, p_proveedor_id => $2)`, [
+    JSON.stringify([
+      { deuda: 'X', importe: -300 },
+      { deuda: 'AB', emisor_cuit: ATH, importe: 1000 },
+    ]),
+    pr,
+  ]);
+  comp = (
+    await uno(
+      `insert into comercial.comprobantes_proveedor (proveedor_id, tipo, importe_total, empresa)
+       values ($1,'SIN_FACTURA',500,$2) returning id`,
+      [pr, NS],
+    )
+  ).id;
+  await q(
+    `insert into comercial.movimientos_fondos (cuenta_id, tipo, importe, concepto) values ($1,'INGRESO',5000,'fondo')`,
+    [cta],
+  );
+  const pagar = (empresa, imputa) =>
+    q(
+      `select comercial.registrar_pago_proveedor($1,$2,200,'EFECTIVO',$3::jsonb,p_empresa => $4)`,
+      [pr, cta, JSON.stringify(imputa ? [{ comprobante_id: comp, importe: 200 }] : []), empresa],
+    );
+  await pagar(NS, true);
+  await pagar('X', false);
+  const r = await uno(
+    `select por_empresa e, saldo::float s from comercial.v_saldos_proveedores where proveedor_id=$1`,
+    [pr],
+  );
+  igual([Number(r.e[NS]), Number(r.e[ATH]), Number(r.e.X), r.s], [300, 1000, -500, 800]);
+  igual(
+    (
+      await uno(
+        `select empresa from comercial.v_comprobantes_proveedor_pendientes where comprobante_id=$1`,
+        [comp],
+      )
+    ).empresa,
+    NS,
+  );
+});
+await rechaza(
+  'un pago de Athene no se imputa a un comprobante de Nail Show',
+  `select comercial.registrar_pago_proveedor($1,$2,10,'EFECTIVO',$3::jsonb,p_empresa => $4)`,
+  /otra empresa/,
+  [pr, cta, JSON.stringify([{ comprobante_id: comp, importe: 10 }]), ATH],
+);
+await prueba('cliente: el cobro baja la cuenta de su empresa', async () => {
+  const leer = async () => {
+    const r = await uno(
+      `select por_empresa e, saldo::float s from comercial.v_saldos_clientes where cliente_id=$1`,
+      [cli],
+    );
+    const suma = Object.values(r.e).reduce((t, v) => t + Number(v), 0);
+    if (Math.abs(suma - r.s) > 0.001) throw new Error(`${suma} ≠ ${r.s}`);
+    return r;
+  };
+  const antes = await leer();
+  await q(
+    `select comercial.registrar_cobro_cliente($1,$2,100,'EFECTIVO',p_empresa => $3)`,
+    [cli, cta, ATH],
+  );
+  const d = await leer();
+  igual(
+    [ATH, NS, 'X'].map((k) => Number(d.e[k]) - Number(antes.e[k])),
+    [-100, 0, 0],
+  );
+  await q(
+    `select comercial.registrar_cobro_cliente($1,$2,100,'EFECTIVO',p_empresa => 'X')`,
+    [cli, cta],
+  );
+  igual(Number((await leer()).e.X) - Number(d.e.X), -100);
+});
+await rechaza(
+  'un cobro de Athene no se imputa a una factura de Nail Show',
+  `select comercial.registrar_cobro_cliente($1,$2,10,'EFECTIVO',$3::jsonb,p_empresa => $4)`,
+  /otra empresa/,
+  [cli, cta, JSON.stringify([{ factura_id: fe, importe: 10 }]), ATH],
+);
+await prueba('Gerencia de Producción ve la cuenta entera del cliente y no cobra', async () => {
+  const sql = `select saldo::float s, por_empresa e, cobrado_sin_imputar::float c from comercial.v_saldos_clientes where cliente_id=$1`;
+  const adm = await uno(sql, [cli]);
+  await como('naza@x');
+  igual(await uno(sql, [cli]), adm);
+  igual(
+    (
+      await uno(
+        `select count(*)::int n from comercial.saldos_iniciales where proveedor_id is not null`,
+      )
+    ).n,
+    0,
+  );
+});
+await rechaza(
+  'ni registra cobros',
+  `select comercial.registrar_cobro_cliente($1,$2,10,'EFECTIVO',p_deuda => 'X')`,
+  /./,
+  [cli, cta],
+);
+await como('adm@x');
 await rechaza(
   'y no se imputa a una factura de ARCA',
   `select comercial.registrar_cobro_cliente($1,$2,10,'EFECTIVO',$3::jsonb,p_deuda => 'X')`,
