@@ -387,6 +387,7 @@ export const useRegistrarPagoProveedor = () =>
       imputaciones: { comprobanteId: string; importe: number }[];
       referencia: string | null;
       solicitudId: string | null;
+      empresa: string;
     }) =>
       avisarSiFalla(
         comercial().rpc('registrar_pago_proveedor', {
@@ -394,6 +395,7 @@ export const useRegistrarPagoProveedor = () =>
           p_cuenta_id: p.cuentaId,
           p_importe: p.importe,
           p_medio: p.medio,
+          p_empresa: p.empresa,
           p_imputaciones: p.imputaciones.map((i) => ({
             comprobante_id: i.comprobanteId,
             importe: i.importe,
@@ -531,25 +533,34 @@ const ORIGEN: Record<string, string> = {
   PAGO: 'Pagos',
 };
 
+/** Un saldo sin signo negativo: «$ 100», o «$ 100 a favor». */
+export const saldoTexto = (v: number | string | null | undefined) =>
+  Number(v ?? 0) < 0 ? `${pesos(-Number(v))} a favor` : pesos(v);
+
+/** Saldo de cada empresa (CUIT del emisor o X; '' si no dice). Positivo: se debe. */
+export function saldosPorEmpresa(movimientos: MovimientoCuentaCorriente[]) {
+  const saldos = new Map<string, number>();
+  for (const m of movimientos) {
+    const k = m.empresa ?? '';
+    const s = (saldos.get(k) ?? 0) + Number(m.debe) - Number(m.haber);
+    saldos.set(k, Math.round(s * 100) / 100);
+  }
+  return saldos;
+}
+
 /** Un saldo, repartido por origen: saldo inicial de cada empresa, facturas, notas y cobros. */
 export function desglosar(
   movimientos: MovimientoCuentaCorriente[],
-  empresa: (cuit: string | null) => string,
+  empresa: (id: string) => string,
 ) {
   const grupos = new Map<string, { origen: string; cantidad: number; importe: number }>();
   for (const m of movimientos) {
     const importe = Number(m.debe) - Number(m.haber);
     if (m.movimiento === 'SALDO_INICIAL' && importe === 0) continue;
-    // Los cobros y los pagos no son de una empresa; los comprobantes de proveedor no la dicen.
-    const de =
-      m.deuda === 'X'
-        ? ' X'
-        : m.deuda === 'AB'
-          ? ` ${m.movimiento === 'COBRO' ? 'A/B' : empresa(m.emisor_cuit)}`
-          : '';
+    const de = m.empresa ? ` ${empresa(m.empresa)}` : '';
     const origen =
       m.movimiento === 'SALDO_INICIAL'
-        ? `Saldo inicial al ${fecha(m.fecha)}:${de}`
+        ? `Saldo inicial al ${fecha(m.fecha)}${de && `:${de}`}`
         : m.movimiento === 'PASO_A_ARCA'
           ? ORIGEN.PASO_A_ARCA!
           : `${ORIGEN[m.movimiento ?? ''] ?? m.movimiento}${de}`;
@@ -570,7 +581,7 @@ export const useRegistrarCobro = () =>
       medio: MedioPago;
       imputaciones: { facturaId: string; importe: number }[];
       referencia: string | null;
-      deuda: Deuda;
+      empresa: string;
     }) =>
       avisarSiFalla(
         comercial().rpc('registrar_cobro_cliente', {
@@ -578,7 +589,7 @@ export const useRegistrarCobro = () =>
           p_cuenta_id: c.cuentaId,
           p_importe: c.importe,
           p_medio: c.medio,
-          p_deuda: c.deuda,
+          p_empresa: c.empresa,
           p_imputaciones: c.imputaciones.map((i) => ({
             factura_id: i.facturaId,
             importe: i.importe,

@@ -2740,6 +2740,12 @@ las facturas X ni lo que se debía de antes. Decidido por el usuario el 2026-12-
 - Nota de débito: intereses, diferencia de precio, cheque rechazado o gastos, flete.
 - Las cuentas de clientes y proveedores arrancan de un saldo inicial por empresa
   (la empresa «Prueba» de Holistor es la X). El saldo se desagrega al tocarlo.
+- Cada comprobante de compra, pago y cobro dice de qué empresa es: Nail Show,
+  Athene o Virginia (X). La cuenta se ve con una columna por empresa; lo que se
+  debe y lo que hay a favor van aparte, sin negativos ni compensar empresas.
+  Un pago o cobro no cancela comprobantes de otra empresa (`20261224170000`).
+- Ven las cuentas de clientes Administración, Gerencia, Ventas y Gerencia de
+  Producción (esta última, solo lectura).
 
 **Criterios aplicados, a confirmar por Administración.**
 

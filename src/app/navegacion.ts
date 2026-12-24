@@ -266,8 +266,9 @@ export const NAVEGACION: ItemNavegacion[] = [
     etiqueta: 'Cuentas de clientes',
     etiquetaCorta: 'Ctas. cli.',
     icono: IconClientes,
-    // Mati (Ventas) la ve y cobra, como Diego (D-clientes-cc-1).
-    roles: ['ADMINISTRACION', 'GERENCIA', 'VENTAS'],
+    // Mati (Ventas) la ve y cobra, como Diego (D-clientes-cc-1). Naza (Gerencia
+    // de Producción) la ve (2026-12-24).
+    roles: ['ADMINISTRACION', 'GERENCIA', 'VENTAS', 'GERENCIA_PRODUCCION'],
   },
   {
     ruta: '/tesoreria',

@@ -40,6 +40,7 @@ import {
   pesos,
   periodoCuenta,
   saldoCorrido,
+  saldoTexto,
   useConciliarProveedor,
   useAnularComprobante,
   useAnularPagoProveedor,
@@ -50,6 +51,8 @@ import { useTieneRol } from '@/features/auth/sesion';
 import {
   FiltroPeriodo,
   MONEDA,
+  SelectorEmpresa,
+  useEmpresas,
   ModalAnular,
   ModalPagoProveedor,
   aNumero,
@@ -58,6 +61,7 @@ import {
   r2,
 } from './compartidos';
 import { DesgloseSaldo, ModalSaldoInicial } from './SaldoInicial';
+import { LADOS_PROVEEDOR, SaldoPorEmpresa, useColumnasSaldo } from './SaldosEmpresa';
 import { AdjuntarComprobante, ModalDocumento } from './DocumentoComprobante';
 import { leerDocumento, type DocumentoLeido } from '@/lib/comprobanteCompra';
 
@@ -70,8 +74,15 @@ export function PaginaCuentasProveedores() {
   const saldos = useSaldosProveedores();
   const proveedores = useProveedores();
   const [elegido, setElegido] = useState<string | null>(null);
+  // Qué saldo se tocó: la ventana abre en esa empresa.
+  const [cual, setCual] = useState<string | null>(null);
+  const abrir = (id: string | null, empresa: string | null = null) => {
+    setCual(empresa);
+    setElegido(id);
+  };
   const [nuevo, setNuevo] = useState(false);
   const filas = saldos.data ?? [];
+  const columnas = useColumnasSaldo(filas, LADOS_PROVEEDOR);
   const nombre = (id: string | null) =>
     (proveedores.data ?? []).find((p) => p.id === id)?.razon_social ?? '';
 
@@ -92,7 +103,7 @@ export function PaginaCuentasProveedores() {
                 .filter((p) => p.activo)
                 .map((p) => ({ value: p.id, label: p.razon_social }))}
               value={elegido}
-              onChange={setElegido}
+              onChange={(id) => abrir(id)}
             />
           </Group>
         }
@@ -129,36 +140,28 @@ export function PaginaCuentasProveedores() {
             withBorder
             style={{ borderColor: 'var(--superficie-borde)', overflow: 'hidden' }}
           >
-            <Table.ScrollContainer minWidth={760}>
+            <Table.ScrollContainer minWidth={1080}>
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>Proveedor</Table.Th>
-                    <Table.Th ta="right">Saldo</Table.Th>
+                    {columnas.encabezado}
                     <Table.Th ta="right">Vencido</Table.Th>
                     <Table.Th>Próximo vencimiento</Table.Th>
                     <Table.Th>Conciliación</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                  {filas.map((f) => (
+                  {filas.map((f, i) => (
                     <Table.Tr
                       key={f.proveedor_id}
-                      onClick={() => setElegido(f.proveedor_id)}
+                      onClick={() => abrir(f.proveedor_id)}
                       style={{ cursor: 'pointer' }}
                     >
                       <Table.Td fw={600}>{f.razon_social}</Table.Td>
-                      <Table.Td ta="right" ff="monospace" fw={700}>
-                        <Anchor
-                          component="button"
-                          ff="monospace"
-                          fw={700}
-                          py={8}
-                          aria-label={`De dónde sale el saldo de ${f.razon_social}: ${pesos(f.saldo)}`}
-                        >
-                          {pesos(f.saldo)}
-                        </Anchor>
-                      </Table.Td>
+                      {columnas.celdas(i, f.razon_social ?? '', (e) =>
+                        abrir(f.proveedor_id, e),
+                      )}
                       <Table.Td ta="right" ff="monospace">
                         {Number(f.vencido) > 0 ? (
                           <Badge color="red" variant="light" size="lg">
@@ -175,7 +178,8 @@ export function PaginaCuentasProveedores() {
                             <Text size="sm">Coincide al {fecha(f.conciliado_al)}</Text>
                           ) : (
                             <Badge color="estadoCuarentena" variant="light">
-                              Diferencia {pesos(f.diferencia_conciliacion)}
+                              Diferencia{' '}
+                              {pesos(Math.abs(Number(f.diferencia_conciliacion)))}
                             </Badge>
                           )
                         ) : (
@@ -187,6 +191,13 @@ export function PaginaCuentasProveedores() {
                     </Table.Tr>
                   ))}
                 </Table.Tbody>
+                <Table.Tfoot>
+                  <Table.Tr>
+                    <Table.Th>Total</Table.Th>
+                    {columnas.pie}
+                    <Table.Th colSpan={3} />
+                  </Table.Tr>
+                </Table.Tfoot>
               </Table>
             </Table.ScrollContainer>
           </Paper>
@@ -201,7 +212,12 @@ export function PaginaCuentasProveedores() {
         centered
       >
         {elegido ? (
-          <FichaProveedor proveedorId={elegido} nombre={nombre(elegido)} />
+          <FichaProveedor
+            key={`${elegido}-${cual}`}
+            proveedorId={elegido}
+            nombre={nombre(elegido)}
+            empresaInicial={cual}
+          />
         ) : null}
       </Modal>
     </>
@@ -211,10 +227,14 @@ export function PaginaCuentasProveedores() {
 function FichaProveedor({
   proveedorId,
   nombre,
+  empresaInicial,
 }: {
   proveedorId: string;
   nombre: string;
+  empresaInicial: string | null;
 }) {
+  const empresas = useEmpresas();
+  const [empresa, setEmpresa] = useState(empresaInicial);
   const cc = useCuentaCorrienteProveedor(proveedorId);
   const [modal, setModal] = useState<
     'pago' | 'comprobante' | 'conciliar' | 'inicial' | null
@@ -240,8 +260,12 @@ function FichaProveedor({
     id: string;
     ref: string;
   } | null>(null);
-  const filas = saldoCorrido(cc.data ?? []);
-  const saldo = filas.at(-1)?.saldo ?? 0;
+  const elegidos = (cc.data ?? []).filter(
+    (m) => empresa === null || (m.empresa ?? '') === empresa,
+  );
+  const filas = saldoCorrido(elegidos);
+  // Se concilia la cuenta entera, no la empresa que se está mirando.
+  const saldo = saldoCorrido(cc.data ?? []).at(-1)?.saldo ?? 0;
   const [desdeCc, setDesdeCc] = useState<string | null>(null);
   const [hastaCc, setHastaCc] = useState<string | null>(null);
   const periodo = periodoCuenta(filas, desdeCc, hastaCc);
@@ -283,7 +307,13 @@ function FichaProveedor({
           onCerrar={() => setModal(null)}
         />
       ) : null}
-      <DesgloseSaldo movimientos={cc.data ?? []} />
+      <SaldoPorEmpresa
+        movimientos={cc.data ?? []}
+        lados={LADOS_PROVEEDOR}
+        elegida={empresa}
+        onElegir={setEmpresa}
+      />
+      <DesgloseSaldo movimientos={elegidos} />
 
       <FiltroPeriodo
         desde={desdeCc}
@@ -309,8 +339,8 @@ function FichaProveedor({
                 <Table.Th>Fecha</Table.Th>
                 <Table.Th>Movimiento</Table.Th>
                 <Table.Th>Vence</Table.Th>
-                <Table.Th ta="right">Debe</Table.Th>
-                <Table.Th ta="right">Haber</Table.Th>
+                <Table.Th ta="right">Aumenta la deuda</Table.Th>
+                <Table.Th ta="right">Baja la deuda</Table.Th>
                 <Table.Th ta="right">Saldo</Table.Th>
                 {puedeAnular ? <Table.Th /> : null}
               </Table.Tr>
@@ -325,7 +355,7 @@ function FichaProveedor({
                     </Text>
                   </Table.Td>
                   <Table.Td ta="right" ff="monospace" fw={600}>
-                    {pesos(periodo.anterior)}
+                    {saldoTexto(periodo.anterior)}
                   </Table.Td>
                 </Table.Tr>
               ) : null}
@@ -335,11 +365,12 @@ function FichaProveedor({
                   <Table.Td>
                     <Text size="sm">
                       {m.movimiento === 'SALDO_INICIAL'
-                        ? `Saldo inicial ${m.deuda === 'X' ? 'X' : 'A/B'}`
+                        ? 'Saldo inicial'
                         : (m.detalle_tipo ?? '').replace(/_/g, ' ').toLowerCase()}
                     </Text>
-                    <Text size="xs" c="dimmed" ff="monospace">
-                      {m.referencia}
+                    <Text size="xs" c="dimmed">
+                      {empresas.nombre(m.empresa)}
+                      {m.referencia ? ` · ${m.referencia}` : ''}
                     </Text>
                     {m.comprobante_id && adjuntos.has(m.comprobante_id) ? (
                       <Anchor
@@ -379,7 +410,7 @@ function FichaProveedor({
                     {Number(m.haber) ? pesos(m.haber) : ''}
                   </Table.Td>
                   <Table.Td ta="right" ff="monospace" fw={600}>
-                    {pesos(m.saldo)}
+                    {saldoTexto(m.saldo)}
                   </Table.Td>
                   {puedeAnular ? (
                     <Table.Td>
@@ -504,6 +535,8 @@ export function ModalComprobante({
   const [total, setTotal] = useState<number | string>('');
   const [asociada, setAsociada] = useState<string | null>(null);
   const [obs, setObs] = useState('');
+  const [empresa, setEmpresa] = useState<string | null>(null);
+  const empresas = useEmpresas();
   const [archivo, setArchivo] = useState<File | null>(null);
   const [leyendo, setLeyendo] = useState(false);
   const [leido, setLeido] = useState<DocumentoLeido | null>(null);
@@ -529,6 +562,7 @@ export function ModalComprobante({
       if (!q?.tipo) return;
       setTipo(q.tipo);
       setAsociada(null);
+      if (q.receptor && empresas.ids.includes(q.receptor)) setEmpresa(q.receptor);
       setPv(q.punto_venta);
       setNum(q.numero);
       setDia(desdeCalendario(q.fecha));
@@ -559,6 +593,7 @@ export function ModalComprobante({
   const noCierra = totalQr !== null && importe > 0 && Math.abs(importe - totalQr) >= 0.01;
   const valido =
     !leyendo &&
+    (esNc || empresa !== null) &&
     (sinFactura || (aNumero(pv) > 0 && aNumero(num) > 0 && importe > 0)) &&
     (!conIva || (neto !== '' && iva !== '')) &&
     (!esNc || asociada !== null);
@@ -590,6 +625,13 @@ export function ModalComprobante({
           }}
           data={TIPOS}
         />
+        {esNc ? null : (
+          <SelectorEmpresa
+            titulo="¿A nombre de quién está?"
+            value={empresa}
+            onChange={setEmpresa}
+          />
+        )}
         {sinFactura ? null : (
           <Group grow>
             <NumberInput
@@ -673,6 +715,8 @@ export function ModalComprobante({
                   proveedor_id: proveedorId,
                   recepcion_id: recepcionId,
                   tipo,
+                  // La nota de crédito toma la empresa de la factura que corrige.
+                  empresa: esNc ? null : empresa,
                   punto_venta: sinFactura ? null : aNumero(pv),
                   numero: sinFactura ? null : aNumero(num),
                   ...(f ? { fecha: f } : {}),
@@ -698,6 +742,7 @@ export function ModalComprobante({
                     setTotal('');
                     setVence(null);
                     setAsociada(null);
+                    setEmpresa(null);
                     setObs('');
                     onCerrar();
                   },
@@ -738,7 +783,7 @@ function ModalConciliarProveedor({
     >
       <Stack gap="md">
         <Text size="sm">
-          Saldo de la cuenta corriente: <b>{pesos(saldo)}</b>
+          Saldo de la cuenta corriente: <b>{saldoTexto(saldo)}</b>
         </Text>
         <Group grow>
           <DateInput
@@ -756,7 +801,7 @@ function ModalConciliarProveedor({
         </Group>
         {informado !== '' && dif !== 0 ? (
           <Text size="sm" c="red">
-            Diferencia {pesos(dif)}: explicala.
+            Diferencia {pesos(Math.abs(dif))}: explicala.
           </Text>
         ) : null}
         <TextInput

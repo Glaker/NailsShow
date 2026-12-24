@@ -400,14 +400,14 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
 
   '/cuentas-proveedores': {
     queEs:
-      'Lo que se le debe a cada proveedor: saldo, vencido, próximo vencimiento y si la cuenta coincide con lo que él informa. Al abrir uno se ven sus facturas (debe), pagos (haber) y el saldo corrido.',
+      'Lo que le debemos a cada proveedor en cada empresa (Nail Show, Athene y Virginia, que es la X), y aparte lo que hay a nuestro favor; vencido, próximo vencimiento y si la cuenta coincide con lo que él informa. Al abrir uno se ve un gráfico por empresa, sus facturas (aumentan la deuda), sus pagos (la bajan) y el saldo corrido.',
     porRol: {
       ADMINISTRACION: [
         'Tocá un proveedor, o usá «Ir a un proveedor», para ver su cuenta; filtrá por período con «Desde» y «Hasta».',
         '«Nuevo proveedor» da de alta uno. Queda «sin dictamen» hasta que Dirección Técnica lo apruebe, pero igual podés pagarle y cargarle comprobantes.',
-        '«Cargar comprobante»: elegí el tipo (Factura A, B o C, nota de crédito A, B o C, o «Sin factura»), completá punto de venta, número, fecha, «Vence el pago» e importes (neto, IVA y otros en facturas A; total en el resto) y tocá «Cargar». Una nota de crédito pide la factura que corrige («Corrige la factura»). «Adjuntar factura (PDF o foto)» lee el QR de ARCA y completa tipo, punto de venta, número, fecha y total (en un PDF también intenta el neto y el IVA): revisá los datos antes de cargar. Después se ve en la cuenta con «Ver documento».',
-        '«Registrar pago»: elegí de qué cuenta sale («Sale de»), el medio, el importe y la referencia, y en «¿Qué cancela?» a qué comprobantes se imputa, sin pasarte de lo que debe cada uno ni del importe del pago. Lo que no imputás queda a cuenta.',
-        'Tocá el saldo para ver de dónde sale: saldo inicial de cada empresa, comprobantes y pagos. «Saldo inicial» es lo que se le debía al empezar un día y reemplaza a todo lo anterior.',
+        '«Cargar comprobante»: elegí el tipo (Factura A, B o C, nota de crédito A, B o C, o «Sin factura») y a nombre de quién está (Nail Show, Athene o Virginia), completá punto de venta, número, fecha, «Vence el pago» e importes (neto, IVA y otros en facturas A; total en el resto) y tocá «Cargar». Una nota de crédito pide la factura que corrige («Corrige la factura»). «Adjuntar factura (PDF o foto)» lee el QR de ARCA y completa tipo, empresa, punto de venta, número, fecha y total (en un PDF también intenta el neto y el IVA): revisá los datos antes de cargar. Después se ve en la cuenta con «Ver documento».',
+        '«Registrar pago»: elegí de quién es la deuda (Nail Show, Athene o Virginia), de qué cuenta sale («Sale de»), el medio, el importe y la referencia, y en «¿Qué cancela?» a qué comprobantes se imputa, sin pasarte de lo que debe cada uno ni del importe del pago. Lo que no imputás queda a cuenta.',
+        'Tocá un saldo para ver cuánto es de cada empresa y de dónde sale. Tocá una empresa para ver solo lo suyo. «Saldo inicial» es lo que se le debía al empezar un día y reemplaza a todo lo anterior.',
         '«Conciliar» compara tu saldo con el del proveedor: elegí el día, escribí el saldo informado, explicá la diferencia si hay (obligatorio) y tocá «Registrar».',
         '«Anular», en cada comprobante o pago, pide un motivo. Anular un pago revierte el egreso de la caja o banco y la deuda vuelve; un comprobante con pagos o notas de crédito vigentes exige anular esos primero.',
       ],
@@ -429,13 +429,13 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
 
   '/cuentas-clientes': {
     queEs:
-      'Lo que debe cada cliente, por facturas A/B y por facturas X, con el total. Tocá un saldo para ver de dónde sale. Las A/B, además, hace cuánto se deben: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas de crédito y cobros.',
+      'Lo que nos debe cada cliente en cada empresa (Nail Show, Athene y Virginia, que es la X), con el total. Lo que tiene a favor va aparte. Tocá un saldo para abrir la ventana con el gráfico por empresa y de dónde sale. Las A/B, además, hace cuánto se deben: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas de crédito y cobros.',
     porRol: {
       ADMINISTRACION: [
         'Tocá un cliente, o usá «Ir a un cliente», para ver su cuenta; filtrá por período con «Desde» y «Hasta».',
-        'Tocá el saldo A/B, X o total de un cliente: «De dónde sale» lo separa en saldo inicial de cada empresa, facturas, notas y cobros. Abajo está cada movimiento.',
+        'Tocá un saldo: arriba ves cuánto corresponde a cada empresa, con una barra. Tocá una empresa para ver solo lo suyo; «Ver todas las empresas» vuelve. «De dónde sale» lo separa en saldo inicial, facturas, notas y cobros. Abajo está cada movimiento.',
         '«Saldo inicial»: lo que debía al empezar un día, por empresa. Reemplaza a todo lo anterior a esa fecha.',
-        'Tocá «Registrar cobro»: elegí si paga facturas A/B o X, en qué cuenta entra («Entra a»), el medio, el importe y una referencia si querés.',
+        'Tocá «Registrar cobro»: elegí a quién le paga (Nail Show, Athene o Virginia), en qué cuenta entra («Entra a»), el medio, el importe y una referencia si querés.',
         'En «¿Qué facturas cancela?» imputá el cobro, sin pasarte de lo cobrado ni de lo que debe cada factura.',
         'Lo que no imputás queda como «Cobrado sin imputar».',
         'Tocá «Registrar cobro» para confirmar.',
@@ -443,9 +443,16 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ],
       GERENCIA: [
         'Abrí un cliente para ver sus facturas, notas de crédito, cobros y saldo.',
-        'Tocá un saldo para ver de dónde sale: saldo inicial de cada empresa, facturas, notas y cobros. «Saldo inicial» lo carga o lo reemplaza.',
-        '«Registrar cobro» anota lo que pagó: si es de A/B o de X, cuenta, medio, importe e imputación a facturas. «Anular» lo deshace, con motivo.',
+        'Tocá un saldo para ver cuánto es de cada empresa y de dónde sale. «Saldo inicial» lo carga o lo reemplaza.',
+        '«Registrar cobro» anota lo que pagó: a qué empresa, cuenta, medio, importe e imputación a facturas. «Anular» lo deshace, con motivo.',
         '«Historial» muestra quién modificó cada movimiento.',
+      ],
+      VENTAS: [
+        'Tocá un cliente para ver cuánto debe en cada empresa y de dónde sale. Tocá una empresa para ver solo lo suyo.',
+        '«Registrar cobro» anota lo que pagó: a qué empresa, cuenta, medio, importe e imputación a facturas. «Anular» lo deshace, con motivo.',
+      ],
+      GERENCIA_PRODUCCION: [
+        'Tocá un cliente para ver cuánto debe en cada empresa y de dónde sale. Tocá una empresa para ver solo lo suyo. Es solo para consultar: los cobros los carga Administración o Ventas.',
       ],
     },
     aTener: [

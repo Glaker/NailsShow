@@ -29,6 +29,7 @@ describe('datosDelQr', () => {
         numero: 94,
         fecha: '2026-12-10',
         cuit: '30711111111',
+        receptor: '30715187821',
         total: 12100,
         enPesos: true,
       });

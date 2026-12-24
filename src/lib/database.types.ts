@@ -731,6 +731,7 @@ export type Database = {
           cliente_id: string
           cuenta_id: string
           deuda: string
+          empresa: string | null
           fecha: string
           id: string
           importe: number
@@ -748,6 +749,7 @@ export type Database = {
           cliente_id: string
           cuenta_id: string
           deuda?: string
+          empresa?: string | null
           fecha?: string
           id?: string
           importe: number
@@ -764,6 +766,7 @@ export type Database = {
           cliente_id?: string
           cuenta_id?: string
           deuda?: string
+          empresa?: string | null
           fecha?: string
           id?: string
           importe?: number
@@ -844,6 +847,7 @@ export type Database = {
           anulado_en: string | null
           anulado_por: string | null
           comprobante_asociado_id: string | null
+          empresa: string | null
           fecha: string
           id: string
           importe_iva: number | null
@@ -867,6 +871,7 @@ export type Database = {
           anulado_en?: string | null
           anulado_por?: string | null
           comprobante_asociado_id?: string | null
+          empresa?: string | null
           fecha?: string
           id?: string
           importe_iva?: number | null
@@ -889,6 +894,7 @@ export type Database = {
           anulado_en?: string | null
           anulado_por?: string | null
           comprobante_asociado_id?: string | null
+          empresa?: string | null
           fecha?: string
           id?: string
           importe_iva?: number | null
@@ -5181,6 +5187,7 @@ export type Database = {
           anulado_en: string | null
           anulado_por: string | null
           cuenta_id: string
+          empresa: string | null
           fecha: string
           id: string
           importe: number
@@ -5197,6 +5204,7 @@ export type Database = {
           anulado_en?: string | null
           anulado_por?: string | null
           cuenta_id: string
+          empresa?: string | null
           fecha?: string
           id?: string
           importe: number
@@ -5212,6 +5220,7 @@ export type Database = {
           anulado_en?: string | null
           anulado_por?: string | null
           cuenta_id?: string
+          empresa?: string | null
           fecha?: string
           id?: string
           importe?: number
@@ -7719,6 +7728,7 @@ export type Database = {
       v_comprobantes_proveedor_pendientes: {
         Row: {
           comprobante_id: string | null
+          empresa: string | null
           fecha: string | null
           importe_total: number | null
           imputado: number | null
@@ -8213,6 +8223,7 @@ export type Database = {
           detalle_tipo: string | null
           deuda: string | null
           emisor_cuit: string | null
+          empresa: string | null
           factura_id: string | null
           factura_x_id: string | null
           fecha: string | null
@@ -8231,6 +8242,7 @@ export type Database = {
           detalle_tipo: string | null
           deuda: string | null
           emisor_cuit: string | null
+          empresa: string | null
           fecha: string | null
           haber: number | null
           momento: string | null
@@ -8539,6 +8551,7 @@ export type Database = {
           cobrado: number | null
           comprobante: string | null
           dias: number | null
+          empresa: string | null
           factura_id: string | null
           fecha: string | null
           importe_total: number | null
@@ -9540,6 +9553,7 @@ export type Database = {
           facturas_pendientes: number | null
           mas_90: number | null
           pendiente_homologacion: number | null
+          por_empresa: Json | null
           razon_social: string | null
           saldo: number | null
           saldo_ab: number | null
@@ -9574,6 +9588,7 @@ export type Database = {
           debe: number | null
           diferencia_conciliacion: number | null
           haber: number | null
+          por_empresa: Json | null
           proveedor_id: string | null
           proximo_vencimiento: string | null
           razon_social: string | null
@@ -11179,6 +11194,7 @@ export type Database = {
           p_cliente_id: string
           p_cuenta_id: string
           p_deuda?: string
+          p_empresa?: string
           p_fecha?: string
           p_importe: number
           p_imputaciones?: Json
@@ -11226,6 +11242,7 @@ export type Database = {
       registrar_pago_proveedor: {
         Args: {
           p_cuenta_id: string
+          p_empresa?: string
           p_fecha?: string
           p_importe: number
           p_imputaciones?: Json

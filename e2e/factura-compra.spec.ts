@@ -159,6 +159,7 @@ test('PDF: completa todo, guarda el archivo y después se ve', async ({
   expect(guardado.ruta).toMatch(/^[0-9a-f]{64}\.pdf$/);
   expect(guardado.fila).toMatchObject({
     tipo: 'FACTURA_A',
+    empresa: '30715187821',
     punto_venta: 12,
     numero: 3456,
     fecha: '2026-12-10',

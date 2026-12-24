@@ -5,6 +5,7 @@ import {
   Group,
   Modal,
   NumberInput,
+  SegmentedControl,
   Select,
   Stack,
   Table,
@@ -15,9 +16,11 @@ import { DateInput } from '@mantine/dates';
 import { fecha, fechaISO, desdeCalendario } from '@/lib/formato';
 import { numeroComprobante } from '@/lib/consultasCompras';
 import { mensajeError, useAuditoriaDe } from '@/lib/consultas';
+import { useEmisores } from '@/lib/consultasFacturacion';
 import {
   MEDIOS_PAGO,
   pesos,
+  saldoTexto,
   useComprobantesPendientes,
   useRegistrarPagoProveedor,
   useSaldosFondos,
@@ -45,6 +48,65 @@ export function ErrorDeCarga({ error }: { error: unknown }) {
     <Alert color="red" variant="light" title="No se pudieron cargar los datos">
       {mensajeError(error)}
     </Alert>
+  );
+}
+
+const NOMBRE_EMPRESA: Record<string, string> = {
+  '30715187821': 'Nail Show',
+  '30717978575': 'Athene',
+  X: 'Virginia (X)',
+};
+
+/** Las empresas de las cuentas: los emisores de ARCA y X. «id» es el CUIT, o X. */
+export function useEmpresas() {
+  const emisores = (useEmisores().data ?? []).filter((e) => e.ambiente === 'PRODUCCION');
+  const cuits = ['30715187821', '30717978575', ...emisores.map((e) => e.cuit_emisor)];
+  return {
+    ids: [...new Set(cuits), 'X'],
+    nombre: (id: string | null | undefined) =>
+      id
+        ? (NOMBRE_EMPRESA[id] ??
+          emisores.find((e) => e.cuit_emisor === id)?.razon_social ??
+          `CUIT ${id}`)
+        : 'Sin empresa',
+  };
+}
+
+/** De qué empresa es. Arranca sin elegir: que nada caiga en otra cuenta por costumbre. */
+export function SelectorEmpresa({
+  titulo,
+  value,
+  onChange,
+  disabled = false,
+  error,
+}: {
+  titulo: string;
+  value: string | null;
+  onChange: (empresa: string) => void;
+  disabled?: boolean;
+  error?: React.ReactNode;
+}) {
+  const { ids, nombre } = useEmpresas();
+  return (
+    <Stack gap={6}>
+      <Text size="sm" fw={600}>
+        {titulo}
+      </Text>
+      <SegmentedControl
+        size="md"
+        fullWidth
+        aria-label={titulo}
+        disabled={disabled}
+        value={value ?? ''}
+        onChange={onChange}
+        data={ids.map((id) => ({ value: id, label: nombre(id) }))}
+      />
+      {error ? (
+        <Text size="sm" c="red" role="alert">
+          {error}
+        </Text>
+      ) : null}
+    </Stack>
   );
 }
 
@@ -102,7 +164,15 @@ export function ModalPagoProveedor({
   const [referencia, setReferencia] = useState('');
   const [imputar, setImputar] = useState<Record<string, number | string> | null>(null);
 
-  const filas = pendientes.data ?? [];
+  const [elegida, setElegida] = useState<string | null>(null);
+  // La solicitud paga un comprobante: la empresa es la de él.
+  const fija =
+    (pendientes.data ?? []).find((f) => f.comprobante_id === solicitud?.comprobanteId)
+      ?.empresa ?? null;
+  const empresa = fija ?? elegida;
+  const filas = (pendientes.data ?? []).filter(
+    (f) => empresa !== null && f.empresa === empresa,
+  );
   const valores: Record<string, number | string> =
     imputar ??
     (solicitud?.comprobanteId
@@ -117,13 +187,17 @@ export function ModalPagoProveedor({
         }
       : {});
   const total = r2(aNumero(importe));
-  const imputado = r2(Object.values(valores).reduce<number>((a, v) => a + aNumero(v), 0));
+  // Solo lo que se ve: al cambiar de empresa, lo de la otra no suma.
+  const imputado = r2(
+    filas.reduce((a, f) => a + aNumero(valores[f.comprobante_id ?? ''] ?? 0), 0),
+  );
   const excedido = filas.some(
     (f) => r2(aNumero(valores[f.comprobante_id ?? ''] ?? 0)) > r2(Number(f.pendiente)),
   );
 
   function cerrar() {
     setImputar(null);
+    setElegida(null);
     setReferencia('');
     // Sin esto, el próximo pago a este proveedor arranca con el importe del anterior.
     setImporte(solicitud?.importe ?? '');
@@ -139,6 +213,12 @@ export function ModalPagoProveedor({
       centered
     >
       <Stack gap="md">
+        <SelectorEmpresa
+          titulo="¿De quién es la deuda?"
+          value={empresa}
+          onChange={setElegida}
+          disabled={fija !== null}
+        />
         <Group grow>
           <SelectCuenta value={cuenta} onChange={setCuenta} label="Sale de" />
           <Select
@@ -204,7 +284,9 @@ export function ModalPagoProveedor({
           </Stack>
         ) : (
           <Text size="sm" c="dimmed">
-            No hay comprobantes pendientes: el pago queda a cuenta.
+            {empresa === null
+              ? 'Elegí de quién es la deuda.'
+              : 'No hay comprobantes pendientes: el pago queda a cuenta.'}
           </Text>
         )}
 
@@ -225,20 +307,30 @@ export function ModalPagoProveedor({
           <Button
             loading={pagar.isPending}
             disabled={
-              !proveedorId || !cuenta || total <= 0 || imputado > total || excedido
+              !proveedorId ||
+              !empresa ||
+              !cuenta ||
+              total <= 0 ||
+              imputado > total ||
+              excedido
             }
             onClick={() =>
               proveedorId &&
+              empresa &&
               cuenta &&
               pagar.mutate(
                 {
                   proveedorId,
+                  empresa,
                   cuentaId: cuenta,
                   importe: total,
                   medio,
-                  imputaciones: Object.entries(valores)
-                    .map(([comprobanteId, v]) => ({ comprobanteId, importe: aNumero(v) }))
-                    .filter((i) => i.importe > 0),
+                  imputaciones: filas
+                    .map((f) => ({
+                      comprobanteId: f.comprobante_id ?? '',
+                      importe: aNumero(valores[f.comprobante_id ?? ''] ?? 0),
+                    }))
+                    .filter((i) => i.comprobanteId && i.importe > 0),
                   referencia: referencia.trim() || null,
                   solicitudId: solicitud?.id ?? null,
                 },
@@ -349,10 +441,10 @@ export function FiltroPeriodo({
       <Text size="sm" c="dimmed">
         {desde ? (
           <>
-            Saldo anterior <b>{pesos(anterior)}</b> ·{' '}
+            Saldo anterior <b>{saldoTexto(anterior)}</b> ·{' '}
           </>
         ) : null}
-        Saldo {hasta ? `al ${fecha(hasta)}` : 'a hoy'} <b>{pesos(aFecha)}</b>
+        Saldo {hasta ? `al ${fecha(hasta)}` : 'a hoy'} <b>{saldoTexto(aFecha)}</b>
       </Text>
     </Group>
   );

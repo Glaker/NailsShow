@@ -41,6 +41,7 @@ const esquemaQr = z.object({
   nroCmp: z.coerce.number().int().min(1).max(99_999_999),
   importe: z.coerce.number().positive(),
   moneda: z.string().default('PES'),
+  nroDocRec: z.coerce.string().optional().catch(undefined),
 });
 
 export interface DatosQr {
@@ -50,6 +51,8 @@ export interface DatosQr {
   numero: number;
   fecha: string;
   cuit: string;
+  /** CUIT a quien se la hicieron, si el QR lo trae. */
+  receptor: string | null;
   total: number;
   enPesos: boolean;
 }
@@ -68,6 +71,7 @@ export function datosDelQr(texto: string): DatosQr | null {
       numero: d.nroCmp,
       fecha: d.fecha,
       cuit: d.cuit,
+      receptor: d.nroDocRec ?? null,
       total: d.importe,
       enPesos: d.moneda === 'PES',
     };
