@@ -1154,6 +1154,22 @@ export type Database = {
         }
         Relationships: []
       }
+      contadores_nota_x: {
+        Row: {
+          comprobante: string
+          ultimo: number
+        }
+        ComputedFields: never
+        Insert: {
+          comprobante: string
+          ultimo?: number
+        }
+        Update: {
+          comprobante?: string
+          ultimo?: number
+        }
+        Relationships: []
+      }
       conteos_inventario: {
         Row: {
           cantidad_contada: number
@@ -2531,6 +2547,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "despachos_pt_factura_x_id_fkey"
+            columns: ["factura_x_id"]
+            isOneToOne: false
+            referencedRelation: "v_facturas_x_cuenta"
+            referencedColumns: ["factura_x_id"]
+          },
+          {
             foreignKeyName: "despachos_pt_pedido_id_fkey"
             columns: ["pedido_id"]
             isOneToOne: false
@@ -3171,62 +3194,6 @@ export type Database = {
         }
         Relationships: []
       }
-      saldos_iniciales: {
-        Row: {
-          anulado_en: string | null
-          anulado_por: string | null
-          cliente_id: string | null
-          emisor_cuit: string | null
-          proveedor_id: string | null
-          deuda: string
-          fecha: string
-          id: string
-          importe: number
-          motivo_anulacion: string | null
-          observacion: string | null
-          registrado_en: string
-          registrado_por: string
-        }
-        ComputedFields: never
-        Insert: {
-          anulado_en?: string | null
-          anulado_por?: string | null
-          cliente_id?: string | null
-          emisor_cuit?: string | null
-          proveedor_id?: string | null
-          deuda: string
-          fecha?: string
-          id?: string
-          importe: number
-          motivo_anulacion?: string | null
-          observacion?: string | null
-          registrado_en?: string
-          registrado_por?: string
-        }
-        Update: {
-          anulado_en?: string | null
-          anulado_por?: string | null
-          cliente_id?: string | null
-          emisor_cuit?: string | null
-          proveedor_id?: string | null
-          deuda?: string
-          fecha?: string
-          id?: string
-          importe?: number
-          motivo_anulacion?: string | null
-          observacion?: string | null
-          registrado_en?: string
-          registrado_por?: string
-        }
-        Relationships: []
-      }
-      contadores_nota_x: {
-        Row: { comprobante: string; ultimo: number }
-        ComputedFields: never
-        Insert: { comprobante: string; ultimo?: number }
-        Update: { comprobante?: string; ultimo?: number }
-        Relationships: []
-      }
       facturas_x: {
         Row: {
           anulada_en: string | null
@@ -3302,6 +3269,34 @@ export type Database = {
           total?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "facturas_x_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_x_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_clientes"
+            referencedColumns: ["cliente_id"]
+          },
+          {
+            foreignKeyName: "facturas_x_factura_x_asociada_id_fkey"
+            columns: ["factura_x_asociada_id"]
+            isOneToOne: false
+            referencedRelation: "facturas_x"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_x_factura_x_asociada_id_fkey"
+            columns: ["factura_x_asociada_id"]
+            isOneToOne: false
+            referencedRelation: "v_facturas_x_cuenta"
+            referencedColumns: ["factura_x_id"]
+          },
           {
             foreignKeyName: "facturas_x_pedido_id_fkey"
             columns: ["pedido_id"]
@@ -3405,6 +3400,13 @@ export type Database = {
             referencedRelation: "facturas_x"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "facturas_x_emitidas_factura_x_id_fkey"
+            columns: ["factura_x_id"]
+            isOneToOne: true
+            referencedRelation: "v_facturas_x_cuenta"
+            referencedColumns: ["factura_x_id"]
+          },
         ]
       }
       facturas_x_renglones: {
@@ -3452,6 +3454,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "facturas_x"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_x_renglones_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "v_facturas_x_cuenta"
+            referencedColumns: ["factura_x_id"]
           },
           {
             foreignKeyName: "facturas_x_renglones_producto_id_fkey"
@@ -6972,6 +6981,84 @@ export type Database = {
           },
         ]
       }
+      saldos_iniciales: {
+        Row: {
+          anulado_en: string | null
+          anulado_por: string | null
+          cliente_id: string | null
+          deuda: string
+          emisor_cuit: string | null
+          fecha: string
+          id: string
+          importe: number
+          motivo_anulacion: string | null
+          observacion: string | null
+          proveedor_id: string | null
+          registrado_en: string
+          registrado_por: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_en?: string | null
+          anulado_por?: string | null
+          cliente_id?: string | null
+          deuda: string
+          emisor_cuit?: string | null
+          fecha?: string
+          id?: string
+          importe: number
+          motivo_anulacion?: string | null
+          observacion?: string | null
+          proveedor_id?: string | null
+          registrado_en?: string
+          registrado_por?: string
+        }
+        Update: {
+          anulado_en?: string | null
+          anulado_por?: string | null
+          cliente_id?: string | null
+          deuda?: string
+          emisor_cuit?: string | null
+          fecha?: string
+          id?: string
+          importe?: number
+          motivo_anulacion?: string | null
+          observacion?: string | null
+          proveedor_id?: string | null
+          registrado_en?: string
+          registrado_por?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saldos_iniciales_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saldos_iniciales_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_clientes"
+            referencedColumns: ["cliente_id"]
+          },
+          {
+            foreignKeyName: "saldos_iniciales_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "v_proveedores_por_insumo"
+            referencedColumns: ["proveedor_id"]
+          },
+          {
+            foreignKeyName: "saldos_iniciales_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_proveedores"
+            referencedColumns: ["proveedor_id"]
+          },
+        ]
+      }
       series_macro: {
         Row: {
           cargado_en: string
@@ -7462,6 +7549,44 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: []
+      }
+      v_arranque_cuenta: {
+        Row: {
+          cliente_id: string | null
+          fecha: string | null
+          proveedor_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "saldos_iniciales_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saldos_iniciales_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_clientes"
+            referencedColumns: ["cliente_id"]
+          },
+          {
+            foreignKeyName: "saldos_iniciales_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "v_proveedores_por_insumo"
+            referencedColumns: ["proveedor_id"]
+          },
+          {
+            foreignKeyName: "saldos_iniciales_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_proveedores"
+            referencedColumns: ["proveedor_id"]
+          },
+        ]
       }
       v_calle5: {
         Row: {
@@ -8087,9 +8212,9 @@ export type Database = {
           debe: number | null
           detalle_tipo: string | null
           deuda: string | null
+          emisor_cuit: string | null
           factura_id: string | null
           factura_x_id: string | null
-          emisor_cuit: string | null
           fecha: string | null
           haber: number | null
           momento: string | null
@@ -8404,23 +8529,6 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
-      v_facturas_x_cuenta: {
-        Row: {
-          canal: string | null
-          cargada_en: string | null
-          cliente: string | null
-          cliente_id: string | null
-          comprobante: string | null
-          deuda: string | null
-          factura_x_id: string | null
-          fecha: string | null
-          numero: string | null
-          tipo: string | null
-          total: number | null
-        }
-        ComputedFields: never
-        Relationships: []
-      }
       v_facturas_pendientes_cobro: {
         Row: {
           acreditado: number | null
@@ -8513,6 +8621,24 @@ export type Database = {
             referencedColumns: ["pedido_id"]
           },
         ]
+      }
+      v_facturas_x_cuenta: {
+        Row: {
+          canal: string | null
+          cargada_en: string | null
+          cliente: string | null
+          cliente_id: string | null
+          comprobante: string | null
+          deuda: string | null
+          emisor_cuit: string | null
+          factura_x_id: string | null
+          fecha: string | null
+          numero: string | null
+          tipo: string | null
+          total: number | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       v_faltan_etiquetar: {
         Row: {
@@ -10312,6 +10438,16 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      cargar_saldo_inicial: {
+        Args: {
+          p_cliente_id?: string
+          p_fecha?: string
+          p_observacion?: string
+          p_proveedor_id?: string
+          p_saldos: Json
+        }
+        Returns: undefined
+      }
       clase_factura:
         | {
             Args: {
@@ -10396,10 +10532,15 @@ export type Database = {
         }[]
       }
       cliente_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
+      cliente_por_nombre: { Args: { p_nombre: string }; Returns: string }
       cliente_ve_lista: { Args: Record<PropertyKey, never>; Returns: boolean }
       codigo_comprobante_arca:
         | { Args: { p_clase: string }; Returns: number }
         | { Args: { p_clase: string; p_comprobante: string }; Returns: number }
+      concepto_de_nota_valido: {
+        Args: { p_comprobante: string; p_concepto: string }
+        Returns: boolean
+      }
       condicion_iva_arca: {
         Args: {
           p_condicion: Database["comercial"]["Enums"]["condicion_iva_enum"]
@@ -10580,41 +10721,6 @@ export type Database = {
         Args: { p_id: string; p_justificacion?: string }
         Returns: number
       }
-      cargar_saldo_inicial: {
-        Args: {
-          p_cliente_id?: string
-          p_fecha?: string
-          p_observacion?: string
-          p_proveedor_id?: string
-          p_saldos: Json
-        }
-        Returns: undefined
-      }
-      ingresar_devoluciones_pendientes: { Args: never; Returns: undefined }
-      emitir_nota_x: {
-        Args: { p_factura_x_id: string; p_nota: Json }
-        Returns: Json
-      }
-      renglones_por_devolver: {
-        Args: { p_factura_id: string }
-        Returns: {
-          cantidad: number
-          codigo: string
-          descripcion: string
-          precio_iva: number
-          producto_id: string
-        }[]
-      }
-      renglones_por_devolver_x: {
-        Args: { p_factura_x_id: string }
-        Returns: {
-          cantidad: number
-          codigo: string
-          descripcion: string
-          precio_iva: number
-          producto_id: string
-        }[]
-      }
       emitir_factura_x: {
         Args: {
           p_canal?: string
@@ -10625,6 +10731,10 @@ export type Database = {
           p_pedido_id?: string
           p_renglones?: Json
         }
+        Returns: Json
+      }
+      emitir_nota_x: {
+        Args: { p_factura_x_id: string; p_nota: Json }
         Returns: Json
       }
       emitir_remito: {
@@ -10687,6 +10797,7 @@ export type Database = {
       }
       factura_vigente_igual: {
         Args: {
+          p_comprobante?: string
           p_emisor_cuit: string
           p_numero: string
           p_pdf_sha256: string
@@ -10698,6 +10809,7 @@ export type Database = {
         Args: { p_factura_id: string }
         Returns: boolean
       }
+      factura_x_reemplazada_por: { Args: { p_id: string }; Returns: string }
       factura_ya_cargada: {
         Args: {
           p_comprobante?: string
@@ -10796,6 +10908,10 @@ export type Database = {
         Args: { p_cantidades: Json; p_pedido_id: string }
         Returns: undefined
       }
+      fn_ingresar_devolucion: {
+        Args: { p_nota_id: string }
+        Returns: undefined
+      }
       fn_renglones_a_facturar: {
         Args: { p_pedido_id: string }
         Returns: {
@@ -10810,6 +10926,18 @@ export type Database = {
           producto_id: string
           subtotal_iva: number
         }[]
+      }
+      fn_validar_devolucion: {
+        Args: { p_cantidades: Json; p_quedan: Json }
+        Returns: undefined
+      }
+      fn_validar_reingreso: {
+        Args: {
+          p_cantidades: Json
+          p_factura_x_id: string
+          p_pedido_id: string
+        }
+        Returns: undefined
       }
       formula_para_costo: {
         Args: { p_producto_id: string }
@@ -10863,6 +10991,10 @@ export type Database = {
           p_tipo_cambio: number
         }
         Returns: number
+      }
+      ingresar_devoluciones_pendientes: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       ingresar_stock_tercero: {
         Args: {
@@ -11004,6 +11136,10 @@ export type Database = {
         Args: { p_cantidades: Json; p_emisor_id: string; p_pedido_id: string }
         Returns: Json
       }
+      preparar_nota: {
+        Args: { p_factura_id: string; p_nota: Json }
+        Returns: Json
+      }
       preparar_nota_credito: {
         Args: { p_factura_id: string; p_motivo: string }
         Returns: Json
@@ -11128,6 +11264,7 @@ export type Database = {
       }
       renglones_factura_cargada: {
         Args: {
+          p_comprobante?: string
           p_emisor_cuit: string
           p_numero: string
           p_pdf_sha256: string
@@ -11137,6 +11274,26 @@ export type Database = {
           cantidad: number
           codigo: string
           descripcion: string
+        }[]
+      }
+      renglones_por_devolver: {
+        Args: { p_factura_id: string }
+        Returns: {
+          cantidad: number
+          codigo: string
+          descripcion: string
+          precio_iva: number
+          producto_id: string
+        }[]
+      }
+      renglones_por_devolver_x: {
+        Args: { p_factura_x_id: string }
+        Returns: {
+          cantidad: number
+          codigo: string
+          descripcion: string
+          precio_iva: number
+          producto_id: string
         }[]
       }
       renglones_por_facturar: {
