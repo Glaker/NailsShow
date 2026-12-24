@@ -229,23 +229,26 @@ await prueba('C de monotributo: sin IVA', async () => {
   igual([f.codigo_arca, f.importe_neto, f.importe_iva, f.alicuotas], [13, 5000, 0, []]);
   await autorizar(f.factura_id);
 });
-await prueba('no toca la cuenta corriente y guarda los datos para imprimir', async () => {
-  igual(
-    (
-      await uno(
-        `select count(*)::int n from comercial.v_cuenta_corriente_clientes where cliente_id=$1`,
-        [inscripto],
-      )
-    ).n,
-    0,
-  );
-  const r = await uno(
-    `select receptor_datos->>'razon_social' a, respuesta_arca is not null b
+await prueba(
+  'sobre una factura anterior al arranque resta en la cuenta, y guarda los datos para imprimir',
+  async () => {
+    igual(
+      (
+        await uno(
+          `select count(*) filter (where haber > 0 and debe = 0 and movimiento='NOTA_CREDITO')::int - count(*)::int n, count(*)::int c from comercial.v_cuenta_corriente_clientes where cliente_id=$1`,
+          [inscripto],
+        )
+      ).n,
+      0,
+    );
+    const r = await uno(
+      `select receptor_datos->>'razon_social' a, respuesta_arca is not null b
        from comercial.facturas f where id=$1`,
-    [parcial.factura_id],
-  );
-  igual([r.a, r.b], ['Inscripto', true]);
-});
+      [parcial.factura_id],
+    );
+    igual([r.a, r.b], ['Inscripto', true]);
+  },
+);
 await prueba('no descuenta del tope del monotributo', async () => {
   const { t } = await uno(
     `select facturado_12_meses::float t from comercial.v_facturado_emisores where emisor_id=$1`,

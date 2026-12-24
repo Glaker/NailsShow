@@ -44,8 +44,8 @@ export interface FacturaParaArca {
   /** Vacío en la Factura C: sin IVA discriminado. */
   alicuotas: { Id: number; BaseImp: number; Importe: number; alicuota: number }[];
   /** 20260930150000. Ausente en las respuestas de versiones anteriores de la base. */
-  comprobante?: 'FACTURA' | 'NOTA_CREDITO';
-  /** La factura que anula una nota de crédito (CbtesAsoc). */
+  comprobante?: 'FACTURA' | 'NOTA_CREDITO' | 'NOTA_DEBITO';
+  /** El comprobante que corrige una nota de crédito o de débito (CbtesAsoc). */
   asociado?: {
     codigo_arca: number;
     punto_venta: number;
@@ -142,7 +142,7 @@ export function cuerpoSolicitar(f: FacturaParaArca, auth: AuthArca, numero: numb
                 })),
               },
             }),
-            // La nota de crédito exige el comprobante que anula.
+            // La nota exige el comprobante que corrige.
             ...(f.asociado && {
               CbtesAsoc: {
                 CbteAsoc: [
@@ -251,6 +251,32 @@ export function sonCantidades(v: unknown, esUuid: RegExp): v is Record<string, n
     pares.every(
       ([k, n]) => esUuid.test(k) && typeof n === 'number' && Number.isFinite(n) && n >= 0,
     )
+  );
+}
+
+export interface NotaPorParte {
+  factura_id: string;
+  comprobante: 'NOTA_CREDITO' | 'NOTA_DEBITO';
+  concepto: string;
+  cantidades?: Record<string, number>;
+  deposito_id?: string;
+  importe?: number;
+}
+
+/** Forma de la nota por una parte o de débito. La base decide si corresponde. */
+export function esNotaPorParte(v: unknown, esUuid: RegExp): v is NotaPorParte {
+  if (typeof v !== 'object' || v === null) return false;
+  const n = v as Record<string, unknown>;
+  const uuid = (x: unknown) => typeof x === 'string' && esUuid.test(x);
+  return (
+    uuid(n.factura_id) &&
+    (n.comprobante === 'NOTA_CREDITO' || n.comprobante === 'NOTA_DEBITO') &&
+    typeof n.concepto === 'string' &&
+    n.concepto.length <= 40 &&
+    (n.cantidades === undefined || sonCantidades(n.cantidades, esUuid)) &&
+    (n.deposito_id === undefined || uuid(n.deposito_id)) &&
+    (n.importe === undefined ||
+      (typeof n.importe === 'number' && Number.isFinite(n.importe) && n.importe > 0))
   );
 }
 

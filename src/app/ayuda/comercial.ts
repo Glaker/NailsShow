@@ -14,6 +14,13 @@ const VER_Y_ANULAR =
 const EMITIR_DESDE_PEDIDO =
   'En el pedido, sección «Factura», «Emitir factura»: elegí «Factura A o B» (va a ARCA) o «Factura X» (interna), y corregí las cantidades si algo no sale. Si ya hay una X, la A o B lleva esas mismas cantidades.';
 
+const NOTAS =
+  '«Nota de crédito o débito»: elegí por qué. Crédito: devolvió mercadería útil (vuelve al stock), fallada (no vuelve) o ajuste de precio. Débito: intereses, diferencia de precio, cheque rechazado o gastos, o flete.';
+const CORREGIR =
+  '«Corregir» sirve si la factura salió mal: la anula y abre una nueva con los mismos productos.';
+const REMITO =
+  '«Remito» abre el remito con el cliente y los productos ya cargados: revisalo y emitilo.';
+
 export const AYUDA_COMERCIAL: MapaAyuda = {
   '/ventas': {
     queEs:
@@ -110,6 +117,9 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
         'Si un producto queda en negativo, contá cuántos hay de verdad y cargalo ahí mismo: el stock queda como lo contaste.',
         '«Despachado» cierra el pedido y libera lo reservado, pero no baja stock: el stock baja con la factura X.',
         VER_Y_ANULAR,
+        NOTAS,
+        CORREGIR,
+        REMITO,
       ],
       VENTAS: [
         EMITIR_X_PEDIDO,
@@ -117,21 +127,44 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
         CARGAR_PDF,
         'El stock que ves al reservar es orientativo: el real baja con la factura.',
         VER_Y_ANULAR,
+        NOTAS,
+        CORREGIR,
+        REMITO,
       ],
-      ADMINISTRACION: [EMITIR_X_PEDIDO, EMITIR_X_SIN_PEDIDO, CARGAR_PDF, VER_Y_ANULAR],
+      ADMINISTRACION: [
+        EMITIR_X_PEDIDO,
+        EMITIR_X_SIN_PEDIDO,
+        CARGAR_PDF,
+        VER_Y_ANULAR,
+        NOTAS,
+        CORREGIR,
+        REMITO,
+      ],
       GERENCIA_PRODUCCION: [
         EMITIR_X_PEDIDO,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
         'Si un producto queda en negativo, cargá el conteo ahí mismo.',
         VER_Y_ANULAR,
+        NOTAS,
+        CORREGIR,
+        REMITO,
       ],
-      GERENCIA: [EMITIR_X_PEDIDO, EMITIR_X_SIN_PEDIDO, CARGAR_PDF, VER_Y_ANULAR],
+      GERENCIA: [
+        EMITIR_X_PEDIDO,
+        EMITIR_X_SIN_PEDIDO,
+        CARGAR_PDF,
+        VER_Y_ANULAR,
+        NOTAS,
+        CORREGIR,
+        REMITO,
+      ],
     },
     aTener: [
       'Emitir o cargar una factura baja el stock: revisá las cantidades antes.',
       'Una factura no se carga dos veces: letra y número no se repiten en el mismo emisor.',
       'Los códigos que no están en el catálogo quedan anotados pero no mueven stock.',
+      'Una factura X con notas de crédito o de débito no se anula ni se pasa a ARCA: primero anulá las notas.',
     ],
   },
   '/armado': {
@@ -241,10 +274,11 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       '«A nombre de» se elige en cada factura. Si el cliente ya pagó, se sugiere el emisor de la cuenta donde entró la plata (se define en Tesorería, al editar la cuenta). Si elegís otro, avisa pero no lo impide.',
       '«Ver / imprimir» abre la hoja con el QR de ARCA para imprimirla o guardarla como PDF. Solo en las autorizadas, con los datos del día en que se emitió.',
       'Antes de emitir, completá domicilio, localidad y provincia en «Clientes», y la forma de pago del pedido: después no se pueden agregar.',
-      'La nota de crédito sobre una factura de Holistor se verifica en ARCA: si la factura no existe, no está autorizada, es de otro cliente o el importe la supera, no se emite. No cambia la cuenta corriente de la app. Si quedó «En curso», tocá «Reintentar» en su fila.',
+      'La nota de crédito sobre una factura de Holistor se verifica en ARCA: si la factura no existe, no está autorizada, es de otro cliente o el importe la supera, no se emite. Resta en la cuenta del cliente si la factura es anterior al saldo inicial o está cargada en la app. Si quedó «En curso», tocá «Reintentar» en su fila.',
       'Una factura autorizada no se edita ni se borra: se anula en el pedido con «Anular con nota de crédito» y se vuelve a facturar.',
       'Cuando ARCA autoriza una factura real, el stock baja una sola vez: si el pedido ya tenía una factura que lo bajó, no vuelve a bajar. Si quedó sin bajar, en el pedido aparece «Descontar stock».',
-      'La nota de crédito hecha desde el pedido devuelve el stock.',
+      'En el pedido: «Anular» acredita la factura entera y devuelve el stock; «Corregir» hace eso y abre una nueva; «Nota de crédito o débito» cambia solo una parte.',
+      'Una nota de crédito por mercadería fallada o por ajuste de precio no mueve stock.',
       'Si aparece el aviso de «homologación», son pruebas contra ARCA, sin validez fiscal.',
     ],
   },
@@ -373,12 +407,13 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
         '«Nuevo proveedor» da de alta uno. Queda «sin dictamen» hasta que Dirección Técnica lo apruebe, pero igual podés pagarle y cargarle comprobantes.',
         '«Cargar comprobante»: elegí el tipo (Factura A, B o C, nota de crédito A, B o C, o «Sin factura»), completá punto de venta, número, fecha, «Vence el pago» e importes (neto, IVA y otros en facturas A; total en el resto) y tocá «Cargar». Una nota de crédito pide la factura que corrige («Corrige la factura»). «Adjuntar factura (PDF o foto)» lee el QR de ARCA y completa tipo, punto de venta, número, fecha y total (en un PDF también intenta el neto y el IVA): revisá los datos antes de cargar. Después se ve en la cuenta con «Ver documento».',
         '«Registrar pago»: elegí de qué cuenta sale («Sale de»), el medio, el importe y la referencia, y en «¿Qué cancela?» a qué comprobantes se imputa, sin pasarte de lo que debe cada uno ni del importe del pago. Lo que no imputás queda a cuenta.',
+        'Tocá el saldo para ver de dónde sale: saldo inicial de cada empresa, comprobantes y pagos. «Saldo inicial» es lo que se le debía al empezar un día y reemplaza a todo lo anterior.',
         '«Conciliar» compara tu saldo con el del proveedor: elegí el día, escribí el saldo informado, explicá la diferencia si hay (obligatorio) y tocá «Registrar».',
         '«Anular», en cada comprobante o pago, pide un motivo. Anular un pago revierte el egreso de la caja o banco y la deuda vuelve; un comprobante con pagos o notas de crédito vigentes exige anular esos primero.',
       ],
       GERENCIA: [
         'Elegí un proveedor para ver su cuenta; filtrá por período con «Desde» y «Hasta».',
-        'Podés usar «Registrar pago», «Cargar comprobante» y «Conciliar».',
+        'Podés usar «Registrar pago», «Cargar comprobante», «Conciliar» y «Saldo inicial». Tocá el saldo para ver de dónde sale.',
         '«Anular» deja sin efecto un pago o comprobante, con un motivo (mínimo 3 letras).',
         '«Historial» muestra quién cambió cada movimiento y cuándo.',
         '«Nuevo proveedor» da de alta uno; queda «sin dictamen» hasta que Dirección Técnica lo apruebe.',
@@ -387,17 +422,20 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
     aTener: [
       'Un comprobante o un pago no se edita ni se borra: se anula con motivo y se carga de nuevo.',
       'Sin factura no hay crédito fiscal de IVA.',
+      'Un comprobante con fecha anterior al saldo inicial no suma: ya está adentro. Si no lo estaba, corregí el saldo inicial.',
       'Los pagos se hacen desde acá o desde «Solicitudes de pago».',
     ],
   },
 
   '/cuentas-clientes': {
     queEs:
-      'Lo que debe cada cliente y hace cuánto: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas de crédito y cobros.',
+      'Lo que debe cada cliente, por facturas A/B y por facturas X, con el total. Tocá un saldo para ver de dónde sale. Las A/B, además, hace cuánto se deben: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas de crédito y cobros.',
     porRol: {
       ADMINISTRACION: [
         'Tocá un cliente, o usá «Ir a un cliente», para ver su cuenta; filtrá por período con «Desde» y «Hasta».',
-        'Tocá «Registrar cobro»: elegí en qué cuenta entra («Entra a»), el medio, el importe y una referencia si querés.',
+        'Tocá el saldo A/B, X o total de un cliente: «De dónde sale» lo separa en saldo inicial de cada empresa, facturas, notas y cobros. Abajo está cada movimiento.',
+        '«Saldo inicial»: lo que debía al empezar un día, por empresa. Reemplaza a todo lo anterior a esa fecha.',
+        'Tocá «Registrar cobro»: elegí si paga facturas A/B o X, en qué cuenta entra («Entra a»), el medio, el importe y una referencia si querés.',
         'En «¿Qué facturas cancela?» imputá el cobro, sin pasarte de lo cobrado ni de lo que debe cada factura.',
         'Lo que no imputás queda como «Cobrado sin imputar».',
         'Tocá «Registrar cobro» para confirmar.',
@@ -405,13 +443,16 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ],
       GERENCIA: [
         'Abrí un cliente para ver sus facturas, notas de crédito, cobros y saldo.',
-        '«Registrar cobro» anota lo que pagó: cuenta, medio, importe e imputación a facturas. «Anular» lo deshace, con motivo.',
+        'Tocá un saldo para ver de dónde sale: saldo inicial de cada empresa, facturas, notas y cobros. «Saldo inicial» lo carga o lo reemplaza.',
+        '«Registrar cobro» anota lo que pagó: si es de A/B o de X, cuenta, medio, importe e imputación a facturas. «Anular» lo deshace, con motivo.',
         '«Historial» muestra quién modificó cada movimiento.',
       ],
     },
     aTener: [
       'Un cobro no se borra ni se edita: se anula con motivo.',
       'Las facturas de prueba (homologación) no cuentan en los saldos.',
+      'Un comprobante con fecha anterior al saldo inicial no suma: ya está adentro. Si no lo estaba, corregí el saldo inicial.',
+      'Las X de «Cliente ocasional» no van a la cuenta de nadie.',
     ],
   },
 

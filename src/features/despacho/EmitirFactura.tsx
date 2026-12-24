@@ -41,6 +41,8 @@ export interface DestinoFactura {
   titulo: string;
   /** Con uno solo no se pregunta. */
   tipos?: Tipo[];
+  /** Sin pedido, al corregir una X: lo que tenía la anterior. */
+  inicial?: { canal: Canal; cliente: string; condicion: string | null; lineas: Linea[] };
 }
 
 /**
@@ -99,7 +101,11 @@ export function EmitirFactura({
             </SimpleGrid>
           ) : null}
           {tipo === 'X' ? (
-            <FacturaX pedidoId={destino.pedidoId} alTerminar={salir} />
+            <FacturaX
+              pedidoId={destino.pedidoId}
+              inicial={destino.inicial}
+              alTerminar={salir}
+            />
           ) : tipo === 'ARCA' && destino.pedidoId ? (
             <FacturaArca pedidoId={destino.pedidoId} alTerminar={salir} />
           ) : tipo === 'ARCA' ? (
@@ -125,9 +131,11 @@ const OPCIONES: { tipo: Tipo; nombre: string; detalle: string }[] = [
 
 function FacturaX({
   pedidoId,
+  inicial,
   alTerminar,
 }: {
   pedidoId: string | null;
+  inicial: DestinoFactura['inicial'];
   alTerminar: () => void;
 }) {
   const emitir = useEmitirFacturaX();
@@ -157,7 +165,7 @@ function FacturaX({
   return pedidoId ? (
     <DesdePedido pedidoId={pedidoId} enviando={emitir.isPending} enviar={enviar} />
   ) : (
-    <SinPedido enviando={emitir.isPending} enviar={enviar} />
+    <SinPedido enviando={emitir.isPending} enviar={enviar} inicial={inicial} />
   );
 }
 
@@ -235,14 +243,18 @@ interface Linea {
   bonificacion: number | string;
 }
 
-function SinPedido({ enviando, enviar }: Envio) {
+function SinPedido({
+  enviando,
+  enviar,
+  inicial,
+}: Envio & { inicial: DestinoFactura['inicial'] }) {
   const productos = useProductos();
   const clientes = useClientes();
   const precios = useListaMayorista();
-  const [canal, setCanal] = useState<Canal>('MAYORISTA');
-  const [cliente, setCliente] = useState('');
-  const [condicion, setCondicion] = useState<string | null>(null);
-  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [canal, setCanal] = useState<Canal>(inicial?.canal ?? 'MAYORISTA');
+  const [cliente, setCliente] = useState(inicial?.cliente ?? '');
+  const [condicion, setCondicion] = useState<string | null>(inicial?.condicion ?? null);
+  const [lineas, setLineas] = useState<Linea[]>(inicial?.lineas ?? []);
 
   // Los productos de un tercero no los vende Nail Show.
   const propios = (productos.data ?? []).filter((p) => !p.tercero_id);

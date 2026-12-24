@@ -730,6 +730,7 @@ export type Database = {
           anulado_por: string | null
           cliente_id: string
           cuenta_id: string
+          deuda: string
           fecha: string
           id: string
           importe: number
@@ -746,6 +747,7 @@ export type Database = {
           anulado_por?: string | null
           cliente_id: string
           cuenta_id: string
+          deuda?: string
           fecha?: string
           id?: string
           importe: number
@@ -761,6 +763,7 @@ export type Database = {
           anulado_por?: string | null
           cliente_id?: string
           cuenta_id?: string
+          deuda?: string
           fecha?: string
           id?: string
           importe?: number
@@ -2925,8 +2928,10 @@ export type Database = {
           cliente_id: string
           codigo_arca: number
           comprobante: string
+          concepto: string | null
           creado_en: string
           cuit_emisor: string
+          deposito_devolucion_id: string | null
           emisor_datos: NonNullable<Json>
           emitida_por: string
           estado: Database["comercial"]["Enums"]["estado_factura_enum"]
@@ -2961,8 +2966,10 @@ export type Database = {
           cliente_id: string
           codigo_arca: number
           comprobante?: string
+          concepto?: string | null
           creado_en?: string
           cuit_emisor: string
+          deposito_devolucion_id?: string | null
           emisor_datos: NonNullable<Json>
           emitida_por?: string
           estado?: Database["comercial"]["Enums"]["estado_factura_enum"]
@@ -2996,8 +3003,10 @@ export type Database = {
           cliente_id?: string
           codigo_arca?: number
           comprobante?: string
+          concepto?: string | null
           creado_en?: string
           cuit_emisor?: string
+          deposito_devolucion_id?: string | null
           emisor_datos?: NonNullable<Json>
           emitida_por?: string
           estado?: Database["comercial"]["Enums"]["estado_factura_enum"]
@@ -3162,6 +3171,62 @@ export type Database = {
         }
         Relationships: []
       }
+      saldos_iniciales: {
+        Row: {
+          anulado_en: string | null
+          anulado_por: string | null
+          cliente_id: string | null
+          emisor_cuit: string | null
+          proveedor_id: string | null
+          deuda: string
+          fecha: string
+          id: string
+          importe: number
+          motivo_anulacion: string | null
+          observacion: string | null
+          registrado_en: string
+          registrado_por: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_en?: string | null
+          anulado_por?: string | null
+          cliente_id?: string | null
+          emisor_cuit?: string | null
+          proveedor_id?: string | null
+          deuda: string
+          fecha?: string
+          id?: string
+          importe: number
+          motivo_anulacion?: string | null
+          observacion?: string | null
+          registrado_en?: string
+          registrado_por?: string
+        }
+        Update: {
+          anulado_en?: string | null
+          anulado_por?: string | null
+          cliente_id?: string | null
+          emisor_cuit?: string | null
+          proveedor_id?: string | null
+          deuda?: string
+          fecha?: string
+          id?: string
+          importe?: number
+          motivo_anulacion?: string | null
+          observacion?: string | null
+          registrado_en?: string
+          registrado_por?: string
+        }
+        Relationships: []
+      }
+      contadores_nota_x: {
+        Row: { comprobante: string; ultimo: number }
+        ComputedFields: never
+        Insert: { comprobante: string; ultimo?: number }
+        Update: { comprobante?: string; ultimo?: number }
+        Relationships: []
+      }
       facturas_x: {
         Row: {
           anulada_en: string | null
@@ -3170,11 +3235,15 @@ export type Database = {
           cargada_en: string
           cargada_por: string
           cliente: string | null
+          cliente_id: string | null
           comprobante: string
+          concepto: string | null
           deposito_id: string
           emisor_cuit: string
+          factura_x_asociada_id: string | null
           fecha: string
           id: string
+          motivo: string | null
           motivo_anulacion: string | null
           numero: string
           numero_normalizado: string | null
@@ -3191,11 +3260,15 @@ export type Database = {
           cargada_en?: string
           cargada_por?: string
           cliente?: string | null
+          cliente_id?: string | null
           comprobante?: string
+          concepto?: string | null
           deposito_id: string
           emisor_cuit?: string
+          factura_x_asociada_id?: string | null
           fecha: string
           id?: string
+          motivo?: string | null
           motivo_anulacion?: string | null
           numero: string
           numero_normalizado?: never
@@ -3211,11 +3284,15 @@ export type Database = {
           cargada_en?: string
           cargada_por?: string
           cliente?: string | null
+          cliente_id?: string | null
           comprobante?: string
+          concepto?: string | null
           deposito_id?: string
           emisor_cuit?: string
+          factura_x_asociada_id?: string | null
           fecha?: string
           id?: string
+          motivo?: string | null
           motivo_anulacion?: string | null
           numero?: string
           numero_normalizado?: never
@@ -8009,7 +8086,10 @@ export type Database = {
           cobro_id: string | null
           debe: number | null
           detalle_tipo: string | null
+          deuda: string | null
           factura_id: string | null
+          factura_x_id: string | null
+          emisor_cuit: string | null
           fecha: string | null
           haber: number | null
           momento: string | null
@@ -8024,6 +8104,8 @@ export type Database = {
           comprobante_id: string | null
           debe: number | null
           detalle_tipo: string | null
+          deuda: string | null
+          emisor_cuit: string | null
           fecha: string | null
           haber: number | null
           momento: string | null
@@ -8322,6 +8404,23 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_facturas_x_cuenta: {
+        Row: {
+          canal: string | null
+          cargada_en: string | null
+          cliente: string | null
+          cliente_id: string | null
+          comprobante: string | null
+          deuda: string | null
+          factura_x_id: string | null
+          fecha: string | null
+          numero: string | null
+          tipo: string | null
+          total: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_facturas_pendientes_cobro: {
         Row: {
           acreditado: number | null
@@ -8330,6 +8429,7 @@ export type Database = {
             | null
           cliente_id: string | null
           cobrado: number | null
+          comprobante: string | null
           dias: number | null
           factura_id: string | null
           fecha: string | null
@@ -9316,6 +9416,8 @@ export type Database = {
           pendiente_homologacion: number | null
           razon_social: string | null
           saldo: number | null
+          saldo_ab: number | null
+          saldo_x: number | null
         }
         ComputedFields: never
         Relationships: []
@@ -10478,6 +10580,41 @@ export type Database = {
         Args: { p_id: string; p_justificacion?: string }
         Returns: number
       }
+      cargar_saldo_inicial: {
+        Args: {
+          p_cliente_id?: string
+          p_fecha?: string
+          p_observacion?: string
+          p_proveedor_id?: string
+          p_saldos: Json
+        }
+        Returns: undefined
+      }
+      ingresar_devoluciones_pendientes: { Args: never; Returns: undefined }
+      emitir_nota_x: {
+        Args: { p_factura_x_id: string; p_nota: Json }
+        Returns: Json
+      }
+      renglones_por_devolver: {
+        Args: { p_factura_id: string }
+        Returns: {
+          cantidad: number
+          codigo: string
+          descripcion: string
+          precio_iva: number
+          producto_id: string
+        }[]
+      }
+      renglones_por_devolver_x: {
+        Args: { p_factura_x_id: string }
+        Returns: {
+          cantidad: number
+          codigo: string
+          descripcion: string
+          precio_iva: number
+          producto_id: string
+        }[]
+      }
       emitir_factura_x: {
         Args: {
           p_canal?: string
@@ -10563,6 +10700,7 @@ export type Database = {
       }
       factura_ya_cargada: {
         Args: {
+          p_comprobante?: string
           p_emisor_cuit: string
           p_numero: string
           p_pdf_sha256: string
@@ -10904,6 +11042,7 @@ export type Database = {
         Args: {
           p_cliente_id: string
           p_cuenta_id: string
+          p_deuda?: string
           p_fecha?: string
           p_importe: number
           p_imputaciones?: Json

@@ -6,6 +6,7 @@ import {
   erroresConsulta,
   esElMismoComprobante,
   esNotaCreditoExterna,
+  esNotaPorParte,
   sonCantidades,
   leerUltimoAutorizado,
   respuestaDesdeConsulta,
@@ -289,5 +290,28 @@ describe('lectura de respuestas reales', () => {
       },
     };
     expect(respuestaDesdeConsulta(consulta)).toBeNull();
+  });
+});
+
+describe('esNotaPorParte', () => {
+  const UUID = /^[0-9a-f-]{36}$/;
+  const id = '00000000-0000-4000-8000-000000000001';
+  const nota = { factura_id: id, comprobante: 'NOTA_CREDITO', concepto: 'AJUSTE_PRECIO' };
+  it('acepta por importe o por cantidades', () => {
+    expect(esNotaPorParte({ ...nota, importe: 10.5 }, UUID)).toBe(true);
+    expect(
+      esNotaPorParte({ ...nota, cantidades: { [id]: 2 }, deposito_id: id }, UUID),
+    ).toBe(true);
+  });
+  it('rechaza lo que no tiene esa forma', () => {
+    for (const v of [
+      null,
+      { ...nota, comprobante: 'FACTURA' },
+      { ...nota, importe: -1 },
+      { ...nota, importe: '10' },
+      { ...nota, factura_id: 'x' },
+      { ...nota, deposito_id: 'x' },
+    ])
+      expect(esNotaPorParte(v, UUID)).toBe(false);
   });
 });

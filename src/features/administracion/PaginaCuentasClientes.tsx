@@ -8,6 +8,7 @@ import {
   Modal,
   NumberInput,
   Paper,
+  SegmentedControl,
   Select,
   Skeleton,
   Stack,
@@ -15,12 +16,16 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
-import { IconCash, IconInfoCircle, IconUsers } from '@tabler/icons-react';
+import { IconCash, IconFlag, IconInfoCircle, IconUsers } from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { useTieneRol } from '@/features/auth/sesion';
 import { Vacio } from '@/components/Vacio';
 import { fecha } from '@/lib/formato';
-import { useClientes } from '@/lib/consultasFacturacion';
+import {
+  NOMBRE_COMPROBANTE,
+  useClientes,
+  type Factura,
+} from '@/lib/consultasFacturacion';
 import {
   MEDIOS_PAGO,
   pesos,
@@ -28,9 +33,11 @@ import {
   saldoCorrido,
   useAnularCobroCliente,
   useCuentaCorrienteCliente,
+  useFacturasXSinCliente,
   useFacturasPendientes,
   useRegistrarCobro,
   useSaldosClientes,
+  type Deuda,
   type MedioPago,
 } from '@/lib/consultasAdministracion';
 import {
@@ -43,18 +50,28 @@ import {
   ErrorDeCarga,
   r2,
 } from './compartidos';
+import { DesgloseSaldo, ModalSaldoInicial } from './SaldoInicial';
 
 /**
  * Cuenta corriente de clientes (§3 del documento de Administración):
  * facturación, cobranzas, deuda y antigüedad de saldos. Los cobros se imputan
  * a facturas; lo cobrado sin imputar queda a la vista como «cobrado sin
- * facturar» (§2.3).
+ * facturar» (§2.3). Lo que se debe por facturas X va aparte (D-notas-y-saldos-1).
  */
 export function PaginaCuentasClientes() {
   const saldos = useSaldosClientes();
   const clientes = useClientes();
   const [elegido, setElegido] = useState<string | null>(null);
+  // Qué saldo se tocó: la ficha abre desagregando ese.
+  const [cual, setCual] = useState<'TODO' | Deuda>('TODO');
+  const abrir = (id: string | null, d: 'TODO' | Deuda = 'TODO') => {
+    setCual(d);
+    setElegido(id);
+  };
   const filas = saldos.data ?? [];
+  const sinCliente = useFacturasXSinCliente().data ?? [];
+  const suma = (k: 'saldo_ab' | 'saldo_x' | 'saldo') =>
+    filas.reduce((a, f) => a + Number(f[k]), 0);
   const homologacion = filas.some((f) => Number(f.pendiente_homologacion) > 0);
   const nombre = (id: string | null) =>
     (clientes.data ?? []).find((c) => c.id === id)?.razon_social ?? '';
@@ -73,7 +90,7 @@ export function PaginaCuentasClientes() {
               label: c.razon_social,
             }))}
             value={elegido}
-            onChange={setElegido}
+            onChange={(id) => abrir(id)}
           />
         }
       />
@@ -81,6 +98,32 @@ export function PaginaCuentasClientes() {
         {homologacion ? (
           <Alert color="gray" variant="light" icon={<IconInfoCircle size={18} />}>
             Las facturas de homologación no son fiscales: no cuentan en los saldos.
+          </Alert>
+        ) : null}
+        <Text size="sm" c="dimmed">
+          Tocá un saldo para ver de dónde sale. Lo de antes del 24/12/2026 entra como
+          «Saldo inicial»; desde ese día suman las facturas, las notas y los cobros.
+        </Text>
+        {sinCliente.length > 0 ? (
+          <Alert
+            color="yellow"
+            variant="light"
+            icon={<IconInfoCircle size={18} />}
+            title={`Facturas X sin cliente del padrón: ${sinCliente.length}`}
+          >
+            Suman{' '}
+            {pesos(
+              sinCliente.reduce(
+                (a, f) =>
+                  a + (f.comprobante === 'NOTA_CREDITO' ? -1 : 1) * Number(f.total),
+                0,
+              ),
+            )}{' '}
+            y no están en ningún saldo:{' '}
+            {[...new Set(sinCliente.map((f) => f.cliente ?? 'sin nombre'))]
+              .slice(0, 8)
+              .join(', ')}
+            . Si alguno debe, dalo de alta en Clientes con ese mismo nombre.
           </Alert>
         ) : null}
         {saldos.isLoading ? (
@@ -100,13 +143,15 @@ export function PaginaCuentasClientes() {
             withBorder
             style={{ borderColor: 'var(--superficie-borde)', overflow: 'hidden' }}
           >
-            <Table.ScrollContainer minWidth={860}>
+            <Table.ScrollContainer minWidth={1080}>
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>Cliente</Table.Th>
-                    <Table.Th ta="right">Saldo</Table.Th>
-                    <Table.Th ta="right">Hasta 30 días</Table.Th>
+                    <Table.Th ta="right">Debe A/B</Table.Th>
+                    <Table.Th ta="right">Debe X</Table.Th>
+                    <Table.Th ta="right">Total</Table.Th>
+                    <Table.Th ta="right">A/B hasta 30 días</Table.Th>
                     <Table.Th ta="right">31 a 60</Table.Th>
                     <Table.Th ta="right">61 a 90</Table.Th>
                     <Table.Th ta="right">Más de 90</Table.Th>
@@ -117,13 +162,33 @@ export function PaginaCuentasClientes() {
                   {filas.map((f) => (
                     <Table.Tr
                       key={f.cliente_id}
-                      onClick={() => setElegido(f.cliente_id)}
+                      onClick={() => abrir(f.cliente_id)}
                       style={{ cursor: 'pointer' }}
                     >
                       <Table.Td fw={600}>{f.razon_social}</Table.Td>
-                      <Table.Td ta="right" ff="monospace" fw={700}>
-                        {pesos(f.saldo)}
-                      </Table.Td>
+                      {(
+                        [
+                          ['AB', f.saldo_ab, 'A/B'],
+                          ['X', f.saldo_x, 'X'],
+                          ['TODO', f.saldo, 'total'],
+                        ] as const
+                      ).map(([d, importe, texto]) => (
+                        <Table.Td key={d} ta="right">
+                          <Anchor
+                            component="button"
+                            ff="monospace"
+                            fw={d === 'TODO' ? 700 : 400}
+                            py={8}
+                            aria-label={`De dónde sale el saldo ${texto} de ${f.razon_social}: ${pesos(importe)}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              abrir(f.cliente_id, d);
+                            }}
+                          >
+                            {pesos(importe)}
+                          </Anchor>
+                        </Table.Td>
+                      ))}
                       <Table.Td ta="right" ff="monospace">
                         {pesos(f.a_30)}
                       </Table.Td>
@@ -150,6 +215,17 @@ export function PaginaCuentasClientes() {
                     </Table.Tr>
                   ))}
                 </Table.Tbody>
+                <Table.Tfoot>
+                  <Table.Tr>
+                    <Table.Th>Total</Table.Th>
+                    {(['saldo_ab', 'saldo_x', 'saldo'] as const).map((k) => (
+                      <Table.Th key={k} ta="right" ff="monospace">
+                        {pesos(suma(k))}
+                      </Table.Th>
+                    ))}
+                    <Table.Th colSpan={5} />
+                  </Table.Tr>
+                </Table.Tfoot>
               </Table>
             </Table.ScrollContainer>
           </Paper>
@@ -162,13 +238,28 @@ export function PaginaCuentasClientes() {
         size="xl"
         centered
       >
-        {elegido ? <FichaCliente clienteId={elegido} nombre={nombre(elegido)} /> : null}
+        {elegido ? (
+          <FichaCliente
+            key={`${elegido}-${cual}`}
+            clienteId={elegido}
+            nombre={nombre(elegido)}
+            deudaInicial={cual}
+          />
+        ) : null}
       </Modal>
     </>
   );
 }
 
-function FichaCliente({ clienteId, nombre }: { clienteId: string; nombre: string }) {
+function FichaCliente({
+  clienteId,
+  nombre,
+  deudaInicial,
+}: {
+  clienteId: string;
+  nombre: string;
+  deudaInicial: 'TODO' | Deuda;
+}) {
   const cc = useCuentaCorrienteCliente(clienteId);
   // Cobran y anulan Administración, Gerencia y Ventas (D-clientes-cc-1).
   const puedeAnular = useTieneRol('ADMINISTRACION', 'GERENCIA', 'VENTAS');
@@ -181,9 +272,18 @@ function FichaCliente({ clienteId, nombre }: { clienteId: string; nombre: string
   const anularCobro = useAnularCobroCliente();
   const [anulando, setAnulando] = useState<{ id: string; ref: string } | null>(null);
   const [cobrando, setCobrando] = useState(false);
-  const filas = saldoCorrido(
-    (cc.data ?? []).filter((m) => m.ambiente !== 'HOMOLOGACION'),
-  );
+  const cargaSaldo = useTieneRol('ADMINISTRACION', 'GERENCIA');
+  const [inicial, setInicial] = useState(false);
+  const [deuda, setDeuda] = useState(deudaInicial);
+  const movimientos = (cc.data ?? []).filter((m) => m.ambiente !== 'HOMOLOGACION');
+  const debe = (d: Deuda) =>
+    r2(
+      movimientos
+        .filter((m) => m.deuda === d)
+        .reduce((a, m) => a + Number(m.debe) - Number(m.haber), 0),
+    );
+  const elegidos = movimientos.filter((m) => deuda === 'TODO' || m.deuda === deuda);
+  const filas = saldoCorrido(elegidos);
   const [desdeCc, setDesdeCc] = useState<string | null>(null);
   const [hastaCc, setHastaCc] = useState<string | null>(null);
   const periodo = periodoCuenta(filas, desdeCc, hastaCc);
@@ -194,8 +294,28 @@ function FichaCliente({ clienteId, nombre }: { clienteId: string; nombre: string
           <Button leftSection={<IconCash size={18} />} onClick={() => setCobrando(true)}>
             Registrar cobro
           </Button>
+          {cargaSaldo ? (
+            <Button
+              variant="default"
+              leftSection={<IconFlag size={18} />}
+              onClick={() => setInicial(true)}
+            >
+              Saldo inicial
+            </Button>
+          ) : null}
         </Group>
       ) : null}
+      <SegmentedControl
+        size="md"
+        value={deuda}
+        onChange={(v) => setDeuda(v as typeof deuda)}
+        data={[
+          { value: 'TODO', label: `Todo: ${pesos(r2(debe('AB') + debe('X')))}` },
+          { value: 'AB', label: `A/B: ${pesos(debe('AB'))}` },
+          { value: 'X', label: `X: ${pesos(debe('X'))}` },
+        ]}
+      />
+      <DesgloseSaldo movimientos={elegidos} />
       <FiltroPeriodo
         desde={desdeCc}
         hasta={hastaCc}
@@ -244,11 +364,13 @@ function FichaCliente({ clienteId, nombre }: { clienteId: string; nombre: string
                   <Table.Td>{fecha(m.fecha)}</Table.Td>
                   <Table.Td>
                     <Text size="sm">
-                      {m.movimiento === 'FACTURA'
-                        ? `Factura ${m.detalle_tipo}`
-                        : m.movimiento === 'NOTA_CREDITO'
-                          ? `Nota de crédito ${m.detalle_tipo}`
-                          : `Cobro · ${(m.detalle_tipo ?? '').toLowerCase()}`}
+                      {m.movimiento === 'COBRO'
+                        ? `Cobro ${m.deuda === 'X' ? 'X' : 'A/B'} · ${(m.detalle_tipo ?? '').toLowerCase()}`
+                        : m.movimiento === 'SALDO_INICIAL'
+                          ? `Saldo inicial ${m.deuda === 'X' ? 'X' : 'A/B'}`
+                          : m.movimiento === 'PASO_A_ARCA'
+                            ? 'Factura X que pasó a ARCA'
+                            : `${NOMBRE_COMPROBANTE[m.movimiento as Factura['comprobante']]} ${m.detalle_tipo}`}
                     </Text>
                     <Text size="xs" c="dimmed" ff="monospace">
                       {m.referencia}
@@ -325,6 +447,13 @@ function FichaCliente({ clienteId, nombre }: { clienteId: string; nombre: string
         abierto={cobrando}
         onCerrar={() => setCobrando(false)}
       />
+      {inicial ? (
+        <ModalSaldoInicial
+          quien={{ clienteId }}
+          nombre={nombre}
+          onCerrar={() => setInicial(false)}
+        />
+      ) : null}
     </Stack>
   );
 }
@@ -347,7 +476,11 @@ function ModalCobro({
   const [importe, setImporte] = useState<number | string>('');
   const [referencia, setReferencia] = useState('');
   const [imputar, setImputar] = useState<Record<string, number | string>>({});
-  const filas = (facturas.data ?? []).filter((f) => f.ambiente === 'PRODUCCION');
+  // Sin nada elegido: que un cobro no caiga en la cuenta equivocada por costumbre.
+  const [deuda, setDeuda] = useState<Deuda | null>(null);
+  const filas = (facturas.data ?? []).filter(
+    (f) => f.ambiente === 'PRODUCCION' && deuda === 'AB',
+  );
   const total = r2(aNumero(importe));
   // Solo lo imputado a facturas que se ven: una factura que ya no está pendiente no suma.
   const imputado = r2(
@@ -366,6 +499,21 @@ function ModalCobro({
       centered
     >
       <Stack gap="md">
+        <Stack gap={6}>
+          <Text size="sm" fw={600}>
+            ¿Qué paga?
+          </Text>
+          <SegmentedControl
+            size="md"
+            fullWidth
+            value={deuda ?? ''}
+            onChange={(v) => setDeuda(v as Deuda)}
+            data={[
+              { value: 'AB', label: 'Facturas A/B' },
+              { value: 'X', label: 'Facturas X' },
+            ]}
+          />
+        </Stack>
         <Group grow>
           <SelectCuenta value={cuenta} onChange={setCuenta} label="Entra a" />
           <Select
@@ -400,7 +548,8 @@ function ModalCobro({
                   <Table.Tr key={f.factura_id}>
                     <Table.Td>
                       <Text size="sm">
-                        Factura {f.tipo} {String(f.punto_venta).padStart(4, '0')}-
+                        {NOMBRE_COMPROBANTE[f.comprobante as Factura['comprobante']]}{' '}
+                        {f.tipo} {String(f.punto_venta).padStart(4, '0')}-
                         {String(f.numero ?? 0).padStart(8, '0')}
                       </Text>
                       <Text size="xs" c="dimmed">
@@ -427,7 +576,11 @@ function ModalCobro({
           </Stack>
         ) : (
           <Text size="sm" c="dimmed">
-            No hay facturas pendientes: el cobro queda sin imputar.
+            {deuda === 'X'
+              ? 'Baja lo que debe en X, a cuenta.'
+              : deuda === 'AB'
+                ? 'No hay facturas pendientes: el cobro queda sin imputar.'
+                : 'Elegí qué paga.'}
           </Text>
         )}
         {imputado > total ? (
@@ -442,11 +595,13 @@ function ModalCobro({
         <Group justify="flex-end">
           <Button
             loading={cobrar.isPending}
-            disabled={!cuenta || total <= 0 || imputado > total || excedido}
+            disabled={!deuda || !cuenta || total <= 0 || imputado > total || excedido}
             onClick={() =>
               cuenta &&
+              deuda &&
               cobrar.mutate(
                 {
+                  deuda,
                   clienteId,
                   cuentaId: cuenta,
                   importe: total,
@@ -464,6 +619,7 @@ function ModalCobro({
                     setImputar({});
                     setImporte('');
                     setReferencia('');
+                    setDeuda(null);
                     onCerrar();
                   },
                 },

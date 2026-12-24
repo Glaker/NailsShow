@@ -4,18 +4,24 @@ import { IconPrinter } from '@tabler/icons-react';
 import { mensajeError } from '@/lib/consultas';
 import { useFacturaXParaImprimir } from '@/lib/consultasDespacho';
 import {
+  NOMBRE_COMPROBANTE,
   TEXTO_CONDICION,
   TEXTO_DOCUMENTO,
   formatearCuit,
+  type Factura,
   type ReceptorImpreso,
 } from '@/lib/consultasFacturacion';
+import { textoConcepto } from '@/lib/consultasNotas';
 import { importeEnLetras, repartirEnHojas } from '@/lib/facturaImpresa';
 import { fecha, numero } from '@/lib/formato';
 
 const pesos = (n: number | null) => `$ ${numero(n ?? 0, 2)}`;
 
+const nombre = (c: string) =>
+  NOMBRE_COMPROBANTE[c as Factura['comprobante']] ?? 'Factura';
+
 /**
- * La X que emitió la app (D-factura-x-app-1), con lo guardado al emitirla. Es
+ * La X, o su nota de crédito o débito, que emitió la app (D-factura-x-app-1), con lo guardado al emitirla. Es
  * interna: sin CUIT, CAE ni QR, y dice que no es válida como factura.
  */
 export function PaginaFacturaXImprimir() {
@@ -77,7 +83,10 @@ export function PaginaFacturaXImprimir() {
                 </div>
               </div>
               <div className="factura-numero">
-                <h2>FACTURA X{f.anulada_en ? ' · ANULADA' : ''}</h2>
+                <h2>
+                  {nombre(f.comprobante).toUpperCase()} X
+                  {f.anulada_en ? ' · ANULADA' : ''}
+                </h2>
                 <p className="factura-nro">N° {f.numero}</p>
                 <p>
                   Fecha: <b>{fecha(f.fecha)}</b>
@@ -109,10 +118,18 @@ export function PaginaFacturaXImprimir() {
                   <span>Condición IVA:</span> {TEXTO_CONDICION[r.condicion_iva]}
                 </p>
               ) : null}
-              <p>
-                <span>Condición de venta:</span>{' '}
-                {f.emitida.condicion_venta ?? 'No indicada'}
-              </p>
+              {f.asociada ? (
+                <p className="factura-asociado">
+                  <span>Comprobante asociado:</span> {nombre(f.asociada.comprobante)}{' '}
+                  {f.asociada.tipo} {f.asociada.numero} del {fecha(f.asociada.fecha)}.{' '}
+                  <span>Motivo:</span> {f.motivo}
+                </p>
+              ) : (
+                <p>
+                  <span>Condición de venta:</span>{' '}
+                  {f.emitida.condicion_venta ?? 'No indicada'}
+                </p>
+              )}
             </div>
             <table className="factura-renglones">
               <thead>
@@ -128,6 +145,18 @@ export function PaginaFacturaXImprimir() {
                 </tr>
               </thead>
               <tbody>
+                {f.renglones.length === 0 ? (
+                  <tr>
+                    <td />
+                    <td className="izq">
+                      <div>{textoConcepto(f.concepto)}</div>
+                    </td>
+                    <td>1</td>
+                    <td>{pesos(f.total)}</td>
+                    <td>0 %</td>
+                    <td>{pesos(f.total)}</td>
+                  </tr>
+                ) : null}
                 {renglones.map((x) => (
                   <tr key={x.id}>
                     <td className="izq">{x.codigo}</td>

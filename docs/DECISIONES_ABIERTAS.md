@@ -2716,12 +2716,45 @@ corrige algo que los reportes nunca sumaron.
 - **Resta** en IVA ventas, ventas del mes y resultado mensual: es un comprobante
   emitido en el mes.
 - **No resta** en ventas por producto ni en el resultado de gestión (no tiene
-  renglones), en el tope del monotributo ni en la cuenta corriente del cliente
-  (ninguno de los dos sumó la factura). La pantalla avisa que el saldo se corrige
-  donde está cargada la factura.
+  renglones), en el tope del monotributo.
+- **En la cuenta corriente del cliente** no restaba. Desde D-notas-y-saldos-1
+  resta si la factura es anterior al saldo inicial o está cargada en la app.
 
 **Límites.** La app no ve las notas de crédito que ya se hayan hecho en Holistor
 sobre la misma factura: la pantalla pide revisarlo. Una nota parcial sobre una
 factura con más de una alícuota de IVA, o con importes exentos o percepciones, se
 hace en Holistor.
 **Decide.** Administración, con el estudio contable.
+
+### D-notas-y-saldos-1 · Notas de crédito y débito, y cuentas con saldo inicial — adoptada 2026-12-24
+
+**Contexto.** La app solo anulaba facturas enteras; la cuenta corriente no veía
+las facturas X ni lo que se debía de antes. Decidido por el usuario el 2026-12-24.
+
+**Decidido.**
+
+- Lo que se debe por facturas X va separado de las A/B, con un total, sin contar
+  dos veces la misma venta.
+- Nota de crédito por una parte: mercadería útil (vuelve al stock), fallada (no
+  vuelve) o ajuste de precio.
+- Nota de débito: intereses, diferencia de precio, cheque rechazado o gastos, flete.
+- Las cuentas de clientes y proveedores arrancan de un saldo inicial por empresa
+  (la empresa «Prueba» de Holistor es la X). El saldo se desagrega al tocarlo.
+
+**Criterios aplicados, a confirmar por Administración.**
+
+- El saldo inicial es «al empezar el día»: lo de esa fecha en adelante suma y lo
+  anterior no, aunque se cargue después.
+- Sin saldo inicial, cuentan los comprobantes desde el 2026-12-24.
+- El accesorio de una nota de débito lleva el IVA de la factura. Una nota por
+  importe exige que la factura tenga una sola alícuota.
+- Las X de «Cliente ocasional» no van a ninguna cuenta.
+- La mercadería de un lote hoy bloqueado no vuelve a la venta (RN-51, RN-52): se
+  hace como fallada. La que vuelve entra sin lote, como en las notas cargadas.
+- Una devolución fallada resta unidades y costo en ventas por producto, aunque la
+  mercadería se perdió: el resultado de gestión no muestra esa pérdida.
+- No hay nota de débito sobre facturas de Holistor.
+
+**Datos.** Los saldos de clientes y proveedores no van en migraciones: el
+repositorio es público. Se cargan con `comercial.cargar_saldo_inicial`.
+Migración `20261224150000`.

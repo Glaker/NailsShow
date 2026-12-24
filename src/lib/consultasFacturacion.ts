@@ -22,12 +22,12 @@ import { traerTodo } from './traerTodo';
 export type Cliente = Database['comercial']['Tables']['clientes']['Row'];
 export type CondicionIva = Database['comercial']['Enums']['condicion_iva_enum'];
 export type TipoDocumento = Database['comercial']['Enums']['tipo_documento_enum'];
-/** `comprobante` sale `text` en los tipos; el CHECK de la base fija estos dos. */
+/** `comprobante` sale `text` en los tipos; el CHECK de la base fija estos tres. */
 export type Factura = Omit<
   Database['comercial']['Tables']['facturas']['Row'],
   'comprobante'
 > & {
-  comprobante: 'FACTURA' | 'NOTA_CREDITO';
+  comprobante: 'FACTURA' | 'NOTA_CREDITO' | 'NOTA_DEBITO';
 };
 export type Emisor = Database['comercial']['Tables']['configuracion_fiscal']['Row'];
 export type EstadoFactura = Database['comercial']['Enums']['estado_factura_enum'];
@@ -171,10 +171,16 @@ export function totalesConIva(
   return { neto: centavos(neto), iva: centavos(iva) };
 }
 
-/** «Factura B» o «Nota de crédito B». */
+/** «Factura B», «Nota de crédito B» o «Nota de débito B». */
 export function nombreComprobante(f: Pick<Factura, 'comprobante' | 'tipo'>): string {
-  return `${f.comprobante === 'NOTA_CREDITO' ? 'Nota de crédito' : 'Factura'} ${f.tipo}`;
+  return `${NOMBRE_COMPROBANTE[f.comprobante]} ${f.tipo}`;
 }
+
+export const NOMBRE_COMPROBANTE: Record<Factura['comprobante'], string> = {
+  FACTURA: 'Factura',
+  NOTA_CREDITO: 'Nota de crédito',
+  NOTA_DEBITO: 'Nota de débito',
+};
 
 /** Espejo de `comercial.cuit_valido()`: 11 dígitos, dígito verificador módulo 11. */
 export function cuitValido(p: string): boolean {
@@ -436,7 +442,8 @@ export type FacturaConDatos = Factura & {
   cliente_ref: { razon_social: string } | null;
   externa: ComprobanteAsociado | null;
 };
-type ComprobanteAsociado = Pick<Factura, 'tipo' | 'punto_venta' | 'numero' | 'fecha'>;
+type ComprobanteAsociado = Pick<Factura, 'tipo' | 'punto_venta' | 'numero' | 'fecha'> &
+  Partial<Pick<Factura, 'comprobante'>>;
 
 export function useFacturas() {
   return useQuery({
@@ -515,7 +522,7 @@ export function useFacturaParaImprimir(id: string | undefined) {
       const { data, error } = await comercial()
         .from('facturas')
         .select(
-          '*, renglones:factura_renglones(*), asociada:factura_asociada_id(tipo, punto_venta, numero, fecha), externa:facturas_externas(tipo, punto_venta, numero, fecha)',
+          '*, renglones:factura_renglones(*), asociada:factura_asociada_id(comprobante, tipo, punto_venta, numero, fecha), externa:facturas_externas(tipo, punto_venta, numero, fecha)',
         )
         .eq('id', id!)
         .maybeSingle();
@@ -545,7 +552,7 @@ export interface ResultadoEmision {
  * ARCA rechaza (estado RECHAZADA con el motivo): eso no es un error de la
  * llamada, es una respuesta, y se muestra como tal.
  */
-async function emitir(body: Record<string, unknown>): Promise<ResultadoEmision> {
+export async function emitir(body: Record<string, unknown>): Promise<ResultadoEmision> {
   if (MODO_PRACTICA) {
     throw new Error('En el modo práctica no se emiten facturas.');
   }
@@ -573,8 +580,8 @@ async function emitir(body: Record<string, unknown>): Promise<ResultadoEmision> 
   return data;
 }
 
-/** Una factura o una nota de crédito mueven pedidos, cuentas corrientes e IVA. */
-function refrescarTrasEmitir(qc: ReturnType<typeof useQueryClient>) {
+/** Una factura o una nota mueven pedidos, cuentas corrientes e IVA. */
+export function refrescarTrasEmitir(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: ['facturas'] });
   void qc.invalidateQueries({ queryKey: ['pedidos'] });
   void qc.invalidateQueries({ queryKey: ['pedido'] });

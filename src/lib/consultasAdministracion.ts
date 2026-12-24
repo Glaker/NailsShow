@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
 import { avisarError, avisarExito } from './consultas';
+import { fecha } from './formato';
 import { comercial, supabase } from './supabase';
 import { traerTodo } from './traerTodo';
 
@@ -99,6 +100,7 @@ const CLAVES = [
   'saldos-clientes',
   'cc-cliente',
   'facturas-pendientes',
+  'saldos-iniciales',
   'solicitudes-pago',
   'iva-mensual',
   'cash-flow',
@@ -464,6 +466,101 @@ export function useCuentaCorrienteCliente(clienteId: string | null) {
   });
 }
 
+/** Con qué se debe: facturas de ARCA (A, B, C) o facturas X (D-notas-y-saldos-1). */
+export type Deuda = 'AB' | 'X';
+
+/** Facturas y notas X que no se pudieron atribuir a un cliente del padrón. */
+export const useFacturasXSinCliente = () =>
+  useQuery(
+    lista(['facturas-x-sin-cliente'], () =>
+      comercial()
+        .from('v_facturas_x_cuenta')
+        .select('factura_x_id, tipo, numero, cliente, total, comprobante')
+        .is('cliente_id', null),
+    ),
+  );
+
+export type DeQuien = { clienteId: string } | { proveedorId: string };
+
+export function useSaldosIniciales(quien: DeQuien) {
+  const [columna, id] =
+    'clienteId' in quien
+      ? (['cliente_id', quien.clienteId] as const)
+      : (['proveedor_id', quien.proveedorId] as const);
+  return useQuery({
+    queryKey: ['saldos-iniciales', id],
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('saldos_iniciales')
+        .select('deuda, emisor_cuit, importe, fecha')
+        .eq(columna, id)
+        .is('anulado_en', null);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+/** El saldo entero al empezar ese día. Reemplaza al que hubiera. */
+export const useCargarSaldoInicial = () =>
+  useMutacion(
+    (s: {
+      quien: DeQuien;
+      fecha: string;
+      saldos: { deuda: Deuda; emisor_cuit: string; importe: number }[];
+    }) =>
+      avisarSiFalla(
+        comercial().rpc('cargar_saldo_inicial', {
+          p_saldos: s.saldos,
+          p_fecha: s.fecha,
+          ...('clienteId' in s.quien
+            ? { p_cliente_id: s.quien.clienteId }
+            : { p_proveedor_id: s.quien.proveedorId }),
+        }),
+      ),
+    'Saldo inicial cargado.',
+  );
+
+const ORIGEN: Record<string, string> = {
+  FACTURA: 'Facturas',
+  NOTA_CREDITO: 'Notas de crédito',
+  NOTA_DEBITO: 'Notas de débito',
+  COMPROBANTE: 'Facturas y comprobantes',
+  PASO_A_ARCA: 'Facturas X que pasaron a ARCA',
+  COBRO: 'Cobros',
+  PAGO: 'Pagos',
+};
+
+/** Un saldo, repartido por origen: saldo inicial de cada empresa, facturas, notas y cobros. */
+export function desglosar(
+  movimientos: MovimientoCuentaCorriente[],
+  empresa: (cuit: string | null) => string,
+) {
+  const grupos = new Map<string, { origen: string; cantidad: number; importe: number }>();
+  for (const m of movimientos) {
+    const importe = Number(m.debe) - Number(m.haber);
+    if (m.movimiento === 'SALDO_INICIAL' && importe === 0) continue;
+    // Los cobros y los pagos no son de una empresa; los comprobantes de proveedor no la dicen.
+    const de =
+      m.deuda === 'X'
+        ? ' X'
+        : m.deuda === 'AB'
+          ? ` ${m.movimiento === 'COBRO' ? 'A/B' : empresa(m.emisor_cuit)}`
+          : '';
+    const origen =
+      m.movimiento === 'SALDO_INICIAL'
+        ? `Saldo inicial al ${fecha(m.fecha)}:${de}`
+        : m.movimiento === 'PASO_A_ARCA'
+          ? ORIGEN.PASO_A_ARCA!
+          : `${ORIGEN[m.movimiento ?? ''] ?? m.movimiento}${de}`;
+    const g = grupos.get(origen) ?? { origen, cantidad: 0, importe: 0 };
+    g.cantidad += 1;
+    g.importe = Math.round((g.importe + importe) * 100) / 100;
+    grupos.set(origen, g);
+  }
+  return [...grupos.values()];
+}
+
 export const useRegistrarCobro = () =>
   useMutacion(
     (c: {
@@ -473,6 +570,7 @@ export const useRegistrarCobro = () =>
       medio: MedioPago;
       imputaciones: { facturaId: string; importe: number }[];
       referencia: string | null;
+      deuda: Deuda;
     }) =>
       avisarSiFalla(
         comercial().rpc('registrar_cobro_cliente', {
@@ -480,6 +578,7 @@ export const useRegistrarCobro = () =>
           p_cuenta_id: c.cuentaId,
           p_importe: c.importe,
           p_medio: c.medio,
+          p_deuda: c.deuda,
           p_imputaciones: c.imputaciones.map((i) => ({
             factura_id: i.facturaId,
             importe: i.importe,

@@ -33,12 +33,16 @@ import {
 } from '@/lib/consultasVentas';
 import {
   useAnularFactura,
+  useFacturaXParaImprimir,
   useFacturasX,
   type FacturaXCargada,
 } from '@/lib/consultasDespacho';
 import { CargarFacturaX } from './CargarFacturaX';
 import { EmitirFactura, type DestinoFactura } from './EmitirFactura';
 import { useTieneRol } from '@/features/auth/sesion';
+import { ModalNota, type DestinoNota } from '@/features/comercial/ModalNota';
+import { RemitoDePedido } from '@/features/comercial/RemitoDePedido';
+import { textoConcepto } from '@/lib/consultasNotas';
 
 type Vista = 'despachar' | 'historial' | 'facturas';
 const CANAL = {
@@ -159,6 +163,7 @@ export function PaginaDespacho() {
               (pedidoDe.get(f.pedido_id ?? '') ?? '').toLowerCase().includes(q),
           )}
           pedidoDe={pedidoDe}
+          alCorregir={setEmitiendo}
           cargando={facturas.isLoading}
         />
       ) : ventas.isLoading ? (
@@ -247,6 +252,7 @@ export function PaginaDespacho() {
                           >
                             Cargar PDF
                           </Button>
+                          <RemitoDePedido pedidoId={v.id} size="sm" variant="default" />
                           {vista === 'despachar' && cierraPedidos ? (
                             <Button
                               size="sm"
@@ -336,11 +342,13 @@ export function PaginaDespacho() {
 function TablaFacturas({
   facturas,
   pedidoDe,
+  alCorregir,
   cargando,
   error,
 }: {
   facturas: FacturaXCargada[];
   pedidoDe: Map<string, string>;
+  alCorregir: (d: DestinoFactura) => void;
   cargando: boolean;
   error: boolean;
 }) {
@@ -355,6 +363,49 @@ function TablaFacturas({
   const anular = useAnularFactura();
   const [anulando, setAnulando] = useState<FacturaXCargada | null>(null);
   const [motivo, setMotivo] = useState('');
+  // «Corregir» una X: anularla y abrir la nueva con lo mismo.
+  const [corregir, setCorregir] = useState(false);
+  const [nota, setNota] = useState<DestinoNota | null>(null);
+  const previa = useFacturaXParaImprimir(
+    corregir && anulando && !anulando.pedido_id ? anulando.id : undefined,
+  );
+  const abrirAnulacion = (f: FacturaXCargada, conCorreccion: boolean) => {
+    setMotivo('');
+    setCorregir(conCorreccion);
+    setAnulando(f);
+  };
+  function trasAnular() {
+    if (corregir && anulando) {
+      const titulo = `Corregir factura X ${anulando.numero}`;
+      const p = previa.data;
+      if (anulando.pedido_id)
+        alCorregir({ pedidoId: anulando.pedido_id, titulo, tipos: ['X'] });
+      else if (p)
+        alCorregir({
+          pedidoId: null,
+          titulo,
+          tipos: ['X'],
+          inicial: {
+            canal: anulando.canal,
+            cliente: anulando.cliente ?? '',
+            condicion: p.emitida.condicion_venta,
+            lineas: p.renglones.flatMap((r) =>
+              r.producto_id
+                ? [
+                    {
+                      producto_id: r.producto_id,
+                      cantidad: Number(r.cantidad),
+                      precio: Number(r.precio_unitario ?? 0),
+                      bonificacion: Number(r.bonificacion_pct ?? 0),
+                    },
+                  ]
+                : [],
+            ),
+          },
+        });
+    }
+    setAnulando(null);
+  }
   if (cargando) return <Skeleton h={240} />;
   if (error)
     return (
@@ -393,8 +444,17 @@ function TablaFacturas({
               <Table.Tr key={f.id} opacity={f.anulada_en ? 0.6 : 1}>
                 <Table.Td>{fecha(f.fecha)}</Table.Td>
                 <Table.Td fw={600}>
-                  {f.comprobante === 'NOTA_CREDITO' ? 'NC ' : ''}
+                  {f.comprobante === 'NOTA_CREDITO'
+                    ? 'NC '
+                    : f.comprobante === 'NOTA_DEBITO'
+                      ? 'ND '
+                      : ''}
                   {f.tipo} {f.numero}
+                  {f.concepto ? (
+                    <Text size="xs" c="dimmed" fw={500}>
+                      {textoConcepto(f.concepto)}
+                    </Text>
+                  ) : null}
                   {f.anulada_en ? (
                     <Text size="xs" c="red" fw={500}>
                       Anulada: {f.motivo_anulacion}
@@ -432,17 +492,42 @@ function TablaFacturas({
                         De ARCA: se anula con nota de crédito, en el pedido
                       </Text>
                     ) : anula ? (
-                      <Button
-                        variant="subtle"
-                        color="red"
-                        size="sm"
-                        onClick={() => {
-                          setMotivo('');
-                          setAnulando(f);
-                        }}
-                      >
-                        Anular
-                      </Button>
+                      <>
+                        {f.comprobante !== 'NOTA_CREDITO' &&
+                        !['A', 'B', 'C'].includes(f.tipo) ? (
+                          <Button
+                            variant="light"
+                            size="sm"
+                            onClick={() =>
+                              setNota({
+                                origen: 'X',
+                                id: f.id,
+                                titulo: `${f.comprobante === 'NOTA_DEBITO' ? 'Nota de débito' : 'Factura'} ${f.tipo} ${f.numero}`,
+                                deDebito: f.comprobante === 'NOTA_DEBITO',
+                              })
+                            }
+                          >
+                            Nota
+                          </Button>
+                        ) : null}
+                        {f.emitida && f.comprobante === 'FACTURA' ? (
+                          <Button
+                            variant="light"
+                            size="sm"
+                            onClick={() => abrirAnulacion(f, true)}
+                          >
+                            Corregir
+                          </Button>
+                        ) : null}
+                        <Button
+                          variant="subtle"
+                          color="red"
+                          size="sm"
+                          onClick={() => abrirAnulacion(f, false)}
+                        >
+                          Anular
+                        </Button>
+                      </>
                     ) : null}
                   </Group>
                 </Table.Td>
@@ -451,16 +536,23 @@ function TablaFacturas({
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+      <ModalNota destino={nota} cerrar={() => setNota(null)} />
       <Modal
         opened={!!anulando}
         onClose={() => setAnulando(null)}
-        title={anulando ? `Anular la factura ${anulando.tipo} ${anulando.numero}` : ''}
+        title={
+          anulando
+            ? `${corregir ? 'Corregir' : 'Anular'} ${anulando.tipo} ${anulando.numero}`
+            : ''
+        }
         centered
       >
         <Stack>
           <Text size="sm">
-            Lo que bajó del stock vuelve al depósito y la factura queda anulada, con tu
-            nombre y el motivo. Después la podés cargar de nuevo, corregida.
+            Queda anulada, con tu nombre y el motivo, y se deshace lo que movió del stock.{' '}
+            {corregir
+              ? 'Enseguida se abre la nueva para corregirla y emitirla.'
+              : 'Después la podés cargar de nuevo, corregida.'}
           </Text>
           <Textarea
             label="Por qué se anula"
@@ -478,17 +570,19 @@ function TablaFacturas({
             <Button
               size="md"
               color="red"
-              disabled={!motivo.trim()}
+              disabled={
+                !motivo.trim() || (corregir && !anulando?.pedido_id && !previa.data)
+              }
               loading={anular.isPending}
               onClick={() =>
                 anulando &&
                 anular.mutate(
                   { id: anulando.id, motivo: motivo.trim() },
-                  { onSuccess: () => setAnulando(null) },
+                  { onSuccess: trasAnular },
                 )
               }
             >
-              Anular factura
+              {corregir ? 'Anular y hacer la nueva' : 'Anular'}
             </Button>
           </Group>
         </Stack>
