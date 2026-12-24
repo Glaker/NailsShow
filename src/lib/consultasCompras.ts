@@ -37,6 +37,7 @@ export type NuevoComprobanteProveedor = Pick<
       | 'comprobante_asociado_id'
       | 'observacion'
       | 'adjunto_ruta'
+      | 'empresa'
     >
   >;
 

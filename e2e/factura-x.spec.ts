@@ -163,8 +163,35 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
         saldo_ab: 1500,
         saldo_x: -200,
         saldo: 1300,
+        por_empresa: { '30715187821': 1500, X: -200 },
+      },
+      {
+        cliente_id: 'c2',
+        razon_social: 'Otro comercio',
+        saldo: 2400,
+        por_empresa: { '30717978575': 1650, X: 750 },
       },
     ],
+    proveedores: [{ id: 'p1', razon_social: 'Proveedor de prueba', activo: true }],
+    v_saldos_proveedores: [
+      {
+        proveedor_id: 'p1',
+        razon_social: 'Proveedor de prueba',
+        saldo: 700,
+        por_empresa: { '30717978575': 1000, X: -300 },
+      },
+    ],
+    v_cuenta_corriente_proveedores: [
+      ['30717978575', 1000, 0],
+      ['X', 0, 300],
+    ].map(([empresa, debe, haber]) => ({
+      movimiento: 'SALDO_INICIAL',
+      proveedor_id: 'p1',
+      fecha: '2026-12-24',
+      empresa,
+      debe,
+      haber,
+    })),
     v_cuenta_corriente_clientes: [
       ['SALDO_INICIAL', 'AB', '30715187821', 1000, 0],
       ['SALDO_INICIAL', 'X', null, 300, 0],
@@ -174,6 +201,7 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
       movimiento,
       deuda,
       emisor_cuit,
+      empresa: deuda === 'X' ? 'X' : emisor_cuit,
       debe,
       haber,
       cliente_id: 'c1',
@@ -345,18 +373,46 @@ for (const ancho of [820, 1280])
   test(`tocar el saldo muestra de dónde sale, a ${ancho} px`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     await abrir(page, '/cuentas-clientes');
-    const saldo = page.getByRole('button', { name: /saldo total de Comercio/ });
-    await saldo.waitFor();
+    const saldo = page.getByRole('button', {
+      name: /saldo de Comercio de prueba: Nos debe/,
+    });
+    // Recién cuando se fue la presentación.
+    await saldo.click({ trial: true });
     await captura(page, `saldos-${ancho}`);
     await saldo.click();
     const tabla = page.getByRole('table', { name: 'De dónde sale el saldo' });
     await expect(tabla.getByRole('row')).toHaveCount(6);
-    await expect(tabla).toContainText('Saldo inicial al 24/12/2026: X');
+    await expect(tabla).toContainText('Saldo inicial al 24/12/2026: Virginia (X)');
     await expect(tabla.getByRole('row').last()).toContainText('$ 1.300');
+    const empresas = page.getByRole('group', { name: 'Saldo por empresa' });
+    await expect(empresas).toContainText('A favor del cliente $ 200');
     await captura(page, `desglose-${ancho}`);
+    await empresas.getByRole('button', { name: /Virginia/ }).click();
+    await expect(tabla.getByRole('row').last()).toContainText('$ 200 a favor');
+    await captura(page, `desglose-empresa-${ancho}`);
     await page.getByRole('button', { name: 'Saldo inicial', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Guardar saldo' })).toBeEnabled();
     await captura(page, `saldo-inicial-${ancho}`);
+  });
+
+for (const ancho of [390, 1280])
+  test(`proveedores: cada empresa en su columna, sin negativos, a ${ancho} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await abrir(page, '/cuentas-proveedores');
+    const athene = page.getByRole('button', { name: /Proveedor de prueba: Athene/ });
+    await athene.click({ trial: true });
+    await expect(page.locator('main')).not.toContainText('$ -');
+    await captura(page, `proveedores-${ancho}`);
+    await page.getByRole('button', { name: /Proveedor de prueba: Le debemos/ }).click();
+    const empresas = page.getByRole('group', { name: 'Saldo por empresa' });
+    await expect(empresas).toContainText('Compensado: le debemos $ 700');
+    await captura(page, `proveedor-${ancho}`);
+    await page.getByRole('button', { name: 'Registrar pago' }).click();
+    const pago = page.getByRole('dialog', { name: /Pago a/ });
+    await expect(pago.getByText('Elegí de quién es la deuda.')).toBeVisible();
+    await captura(page, `pago-${ancho}`);
   });
 
 test('nota de crédito X por mercadería fallada', async ({ page }) => {

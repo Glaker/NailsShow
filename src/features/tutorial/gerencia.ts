@@ -291,8 +291,8 @@ export const TUTORIAL_GERENCIA: TutorialDef = {
       titulo: 'Cuentas de clientes',
       resumen: 'Cuánto nos debe cada cliente y desde cuándo.',
       pasos: [
-        'Abrí un cliente para ver sus facturas, notas de crédito, cobros y saldo.',
-        'Tocá «Registrar cobro». Elegí la cuenta donde entra la plata, el medio y el importe, y marcá qué facturas cancela.',
+        'Abrí un cliente para ver cuánto debe en cada empresa, sus facturas, notas y cobros.',
+        'Tocá «Registrar cobro». Elegí a qué empresa le paga, la cuenta donde entra la plata, el medio y el importe, y marcá qué facturas cancela.',
         '«Anular» deshace un cobro, con un motivo.',
         '«Historial» muestra quién cambió cada movimiento.',
       ],

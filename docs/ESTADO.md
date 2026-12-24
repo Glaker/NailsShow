@@ -2215,6 +2215,13 @@ la función (`supabase functions deploy giorgio --use-api`).
 **Fases:** 1 (base) y 2 (interfaz) hechas; 3 (guía, glosario,
 `explicar_numero`) y 4 (evaluación Haiku contra Sonnet) pendientes.
 
+## Saldos por empresa (2026-12-24) — `20261224170000`
+
+Las cuentas de clientes y proveedores se ven por empresa (Nail Show, Athene,
+Virginia X), con gráfico en la ventana; comprobante, pago y cobro piden la
+empresa. Gerencia de Producción ve las cuentas de clientes. D-notas-y-saldos-1.
+Prueba: `probar_notas_y_saldos.mjs`.
+
 ## Notas y saldos (2026-12-24) — `20261224150000`
 
 Notas de crédito por una parte y de débito, A/B/C por ARCA y X por la app;

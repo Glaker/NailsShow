@@ -51,6 +51,7 @@ import {
   type AvisoCompraRow,
 } from '@/lib/consultasComercial';
 import { discriminaIva, useRegistrarComprobanteProveedor } from '@/lib/consultasCompras';
+import { SelectorEmpresa } from '@/features/administracion/compartidos';
 import { useTieneRol } from '@/features/auth/sesion';
 import { useAprobarEnvases } from '@/lib/consultasAnalisis';
 import {
@@ -121,6 +122,7 @@ const esquemaLote = z.object({
    CHECK de comercial.comprobantes_proveedor. */
 const esquemaComprobante = z.object({
   tipo: z.enum(['FACTURA_A', 'FACTURA_B', 'FACTURA_C', 'SIN_FACTURA']),
+  empresa: z.string().nullable(),
   punto_venta: z.number().int().min(1).max(99999).nullable(),
   numero: z.number().int().min(1).max(99999999).nullable(),
   fecha: z.date().nullable(),
@@ -165,9 +167,11 @@ const esquemaRecepcion = z
       });
     }
     const c = v.comprobante;
-    if (!v.con_comprobante || c.tipo === 'SIN_FACTURA') return;
+    if (!v.con_comprobante) return;
     const falta = (campo: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: ['comprobante', campo], message });
+    if (!c.empresa) falta('empresa', 'Elegí a nombre de quién está');
+    if (c.tipo === 'SIN_FACTURA') return;
     if (c.punto_venta === null) falta('punto_venta', 'Falta el punto de venta');
     if (c.numero === null) falta('numero', 'Falta el número');
     if (c.tipo === 'FACTURA_A') {
@@ -384,6 +388,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
       con_comprobante: false,
       comprobante: {
         tipo: 'FACTURA_A',
+        empresa: null,
         punto_venta: null,
         numero: null,
         fecha: new Date(),
@@ -565,6 +570,7 @@ export function FormularioRecepcion({ onListo, desdeCompra, editar }: Props) {
           proveedor_id: valores.proveedor_id,
           recepcion_id: recepcion.id,
           tipo: c.tipo,
+          empresa: c.empresa,
           punto_venta: sinFactura ? null : c.punto_venta,
           numero: sinFactura ? null : c.numero,
           ...(fechaFactura ? { fecha: fechaFactura } : {}),
@@ -1364,6 +1370,12 @@ function DatosComprobante({ form }: { form: UseFormReturnType<ValoresRecepcion> 
           { label: 'Factura X / en negro', value: 'SIN_FACTURA' },
         ]}
         {...form.getInputProps('comprobante.tipo')}
+      />
+      <SelectorEmpresa
+        titulo="¿A nombre de quién está?"
+        value={c.empresa}
+        onChange={(e) => form.setFieldValue('comprobante.empresa', e)}
+        error={form.errors['comprobante.empresa']}
       />
       {c.tipo === 'SIN_FACTURA' ? (
         <Grid gutter="sm">

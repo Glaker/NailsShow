@@ -8,7 +8,6 @@ import {
   Modal,
   NumberInput,
   Paper,
-  SegmentedControl,
   Select,
   Skeleton,
   Stack,
@@ -31,13 +30,13 @@ import {
   pesos,
   periodoCuenta,
   saldoCorrido,
+  saldoTexto,
   useAnularCobroCliente,
   useCuentaCorrienteCliente,
   useFacturasXSinCliente,
   useFacturasPendientes,
   useRegistrarCobro,
   useSaldosClientes,
-  type Deuda,
   type MedioPago,
 } from '@/lib/consultasAdministracion';
 import {
@@ -46,11 +45,14 @@ import {
   aNumero,
   ModalAnular,
   FiltroPeriodo,
+  SelectorEmpresa,
+  useEmpresas,
   ModalHistorial,
   ErrorDeCarga,
   r2,
 } from './compartidos';
 import { DesgloseSaldo, ModalSaldoInicial } from './SaldoInicial';
+import { LADOS_CLIENTE, SaldoPorEmpresa, useColumnasSaldo } from './SaldosEmpresa';
 
 /**
  * Cuenta corriente de clientes (§3 del documento de Administración):
@@ -63,15 +65,14 @@ export function PaginaCuentasClientes() {
   const clientes = useClientes();
   const [elegido, setElegido] = useState<string | null>(null);
   // Qué saldo se tocó: la ficha abre desagregando ese.
-  const [cual, setCual] = useState<'TODO' | Deuda>('TODO');
-  const abrir = (id: string | null, d: 'TODO' | Deuda = 'TODO') => {
-    setCual(d);
+  const [cual, setCual] = useState<string | null>(null);
+  const abrir = (id: string | null, empresa: string | null = null) => {
+    setCual(empresa);
     setElegido(id);
   };
   const filas = saldos.data ?? [];
   const sinCliente = useFacturasXSinCliente().data ?? [];
-  const suma = (k: 'saldo_ab' | 'saldo_x' | 'saldo') =>
-    filas.reduce((a, f) => a + Number(f[k]), 0);
+  const columnas = useColumnasSaldo(filas, LADOS_CLIENTE);
   const homologacion = filas.some((f) => Number(f.pendiente_homologacion) > 0);
   const nombre = (id: string | null) =>
     (clientes.data ?? []).find((c) => c.id === id)?.razon_social ?? '';
@@ -143,14 +144,12 @@ export function PaginaCuentasClientes() {
             withBorder
             style={{ borderColor: 'var(--superficie-borde)', overflow: 'hidden' }}
           >
-            <Table.ScrollContainer minWidth={1080}>
+            <Table.ScrollContainer minWidth={1240}>
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>Cliente</Table.Th>
-                    <Table.Th ta="right">Debe A/B</Table.Th>
-                    <Table.Th ta="right">Debe X</Table.Th>
-                    <Table.Th ta="right">Total</Table.Th>
+                    {columnas.encabezado}
                     <Table.Th ta="right">A/B hasta 30 días</Table.Th>
                     <Table.Th ta="right">31 a 60</Table.Th>
                     <Table.Th ta="right">61 a 90</Table.Th>
@@ -159,36 +158,16 @@ export function PaginaCuentasClientes() {
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                  {filas.map((f) => (
+                  {filas.map((f, i) => (
                     <Table.Tr
                       key={f.cliente_id}
                       onClick={() => abrir(f.cliente_id)}
                       style={{ cursor: 'pointer' }}
                     >
                       <Table.Td fw={600}>{f.razon_social}</Table.Td>
-                      {(
-                        [
-                          ['AB', f.saldo_ab, 'A/B'],
-                          ['X', f.saldo_x, 'X'],
-                          ['TODO', f.saldo, 'total'],
-                        ] as const
-                      ).map(([d, importe, texto]) => (
-                        <Table.Td key={d} ta="right">
-                          <Anchor
-                            component="button"
-                            ff="monospace"
-                            fw={d === 'TODO' ? 700 : 400}
-                            py={8}
-                            aria-label={`De dónde sale el saldo ${texto} de ${f.razon_social}: ${pesos(importe)}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              abrir(f.cliente_id, d);
-                            }}
-                          >
-                            {pesos(importe)}
-                          </Anchor>
-                        </Table.Td>
-                      ))}
+                      {columnas.celdas(i, f.razon_social ?? '', (e) =>
+                        abrir(f.cliente_id, e),
+                      )}
                       <Table.Td ta="right" ff="monospace">
                         {pesos(f.a_30)}
                       </Table.Td>
@@ -218,11 +197,7 @@ export function PaginaCuentasClientes() {
                 <Table.Tfoot>
                   <Table.Tr>
                     <Table.Th>Total</Table.Th>
-                    {(['saldo_ab', 'saldo_x', 'saldo'] as const).map((k) => (
-                      <Table.Th key={k} ta="right" ff="monospace">
-                        {pesos(suma(k))}
-                      </Table.Th>
-                    ))}
+                    {columnas.pie}
                     <Table.Th colSpan={5} />
                   </Table.Tr>
                 </Table.Tfoot>
@@ -243,7 +218,7 @@ export function PaginaCuentasClientes() {
             key={`${elegido}-${cual}`}
             clienteId={elegido}
             nombre={nombre(elegido)}
-            deudaInicial={cual}
+            empresaInicial={cual}
           />
         ) : null}
       </Modal>
@@ -254,12 +229,13 @@ export function PaginaCuentasClientes() {
 function FichaCliente({
   clienteId,
   nombre,
-  deudaInicial,
+  empresaInicial,
 }: {
   clienteId: string;
   nombre: string;
-  deudaInicial: 'TODO' | Deuda;
+  empresaInicial: string | null;
 }) {
+  const empresas = useEmpresas();
   const cc = useCuentaCorrienteCliente(clienteId);
   // Cobran y anulan Administración, Gerencia y Ventas (D-clientes-cc-1).
   const puedeAnular = useTieneRol('ADMINISTRACION', 'GERENCIA', 'VENTAS');
@@ -274,15 +250,11 @@ function FichaCliente({
   const [cobrando, setCobrando] = useState(false);
   const cargaSaldo = useTieneRol('ADMINISTRACION', 'GERENCIA');
   const [inicial, setInicial] = useState(false);
-  const [deuda, setDeuda] = useState(deudaInicial);
+  const [empresa, setEmpresa] = useState(empresaInicial);
   const movimientos = (cc.data ?? []).filter((m) => m.ambiente !== 'HOMOLOGACION');
-  const debe = (d: Deuda) =>
-    r2(
-      movimientos
-        .filter((m) => m.deuda === d)
-        .reduce((a, m) => a + Number(m.debe) - Number(m.haber), 0),
-    );
-  const elegidos = movimientos.filter((m) => deuda === 'TODO' || m.deuda === deuda);
+  const elegidos = movimientos.filter(
+    (m) => empresa === null || (m.empresa ?? '') === empresa,
+  );
   const filas = saldoCorrido(elegidos);
   const [desdeCc, setDesdeCc] = useState<string | null>(null);
   const [hastaCc, setHastaCc] = useState<string | null>(null);
@@ -305,15 +277,11 @@ function FichaCliente({
           ) : null}
         </Group>
       ) : null}
-      <SegmentedControl
-        size="md"
-        value={deuda}
-        onChange={(v) => setDeuda(v as typeof deuda)}
-        data={[
-          { value: 'TODO', label: `Todo: ${pesos(r2(debe('AB') + debe('X')))}` },
-          { value: 'AB', label: `A/B: ${pesos(debe('AB'))}` },
-          { value: 'X', label: `X: ${pesos(debe('X'))}` },
-        ]}
+      <SaldoPorEmpresa
+        movimientos={movimientos}
+        lados={LADOS_CLIENTE}
+        elegida={empresa}
+        onElegir={setEmpresa}
       />
       <DesgloseSaldo movimientos={elegidos} />
       <FiltroPeriodo
@@ -339,8 +307,8 @@ function FichaCliente({
               <Table.Tr>
                 <Table.Th>Fecha</Table.Th>
                 <Table.Th>Movimiento</Table.Th>
-                <Table.Th ta="right">Debe</Table.Th>
-                <Table.Th ta="right">Haber</Table.Th>
+                <Table.Th ta="right">Aumenta la deuda</Table.Th>
+                <Table.Th ta="right">Baja la deuda</Table.Th>
                 <Table.Th ta="right">Saldo</Table.Th>
                 {puedeAnular ? <Table.Th /> : null}
               </Table.Tr>
@@ -355,7 +323,7 @@ function FichaCliente({
                     </Text>
                   </Table.Td>
                   <Table.Td ta="right" ff="monospace" fw={600}>
-                    {pesos(periodo.anterior)}
+                    {saldoTexto(periodo.anterior)}
                   </Table.Td>
                 </Table.Tr>
               ) : null}
@@ -365,15 +333,16 @@ function FichaCliente({
                   <Table.Td>
                     <Text size="sm">
                       {m.movimiento === 'COBRO'
-                        ? `Cobro ${m.deuda === 'X' ? 'X' : 'A/B'} · ${(m.detalle_tipo ?? '').toLowerCase()}`
+                        ? `Cobro · ${(m.detalle_tipo ?? '').toLowerCase()}`
                         : m.movimiento === 'SALDO_INICIAL'
-                          ? `Saldo inicial ${m.deuda === 'X' ? 'X' : 'A/B'}`
+                          ? 'Saldo inicial'
                           : m.movimiento === 'PASO_A_ARCA'
                             ? 'Factura X que pasó a ARCA'
                             : `${NOMBRE_COMPROBANTE[m.movimiento as Factura['comprobante']]} ${m.detalle_tipo}`}
                     </Text>
-                    <Text size="xs" c="dimmed" ff="monospace">
-                      {m.referencia}
+                    <Text size="xs" c="dimmed">
+                      {empresas.nombre(m.empresa)}
+                      {m.referencia ? ` · ${m.referencia}` : ''}
                     </Text>
                     {veHistorial && (m.cobro_id ?? m.factura_id) ? (
                       <Anchor
@@ -397,7 +366,7 @@ function FichaCliente({
                     {Number(m.haber) ? pesos(m.haber) : ''}
                   </Table.Td>
                   <Table.Td ta="right" ff="monospace" fw={600}>
-                    {pesos(m.saldo)}
+                    {saldoTexto(m.saldo)}
                   </Table.Td>
                   {puedeAnular ? (
                     <Table.Td>
@@ -477,9 +446,9 @@ function ModalCobro({
   const [referencia, setReferencia] = useState('');
   const [imputar, setImputar] = useState<Record<string, number | string>>({});
   // Sin nada elegido: que un cobro no caiga en la cuenta equivocada por costumbre.
-  const [deuda, setDeuda] = useState<Deuda | null>(null);
+  const [empresa, setEmpresa] = useState<string | null>(null);
   const filas = (facturas.data ?? []).filter(
-    (f) => f.ambiente === 'PRODUCCION' && deuda === 'AB',
+    (f) => f.ambiente === 'PRODUCCION' && f.empresa === empresa,
   );
   const total = r2(aNumero(importe));
   // Solo lo imputado a facturas que se ven: una factura que ya no está pendiente no suma.
@@ -499,21 +468,11 @@ function ModalCobro({
       centered
     >
       <Stack gap="md">
-        <Stack gap={6}>
-          <Text size="sm" fw={600}>
-            ¿Qué paga?
-          </Text>
-          <SegmentedControl
-            size="md"
-            fullWidth
-            value={deuda ?? ''}
-            onChange={(v) => setDeuda(v as Deuda)}
-            data={[
-              { value: 'AB', label: 'Facturas A/B' },
-              { value: 'X', label: 'Facturas X' },
-            ]}
-          />
-        </Stack>
+        <SelectorEmpresa
+          titulo="¿A quién le paga?"
+          value={empresa}
+          onChange={setEmpresa}
+        />
         <Group grow>
           <SelectCuenta value={cuenta} onChange={setCuenta} label="Entra a" />
           <Select
@@ -576,11 +535,11 @@ function ModalCobro({
           </Stack>
         ) : (
           <Text size="sm" c="dimmed">
-            {deuda === 'X'
-              ? 'Baja lo que debe en X, a cuenta.'
-              : deuda === 'AB'
-                ? 'No hay facturas pendientes: el cobro queda sin imputar.'
-                : 'Elegí qué paga.'}
+            {empresa === null
+              ? 'Elegí a quién le paga.'
+              : empresa === 'X'
+                ? 'Baja lo que debe en X, a cuenta.'
+                : 'No hay facturas pendientes: el cobro queda sin imputar.'}
           </Text>
         )}
         {imputado > total ? (
@@ -595,13 +554,13 @@ function ModalCobro({
         <Group justify="flex-end">
           <Button
             loading={cobrar.isPending}
-            disabled={!deuda || !cuenta || total <= 0 || imputado > total || excedido}
+            disabled={!empresa || !cuenta || total <= 0 || imputado > total || excedido}
             onClick={() =>
               cuenta &&
-              deuda &&
+              empresa &&
               cobrar.mutate(
                 {
-                  deuda,
+                  empresa,
                   clienteId,
                   cuentaId: cuenta,
                   importe: total,
@@ -619,7 +578,7 @@ function ModalCobro({
                     setImputar({});
                     setImporte('');
                     setReferencia('');
-                    setDeuda(null);
+                    setEmpresa(null);
                     onCerrar();
                   },
                 },
