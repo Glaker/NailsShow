@@ -224,7 +224,7 @@
         "GERENCIA",
         "VENTAS"
       ],
-      "queEs": "Lo que debe cada cliente y hace cuánto: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas de crédito y cobros."
+      "queEs": "Lo que debe cada cliente, por facturas A/B y por facturas X, con el total. Tocá un saldo para ver de dónde sale. Las A/B, además, hace cuánto se deben: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas de crédito y cobros."
     },
     {
       "ruta": "/tesoreria",

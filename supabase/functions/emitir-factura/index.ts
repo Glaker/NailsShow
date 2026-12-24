@@ -7,6 +7,8 @@
  * POST { "nota_credito_externa": { … }, "motivo": "…" }         nota de crédito
  *      sobre una factura de Holistor: se consulta la original en ARCA antes de
  *      preparar, y la base guarda esa respuesta (20261217170000)
+ * POST { "nota": { factura_id, comprobante, concepto, … }, "motivo": "…" }
+ *      nota de crédito por una parte, o de débito (20261224150000)
  * POST { "reintentar": "<nota uuid>" }                          la externa en curso
  * con el Authorization del usuario. La nota de crédito sigue el mismo camino
  * que la factura: otra función la prepara y el resto es igual (20260930150000).
@@ -46,6 +48,7 @@ import {
   erroresConsulta,
   esElMismoComprobante,
   esNotaCreditoExterna,
+  esNotaPorParte,
   sonCantidades,
   leerUltimoAutorizado,
   respuestaDesdeConsulta,
@@ -55,7 +58,8 @@ import {
 } from '../_shared/arca.ts';
 import { corsPara, ES_UUID, leerCuerpoAcotado } from '../_shared/http.ts';
 
-const MAX_BYTES = 4 * 1024;
+// 500 renglones de {uuid: cantidad} entran.
+const MAX_BYTES = 32 * 1024;
 
 function json(cuerpo: unknown, status = 200) {
   return new Response(JSON.stringify(cuerpo), {
@@ -136,6 +140,7 @@ async function manejar(req: Request): Promise<Response> {
     cantidades?: unknown;
     nota_credito_de?: string;
     nota_credito_externa?: unknown;
+    nota?: unknown;
     reintentar?: string;
     motivo?: string;
   } = {};
@@ -147,10 +152,12 @@ async function manejar(req: Request): Promise<Response> {
     /* cuerpo inválido */
   }
   const externa = entrada.nota_credito_externa;
+  const nota = entrada.nota;
   if (
     !entrada.pedido_id &&
     !entrada.nota_credito_de &&
     !entrada.reintentar &&
+    nota === undefined &&
     externa === undefined
   )
     return json({ error: 'Falta decir qué comprobante emitir.' }, 400);
@@ -163,6 +170,7 @@ async function manejar(req: Request): Promise<Response> {
     malFormado(entrada.nota_credito_de) ||
     malFormado(entrada.reintentar) ||
     (externa !== undefined && !esNotaCreditoExterna(externa, ES_UUID)) ||
+    (nota !== undefined && !esNotaPorParte(nota, ES_UUID)) ||
     (entrada.cantidades !== undefined && !sonCantidades(entrada.cantidades, ES_UUID)) ||
     (entrada.motivo !== undefined &&
       (typeof entrada.motivo !== 'string' || entrada.motivo.length > 500))
@@ -231,25 +239,37 @@ async function manejar(req: Request): Promise<Response> {
         p_consulta: consulta,
         p_clave: clave,
       })
-    : entrada.reintentar
-      ? await db.rpc('reintentar_nota_credito_externa', {
-          p_factura_id: entrada.reintentar,
+    : esNotaPorParte(nota, ES_UUID)
+      ? await db.rpc('preparar_nota', {
+          p_factura_id: nota.factura_id,
+          p_nota: {
+            comprobante: nota.comprobante,
+            concepto: nota.concepto,
+            cantidades: nota.cantidades,
+            deposito_id: nota.deposito_id,
+            importe: nota.importe,
+            motivo: entrada.motivo ?? '',
+          },
         })
-      : entrada.nota_credito_de
-        ? await db.rpc('preparar_nota_credito', {
-            p_factura_id: entrada.nota_credito_de,
-            p_motivo: entrada.motivo ?? '',
+      : entrada.reintentar
+        ? await db.rpc('reintentar_nota_credito_externa', {
+            p_factura_id: entrada.reintentar,
           })
-        : entrada.cantidades !== undefined
-          ? await db.rpc('preparar_factura_venta', {
-              p_pedido_id: entrada.pedido_id,
-              p_emisor_id: entrada.emisor_id ?? null,
-              p_cantidades: entrada.cantidades,
+        : entrada.nota_credito_de
+          ? await db.rpc('preparar_nota_credito', {
+              p_factura_id: entrada.nota_credito_de,
+              p_motivo: entrada.motivo ?? '',
             })
-          : await db.rpc('preparar_factura', {
-              p_pedido_id: entrada.pedido_id,
-              ...(entrada.emisor_id && { p_emisor_id: entrada.emisor_id }),
-            });
+          : entrada.cantidades !== undefined
+            ? await db.rpc('preparar_factura_venta', {
+                p_pedido_id: entrada.pedido_id,
+                p_emisor_id: entrada.emisor_id ?? null,
+                p_cantidades: entrada.cantidades,
+              })
+            : await db.rpc('preparar_factura', {
+                p_pedido_id: entrada.pedido_id,
+                ...(entrada.emisor_id && { p_emisor_id: entrada.emisor_id }),
+              });
   if (prep.error) return json({ error: prep.error.message }, 422);
   const f = prep.data as FacturaParaArca;
 

@@ -199,10 +199,11 @@ function Formulario({ onListo }: { onListo: () => void }) {
           variant="light"
           radius="md"
           icon={<IconAlertTriangle size={18} />}
-          title="La cuenta corriente no cambia"
+          title="Resta en la cuenta corriente del cliente"
         >
-          Registrá la nota donde llevás la deuda de esa factura. Si ya hiciste otra en
-          Holistor por la misma factura, la app no la ve.
+          Si la factura es anterior al saldo inicial del cliente, ya está adentro de ese
+          saldo y la nota lo baja. Si es posterior y no está cargada en la app, la nota no
+          resta. Si ya hiciste otra en Holistor por la misma factura, la app no la ve.
         </Alert>
         {resultado && resultado.estado !== 'AUTORIZADA' ? (
           <Alert

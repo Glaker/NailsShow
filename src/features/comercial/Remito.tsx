@@ -319,13 +319,18 @@ export function ModalRemito({
   motivo,
   depositoOrigenId,
   receptorInicial,
+  observacionInicial = '',
   renglonesIniciales,
 }: {
   abierto: boolean;
   onCerrar: () => void;
   motivo: Remito['motivo'];
   depositoOrigenId: string | null;
-  receptorInicial: string;
+  /** El nombre, o lo que ya se sepa de quien recibe. */
+  receptorInicial:
+    | string
+    | { nombre: string; cuit: string; domicilio: string; iva: string; entrega: string };
+  observacionInicial?: string;
   renglonesIniciales: {
     producto_id: string | null;
     codigo: string;
@@ -340,14 +345,16 @@ export function ModalRemito({
   } | null>(null);
   const [dia, setDia] = useState<Date | null>(new Date());
   const [receptor, setReceptor] = useState({
-    nombre: receptorInicial,
     cuit: '',
     domicilio: '',
     iva: '',
     entrega: '',
     transporte: '',
+    ...(typeof receptorInicial === 'string'
+      ? { nombre: receptorInicial }
+      : receptorInicial),
   });
-  const [obs, setObs] = useState('');
+  const [obs, setObs] = useState(observacionInicial);
   const [filas, setFilas] = useState<Fila[]>(() =>
     renglonesIniciales.map((r) => ({ ...r, bultos: '', observaciones: '' })),
   );

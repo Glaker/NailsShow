@@ -19,6 +19,7 @@ import { DateInput } from '@mantine/dates';
 import {
   IconCash,
   IconFileInvoice,
+  IconFlag,
   IconPlus,
   IconScale,
   IconUsersGroup,
@@ -56,6 +57,7 @@ import {
   ErrorDeCarga,
   r2,
 } from './compartidos';
+import { DesgloseSaldo, ModalSaldoInicial } from './SaldoInicial';
 import { AdjuntarComprobante, ModalDocumento } from './DocumentoComprobante';
 import { leerDocumento, type DocumentoLeido } from '@/lib/comprobanteCompra';
 
@@ -147,7 +149,15 @@ export function PaginaCuentasProveedores() {
                     >
                       <Table.Td fw={600}>{f.razon_social}</Table.Td>
                       <Table.Td ta="right" ff="monospace" fw={700}>
-                        {pesos(f.saldo)}
+                        <Anchor
+                          component="button"
+                          ff="monospace"
+                          fw={700}
+                          py={8}
+                          aria-label={`De dónde sale el saldo de ${f.razon_social}: ${pesos(f.saldo)}`}
+                        >
+                          {pesos(f.saldo)}
+                        </Anchor>
                       </Table.Td>
                       <Table.Td ta="right" ff="monospace">
                         {Number(f.vencido) > 0 ? (
@@ -206,7 +216,9 @@ function FichaProveedor({
   nombre: string;
 }) {
   const cc = useCuentaCorrienteProveedor(proveedorId);
-  const [modal, setModal] = useState<'pago' | 'comprobante' | 'conciliar' | null>(null);
+  const [modal, setModal] = useState<
+    'pago' | 'comprobante' | 'conciliar' | 'inicial' | null
+  >(null);
   const puedeAnular = useTieneRol('ADMINISTRACION', 'GERENCIA');
   const veHistorial = useTieneRol(
     'DIRECCION_TECNICA',
@@ -254,7 +266,24 @@ function FichaProveedor({
         >
           Conciliar
         </Button>
+        {puedeAnular ? (
+          <Button
+            variant="default"
+            leftSection={<IconFlag size={18} />}
+            onClick={() => setModal('inicial')}
+          >
+            Saldo inicial
+          </Button>
+        ) : null}
       </Group>
+      {modal === 'inicial' ? (
+        <ModalSaldoInicial
+          quien={{ proveedorId }}
+          nombre={nombre}
+          onCerrar={() => setModal(null)}
+        />
+      ) : null}
+      <DesgloseSaldo movimientos={cc.data ?? []} />
 
       <FiltroPeriodo
         desde={desdeCc}
@@ -305,7 +334,9 @@ function FichaProveedor({
                   <Table.Td>{fecha(m.fecha)}</Table.Td>
                   <Table.Td>
                     <Text size="sm">
-                      {(m.detalle_tipo ?? '').replace(/_/g, ' ').toLowerCase()}
+                      {m.movimiento === 'SALDO_INICIAL'
+                        ? `Saldo inicial ${m.deuda === 'X' ? 'X' : 'A/B'}`
+                        : (m.detalle_tipo ?? '').replace(/_/g, ' ').toLowerCase()}
                     </Text>
                     <Text size="xs" c="dimmed" ff="monospace">
                       {m.referencia}

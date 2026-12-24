@@ -27,12 +27,15 @@ import {
   ROLES_FACTURAN,
   nombreComprobante,
   numeroComprobante,
+  useEmitirNotaCredito,
   useEmitirNotaExterna,
   useFacturas,
   type EstadoFactura,
 } from '@/lib/consultasFacturacion';
 import { Emisores } from './Emisores';
+import { ModalNota, type DestinoNota } from './ModalNota';
 import { NotaCreditoExterna } from './NotaCreditoExterna';
+import { textoConcepto } from '@/lib/consultasNotas';
 import {
   BadgeAmbiente,
   BadgeEstadoFactura,
@@ -52,7 +55,7 @@ export function PaginaFacturas() {
     <>
       <EncabezadoPagina
         titulo="Facturas"
-        descripcion="Emitidas desde la app. Las autorizadas no se modifican: se corrigen con nota de crédito."
+        descripcion="Emitidas desde la app. Las autorizadas no se modifican: se corrigen con una nota de crédito o de débito."
       />
       <SegmentedControl
         size="md"
@@ -73,9 +76,21 @@ function ListaFacturas() {
   const facturas = useFacturas();
   const puedeFacturar = useTieneRol(...ROLES_FACTURAN);
   const reintentar = useEmitirNotaExterna();
+  const reintentarNota = useEmitirNotaCredito();
+  const [nota, setNota] = useState<DestinoNota | null>(null);
   const [vista, setVista] = useState<'todas' | EstadoFactura>('todas');
 
   const todas = facturas.data ?? [];
+  // Anuladas, o con una nota en curso: no llevan otra.
+  const sinMasNotas = new Set(
+    todas
+      .filter(
+        (n) =>
+          n.estado === 'PENDIENTE' ||
+          (n.estado === 'AUTORIZADA' && n.concepto === 'ANULACION'),
+      )
+      .map((n) => n.factura_asociada_id),
+  );
   const filas = vista === 'todas' ? todas : todas.filter((f) => f.estado === vista);
   const autorizadas = todas.filter((f) => f.estado === 'AUTORIZADA');
   const hayHomologacion = todas.some((f) => f.ambiente === 'HOMOLOGACION');
@@ -114,7 +129,7 @@ function ListaFacturas() {
             valor={String(todas.filter((f) => f.estado === 'PENDIENTE').length)}
             icono={IconFileInvoice}
             color="estadoEnAnalisis"
-            detalle="Sin respuesta de ARCA. Se reintentan desde el pedido; las de Holistor, desde acá."
+            detalle="Sin respuesta de ARCA. Las facturas se reintentan desde el pedido; las notas, desde acá."
           />
         </SimpleGrid>
 
@@ -180,6 +195,11 @@ function ListaFacturas() {
                         <Text size="xs" c="dimmed">
                           {fecha(`${f.fecha}T12:00:00`)}
                         </Text>
+                        {f.concepto ? (
+                          <Text size="xs" c="dimmed">
+                            {textoConcepto(f.concepto)}
+                          </Text>
+                        ) : null}
                         <BadgeAmbiente ambiente={f.ambiente} />
                       </Table.Td>
                       <Table.Td>
@@ -229,6 +249,26 @@ function ListaFacturas() {
                               {f.cae}
                             </Text>
                             <BotonImprimirFactura factura={f} />
+                            {puedeFacturar &&
+                            f.comprobante !== 'NOTA_CREDITO' &&
+                            !sinMasNotas.has(f.id) ? (
+                              <Button
+                                size="sm"
+                                mt={4}
+                                ml={4}
+                                variant="default"
+                                onClick={() =>
+                                  setNota({
+                                    origen: 'ARCA',
+                                    id: f.id,
+                                    titulo: `${nombreComprobante(f)} ${numeroComprobante(f)}`,
+                                    deDebito: f.comprobante === 'NOTA_DEBITO',
+                                  })
+                                }
+                              >
+                                Nota
+                              </Button>
+                            ) : null}
                           </>
                         ) : (
                           <>
@@ -239,13 +279,22 @@ function ListaFacturas() {
                             >
                               {f.motivo_rechazo ?? 'En curso'}
                             </Text>
-                            {puedeFacturar && f.estado === 'PENDIENTE' && f.externa ? (
+                            {puedeFacturar &&
+                            f.estado === 'PENDIENTE' &&
+                            f.comprobante !== 'FACTURA' ? (
                               <Button
                                 size="sm"
                                 mt={4}
                                 variant="light"
-                                loading={reintentar.isPending}
-                                onClick={() => reintentar.mutate({ reintentar: f.id })}
+                                loading={reintentar.isPending || reintentarNota.isPending}
+                                onClick={() =>
+                                  f.factura_asociada_id
+                                    ? reintentarNota.mutate({
+                                        facturaId: f.factura_asociada_id,
+                                        motivo: f.motivo ?? '',
+                                      })
+                                    : reintentar.mutate({ reintentar: f.id })
+                                }
                               >
                                 Reintentar
                               </Button>
@@ -261,6 +310,7 @@ function ListaFacturas() {
           </Paper>
         )}
       </Stack>
+      <ModalNota destino={nota} cerrar={() => setNota(null)} />
     </>
   );
 }

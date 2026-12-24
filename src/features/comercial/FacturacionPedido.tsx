@@ -53,7 +53,10 @@ import {
   useFacturasVentaDePedido,
   useRenglonesPorFacturar,
 } from '@/lib/consultasDespacho';
+import { textoConcepto } from '@/lib/consultasNotas';
 import { EmitirFactura } from '@/features/despacho/EmitirFactura';
+import { ModalNota, type DestinoNota } from './ModalNota';
+import { RemitoDePedido } from './RemitoDePedido';
 
 const pesos = (n: number) => `$ ${numero(n, 2)}`;
 
@@ -303,7 +306,7 @@ export function BotonImprimirFactura({ factura }: { factura: Pick<Factura, 'id'>
 
 /**
  * Factura del pedido: las emitidas (autorizadas, rechazadas con su motivo, y
- * las notas de crédito que las anulan) y los botones para emitir y anular. La
+ * sus notas) y los botones para emitir, corregir, anular y hacer notas. La
  * emisión la hace la Edge Function; esta pantalla solo la pide y muestra lo
  * que ARCA contestó, también cuando rechaza.
  */
@@ -324,15 +327,19 @@ export function SeccionFactura({
   const descontar = useDescontarStockFactura();
   const [emitiendo, setEmitiendo] = useState(false);
   const [anulando, setAnulando] = useState<Factura | null>(null);
+  // «Corregir» es anular y, si ARCA lo autoriza, abrir la factura nueva.
+  const [corregir, setCorregir] = useState(false);
+  const [nota, setNota] = useState<DestinoNota | null>(null);
   const [motivo, setMotivo] = useState('');
 
   const lista = facturas.data ?? [];
-  const ncDe = (f: Factura, estado: EstadoFactura) =>
-    lista.find((n) => n.factura_asociada_id === f.id && n.estado === estado);
-  // La que vale: autorizada y sin nota de crédito autorizada que la anule.
+  const notasDe = (f: Factura, estado: EstadoFactura) =>
+    lista.filter((n) => n.factura_asociada_id === f.id && n.estado === estado);
+  // Una nota por una parte no anula: la factura vale por el resto.
+  const anulada = (f: Factura) =>
+    notasDe(f, 'AUTORIZADA').some((n) => n.concepto === 'ANULACION');
   const autorizada = lista.find(
-    (f) =>
-      f.comprobante === 'FACTURA' && f.estado === 'AUTORIZADA' && !ncDe(f, 'AUTORIZADA'),
+    (f) => f.comprobante === 'FACTURA' && f.estado === 'AUTORIZADA' && !anulada(f),
   );
   const pendiente = lista.find(
     (f) => f.comprobante === 'FACTURA' && f.estado === 'PENDIENTE',
@@ -368,16 +375,21 @@ export function SeccionFactura({
             <IconFileInvoice size={20} />
             <Text fw={600}>Factura</Text>
           </Group>
-          {puedeFacturar && tipos.length > 0 ? (
-            <Button
-              size="md"
-              leftSection={<IconReceipt size={18} />}
-              disabled={!abierto || renglones.length === 0}
-              onClick={() => setEmitiendo(true)}
-            >
-              {pendiente ? 'Reintentar emisión' : 'Emitir factura'}
-            </Button>
-          ) : null}
+          <Group gap="sm">
+            {abierto && renglones.length > 0 ? (
+              <RemitoDePedido pedidoId={pedido.id} size="md" variant="default" />
+            ) : null}
+            {puedeFacturar && tipos.length > 0 ? (
+              <Button
+                size="md"
+                leftSection={<IconReceipt size={18} />}
+                disabled={!abierto || renglones.length === 0}
+                onClick={() => setEmitiendo(true)}
+              >
+                {pendiente ? 'Reintentar emisión' : 'Emitir factura'}
+              </Button>
+            ) : null}
+          </Group>
         </Group>
 
         {yaBajo.length > 0 ? (
@@ -389,6 +401,21 @@ export function SeccionFactura({
                 {f.emitida && !f.emitida.factura_id ? (
                   <Anchor component={Link} to={`/facturas-x/${f.id}/imprimir`} size="sm">
                     Ver
+                  </Anchor>
+                ) : null}{' '}
+                {puedeFacturar && !['A', 'B', 'C'].includes(f.tipo) ? (
+                  <Anchor
+                    component="button"
+                    size="sm"
+                    onClick={() =>
+                      setNota({
+                        origen: 'X',
+                        id: f.id,
+                        titulo: `Factura ${f.tipo} ${f.numero}`,
+                      })
+                    }
+                  >
+                    Nota de crédito o débito
                   </Anchor>
                 ) : null}{' '}
               </Text>
@@ -469,11 +496,18 @@ export function SeccionFactura({
               </Table.Thead>
               <Table.Tbody>
                 {lista.map((f) => {
-                  const anulable =
-                    f.comprobante === 'FACTURA' &&
+                  const conNotas =
+                    f.comprobante !== 'NOTA_CREDITO' &&
                     f.estado === 'AUTORIZADA' &&
-                    !ncDe(f, 'AUTORIZADA');
-                  const ncPendiente = anulable ? ncDe(f, 'PENDIENTE') : undefined;
+                    !anulada(f);
+                  const enCurso = conNotas ? notasDe(f, 'PENDIENTE')[0] : undefined;
+                  // Con una parte ya acreditada no se anula entera.
+                  const anulable =
+                    conNotas &&
+                    f.comprobante === 'FACTURA' &&
+                    !notasDe(f, 'AUTORIZADA').some(
+                      (n) => n.comprobante === 'NOTA_CREDITO',
+                    );
                   return (
                     <Table.Tr key={f.id}>
                       <Table.Td>
@@ -485,7 +519,7 @@ export function SeccionFactura({
                             {fecha(`${f.fecha}T12:00:00`)}
                           </Text>
                           <BadgeAmbiente ambiente={f.ambiente} />
-                          {f.comprobante === 'FACTURA' && ncDe(f, 'AUTORIZADA') ? (
+                          {f.comprobante === 'FACTURA' && anulada(f) ? (
                             <Badge color="gray" variant="light" radius="sm">
                               Anulada
                             </Badge>
@@ -493,7 +527,9 @@ export function SeccionFactura({
                         </Group>
                         {f.motivo ? (
                           <Text size="xs" c="dimmed">
-                            {f.motivo}
+                            {[textoConcepto(f.concepto), f.motivo]
+                              .filter(Boolean)
+                              .join(' · ')}
                           </Text>
                         ) : null}
                       </Table.Td>
@@ -529,28 +565,65 @@ export function SeccionFactura({
                       </Table.Td>
                       {puedeFacturar ? (
                         <Table.Td>
-                          {anulable ? (
+                          {enCurso ? (
                             <Button
                               size="sm"
                               variant="light"
-                              color="estadoRechazado"
                               loading={emitirNc.isPending}
                               onClick={() =>
-                                ncPendiente
-                                  ? emitirNc.mutate(
-                                      {
-                                        facturaId: f.id,
-                                        motivo: ncPendiente.motivo ?? '',
-                                      },
-                                      { onSuccess: setUltimo },
-                                    )
-                                  : setAnulando(f)
+                                emitirNc.mutate(
+                                  { facturaId: f.id, motivo: enCurso.motivo ?? '' },
+                                  { onSuccess: setUltimo },
+                                )
                               }
                             >
-                              {ncPendiente
-                                ? 'Reintentar nota de crédito'
-                                : 'Anular con nota de crédito'}
+                              Reintentar {nombreComprobante(enCurso).toLowerCase()}
                             </Button>
+                          ) : conNotas ? (
+                            <Stack gap={6}>
+                              <Button
+                                size="sm"
+                                variant="light"
+                                onClick={() =>
+                                  setNota({
+                                    origen: 'ARCA',
+                                    id: f.id,
+                                    titulo: `${nombreComprobante(f)} ${numeroComprobante(f)}`,
+                                    deDebito: f.comprobante === 'NOTA_DEBITO',
+                                  })
+                                }
+                              >
+                                {f.comprobante === 'NOTA_DEBITO'
+                                  ? 'Nota de crédito'
+                                  : 'Nota de crédito o débito'}
+                              </Button>
+                              {anulable ? (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="light"
+                                    disabled={!abierto}
+                                    onClick={() => {
+                                      setCorregir(true);
+                                      setAnulando(f);
+                                    }}
+                                  >
+                                    Corregir
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="subtle"
+                                    color="estadoRechazado"
+                                    onClick={() => {
+                                      setCorregir(false);
+                                      setAnulando(f);
+                                    }}
+                                  >
+                                    Anular
+                                  </Button>
+                                </>
+                              ) : null}
+                            </Stack>
                           ) : null}
                         </Table.Td>
                       ) : null}
@@ -572,20 +645,28 @@ export function SeccionFactura({
         cerrar={() => setEmitiendo(false)}
       />
 
+      <ModalNota destino={nota} cerrar={() => setNota(null)} />
+
       <Modal
         opened={anulando !== null}
         onClose={cerrarAnulacion}
         title={
           anulando
-            ? `Anular ${nombreComprobante(anulando)} ${numeroComprobante(anulando)}`
+            ? `${corregir ? 'Corregir' : 'Anular'} ${nombreComprobante(anulando)} ${numeroComprobante(anulando)}`
             : ''
         }
       >
         <Stack gap="md">
           <Text size="sm">
+            {corregir
+              ? 'Una factura autorizada no se modifica: se anula y se hace otra. '
+              : ''}
             Se emite una nota de crédito por el total (
-            {pesos(Number(anulando?.importe_total ?? 0))}) que anula la factura entera. No
-            se puede deshacer, pero el pedido se puede volver a facturar.
+            {pesos(Number(anulando?.importe_total ?? 0))}) y el stock vuelve. No se puede
+            deshacer.{' '}
+            {corregir
+              ? 'Cuando ARCA la autorice, se abre la factura nueva.'
+              : 'El pedido se puede volver a facturar.'}
           </Text>
           <Textarea
             label="Motivo"
@@ -611,6 +692,7 @@ export function SeccionFactura({
                     onSuccess: (r) => {
                       setUltimo(r);
                       cerrarAnulacion();
+                      if (corregir && r.estado === 'AUTORIZADA') setEmitiendo(true);
                     },
                   },
                 )

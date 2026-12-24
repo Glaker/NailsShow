@@ -77,8 +77,10 @@ export interface FacturaXCargada {
   id: string;
   numero: string;
   tipo: string;
-  /** FACTURA o NOTA_CREDITO (20261211140000). */
+  /** FACTURA, NOTA_CREDITO (20261211140000) o NOTA_DEBITO (20261224150000). */
   comprobante: string;
+  /** De una nota hecha en la app: por qué. */
+  concepto: string | null;
   canal: Canal;
   fecha: string;
   cliente: string | null;
@@ -102,7 +104,7 @@ export function useFacturasX() {
         comercial()
           .from('facturas_x')
           .select(
-            'id, numero, tipo, comprobante, canal, fecha, cliente, total, pedido_id, cargada_en, anulada_en, motivo_anulacion, emitida:facturas_x_emitidas(factura_id)',
+            'id, numero, tipo, comprobante, concepto, canal, fecha, cliente, total, pedido_id, cargada_en, anulada_en, motivo_anulacion, emitida:facturas_x_emitidas(factura_id)',
           )
           .order('cargada_en', { ascending: false })
           .order('id')
@@ -151,6 +153,10 @@ export const invalidarFacturasVenta = (qc: ReturnType<typeof useQueryClient>) =>
     'stock-seguridad',
     'pedidos',
     'pedido',
+    // La X suma en la cuenta del cliente (D-notas-y-saldos-1).
+    'saldos-clientes',
+    'cc-cliente',
+    'facturas-x-sin-cliente',
   ])
     void qc.invalidateQueries({ queryKey: [k] });
 };
@@ -175,6 +181,7 @@ export function useFacturaYaCargada(factura: FacturaX | null) {
       factura?.pdf_sha256,
       factura?.tipo,
       factura?.numero,
+      factura?.nota_credito,
     ],
     enabled: !!factura?.pdf_sha256,
     queryFn: async (): Promise<FacturaYaCargada | null> => {
@@ -185,6 +192,7 @@ export function useFacturaYaCargada(factura: FacturaX | null) {
           p_tipo: factura!.tipo,
           p_emisor_cuit: factura!.emisor_cuit,
           p_numero: factura!.numero,
+          p_comprobante: factura!.nota_credito ? 'NOTA_CREDITO' : 'FACTURA',
         },
       )) as { data: FacturaYaCargada[] | null; error: Error | null };
       if (r.error) throw r.error;
@@ -221,6 +229,7 @@ export function useRenglonesFacturaCargada(factura: FacturaX | null, activo: boo
           p_tipo: factura!.tipo,
           p_emisor_cuit: factura!.emisor_cuit,
           p_numero: factura!.numero,
+          p_comprobante: factura!.nota_credito ? 'NOTA_CREDITO' : 'FACTURA',
         },
       )) as { data: RenglonCargado[] | null; error: Error | null };
       if (r.error) throw r.error;
@@ -501,12 +510,13 @@ export function useFacturaXParaImprimir(id: string | undefined) {
       const { data, error } = await comercial()
         .from('facturas_x')
         .select(
-          'id, tipo, numero, fecha, total, anulada_en, renglones:facturas_x_renglones(*), emitida:facturas_x_emitidas!inner(factura_id, receptor_datos, condicion_venta)',
+          'id, tipo, numero, fecha, total, canal, comprobante, concepto, motivo, anulada_en, asociada:factura_x_asociada_id(tipo, numero, fecha, comprobante), renglones:facturas_x_renglones(*), emitida:facturas_x_emitidas!inner(factura_id, receptor_datos, condicion_venta)',
         )
         .eq('id', id!)
         .maybeSingle();
       if (error) throw error;
       data?.renglones.sort((a, b) => a.orden - b.orden);
+      // La relación consigo misma sale mal tipada: es una sola fila.
       return data;
     },
   });

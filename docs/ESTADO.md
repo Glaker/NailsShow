@@ -2214,3 +2214,10 @@ la función (`supabase functions deploy giorgio --use-api`).
 
 **Fases:** 1 (base) y 2 (interfaz) hechas; 3 (guía, glosario,
 `explicar_numero`) y 4 (evaluación Haiku contra Sonnet) pendientes.
+
+## Notas y saldos (2026-12-24) — `20261224150000`
+
+Notas de crédito por una parte y de débito, A/B/C por ARCA y X por la app;
+«Corregir» factura; remito desde el pedido; cuentas de clientes (A/B y X) y de
+proveedores con saldo inicial por empresa y su desglose. Criterios en
+D-notas-y-saldos-1. Prueba: `probar_notas_y_saldos.mjs`.

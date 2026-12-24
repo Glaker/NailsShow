@@ -89,6 +89,7 @@ const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
 interface Enviado {
   x?: unknown;
   arca?: unknown;
+  nota?: unknown;
 }
 
 async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
@@ -155,6 +156,32 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
         anulado: false,
       },
     ],
+    v_saldos_clientes: [
+      {
+        cliente_id: 'c1',
+        razon_social: 'Comercio de prueba',
+        saldo_ab: 1500,
+        saldo_x: -200,
+        saldo: 1300,
+      },
+    ],
+    v_cuenta_corriente_clientes: [
+      ['SALDO_INICIAL', 'AB', '30715187821', 1000, 0],
+      ['SALDO_INICIAL', 'X', null, 300, 0],
+      ['FACTURA', 'AB', '30715187821', 500, 0],
+      ['COBRO', 'X', null, 0, 500],
+    ].map(([movimiento, deuda, emisor_cuit, debe, haber]) => ({
+      movimiento,
+      deuda,
+      emisor_cuit,
+      debe,
+      haber,
+      cliente_id: 'c1',
+      fecha: '2026-12-24',
+      momento: '2026-12-24T12:00:00Z',
+      detalle_tipo: movimiento === 'COBRO' ? 'EFECTIVO' : 'B',
+      referencia: '',
+    })),
     usuarios: [
       {
         id,
@@ -178,6 +205,24 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
       enviado.arca = route.request().postDataJSON();
       return route.fulfill({
         json: { estado: 'RECHAZADA', tipo: 'A', motivo: 'Motivo de prueba' },
+      });
+    }
+    if (nombre === 'renglones_por_devolver_x')
+      return route.fulfill({
+        json: [
+          {
+            producto_id: 'p1',
+            codigo: '101',
+            descripcion: 'Monómero 1 L',
+            cantidad: 2,
+            precio_iva: 1210,
+          },
+        ],
+      });
+    if (nombre === 'emitir_nota_x') {
+      enviado.nota = route.request().postDataJSON();
+      return route.fulfill({
+        json: { factura_id: 'n1', numero: '00101-00000001', total: 1210 },
       });
     }
     const filas = tablas[nombre] ?? [];
@@ -294,4 +339,48 @@ test('con una X previa, la A o B copia sus cantidades', async ({ page }) => {
   const campo = modal.getByLabel('Facturar de 101');
   await expect(campo).toHaveValue('4');
   await expect(campo).toBeDisabled();
+});
+
+for (const ancho of [820, 1280])
+  test(`tocar el saldo muestra de dónde sale, a ${ancho} px`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await abrir(page, '/cuentas-clientes');
+    const saldo = page.getByRole('button', { name: /saldo total de Comercio/ });
+    await saldo.waitFor();
+    await captura(page, `saldos-${ancho}`);
+    await saldo.click();
+    const tabla = page.getByRole('table', { name: 'De dónde sale el saldo' });
+    await expect(tabla.getByRole('row')).toHaveCount(6);
+    await expect(tabla).toContainText('Saldo inicial al 24/12/2026: X');
+    await expect(tabla.getByRole('row').last()).toContainText('$ 1.300');
+    await captura(page, `desglose-${ancho}`);
+    await page.getByRole('button', { name: 'Saldo inicial', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Guardar saldo' })).toBeEnabled();
+    await captura(page, `saldo-inicial-${ancho}`);
+  });
+
+test('nota de crédito X por mercadería fallada', async ({ page }) => {
+  const enviado = await abrir(page, '/despacho');
+  await page.getByText('Facturas cargadas').first().click();
+  await page.getByRole('button', { name: 'Nota', exact: true }).click();
+  await captura(page, 'nota');
+  const modal = page.getByRole('dialog').last();
+  await modal.getByRole('button', { name: /Nota de crédito/ }).click();
+  await modal.getByText('Devolvió mercadería fallada').click();
+  await modal.getByLabel(/101/).fill('1');
+  await modal.getByRole('textbox', { name: /Detalle/ }).fill('Pomo roto');
+  await captura(page, 'nota-completa');
+  await modal.getByRole('button', { name: /Emitir/ }).click();
+  await page.getByRole('button', { name: 'Sí, emitir' }).click();
+  await expect
+    .poll(() => enviado.nota)
+    .toEqual({
+      p_factura_x_id: 'x1',
+      p_nota: {
+        comprobante: 'NOTA_CREDITO',
+        concepto: 'DEVOLUCION_FALLADA',
+        motivo: 'Pomo roto',
+        cantidades: { p1: 1 },
+      },
+    });
 });

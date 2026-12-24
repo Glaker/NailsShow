@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
+  NOMBRE_COMPROBANTE,
   TEXTO_CONDICION,
   TEXTO_DOCUMENTO,
   formatearCuit,
   type FacturaParaImprimir,
 } from '@/lib/consultasFacturacion';
 import { importeEnLetras, repartirEnHojas, urlQrArca } from '@/lib/facturaImpresa';
+import { textoConcepto } from '@/lib/consultasNotas';
 import { fecha, numero } from '@/lib/formato';
 
 const pesos = (n: number | null) => `$ ${numero(n ?? 0, 2)}`;
@@ -18,7 +20,7 @@ const junto = (...partes: (string | null | undefined)[]) =>
   partes.filter(Boolean).join(', ');
 
 /**
- * Hojas A4 de una factura o nota de crédito AUTORIZADA. Todo sale de lo que se
+ * Hojas A4 de una factura o nota AUTORIZADA. Todo sale de lo que se
  * guardó al emitirla (emisor, receptor y renglones), nunca del cliente o el
  * precio de hoy. Estilos en global.css (.hoja-factura), en milímetros: lo que
  * se ve en pantalla es lo que sale impreso.
@@ -49,7 +51,7 @@ export function FacturaImpresa({
 
   const e = f.emisor_datos;
   const r = f.receptor_datos;
-  const nota = f.comprobante === 'NOTA_CREDITO';
+  const nota = f.comprobante !== 'FACTURA';
   const asociada = f.asociada ?? f.externa;
   // Lo que se informó a ARCA manda: 99 es sin identificar, como en el QR.
   const tipoDoc = f.receptor_doc_tipo === 99 ? 'SIN_IDENTIFICAR' : r.tipo_documento;
@@ -90,7 +92,7 @@ export function FacturaImpresa({
                 </div>
               </div>
               <div className="factura-numero">
-                <h2>{nota ? 'NOTA DE CRÉDITO' : 'FACTURA'}</h2>
+                <h2>{NOMBRE_COMPROBANTE[f.comprobante].toUpperCase()}</h2>
                 <p className="factura-nro">N° {nro(f.punto_venta, f.numero)}</p>
                 <p>
                   Fecha: <b>{fecha(f.fecha)}</b>
@@ -127,7 +129,7 @@ export function FacturaImpresa({
                 <p className="factura-asociado">
                   <span>Comprobante asociado:</span>{' '}
                   {asociada
-                    ? `Factura ${asociada.tipo} ${nro(asociada.punto_venta, asociada.numero)} del ${fecha(asociada.fecha)}`
+                    ? `${NOMBRE_COMPROBANTE[asociada.comprobante ?? 'FACTURA']} ${asociada.tipo} ${nro(asociada.punto_venta, asociada.numero)} del ${fecha(asociada.fecha)}`
                     : '—'}
                   . <span>Motivo:</span> {f.motivo}
                 </p>
@@ -154,14 +156,15 @@ export function FacturaImpresa({
                 </tr>
               </thead>
               <tbody>
-                {f.externa ? (
-                  // Sobre una factura de Holistor no hay renglones: va el concepto.
+                {nota && f.renglones.length === 0 ? (
+                  // Por importe, o sobre una factura de Holistor: va el concepto.
                   <tr>
                     <td />
                     <td className="izq">
                       <div>
-                        Crédito sobre factura {f.externa.tipo}{' '}
-                        {nro(f.externa.punto_venta, f.externa.numero)}
+                        {f.externa
+                          ? `Crédito sobre factura ${f.externa.tipo} ${nro(f.externa.punto_venta, f.externa.numero)}`
+                          : textoConcepto(f.concepto)}
                       </div>
                     </td>
                     <td>1</td>
