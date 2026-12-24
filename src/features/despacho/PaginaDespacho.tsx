@@ -37,7 +37,7 @@ import {
   type FacturaXCargada,
 } from '@/lib/consultasDespacho';
 import { CargarFacturaX } from './CargarFacturaX';
-import { EmitirFacturaX } from './EmitirFacturaX';
+import { EmitirFactura, type DestinoFactura } from './EmitirFactura';
 import { useTieneRol } from '@/features/auth/sesion';
 
 type Vista = 'despachar' | 'historial' | 'facturas';
@@ -63,10 +63,7 @@ export function PaginaDespacho() {
   const [vista, setVista] = useState<Vista>('despachar');
   const [buscar, setBuscar] = useState('');
   const [cargando, setCargando] = useState<{ pedido: string | null } | null>(null);
-  const [emitiendo, setEmitiendo] = useState<{
-    pedidoId: string | null;
-    titulo: string;
-  } | null>(null);
+  const [emitiendo, setEmitiendo] = useState<DestinoFactura | null>(null);
   const [despachando, setDespachando] = useState<FilaVenta | null>(null);
   const [obs, setObs] = useState('');
   const [bajarStock, setBajarStock] = useState(false);
@@ -114,10 +111,10 @@ export function PaginaDespacho() {
               size="md"
               leftSection={<IconReceipt size={20} />}
               onClick={() =>
-                setEmitiendo({ pedidoId: null, titulo: 'Emitir factura X sin pedido' })
+                setEmitiendo({ pedidoId: null, titulo: 'Emitir factura sin pedido' })
               }
             >
-              Emitir factura X
+              Emitir factura
             </Button>
             <Button
               size="md"
@@ -236,11 +233,11 @@ export function PaginaDespacho() {
                             onClick={() =>
                               setEmitiendo({
                                 pedidoId: v.id,
-                                titulo: `Emitir factura X · ${v.numero} · ${v.cliente}`,
+                                titulo: `Emitir factura · ${v.numero} · ${v.cliente}`,
                               })
                             }
                           >
-                            Emitir X
+                            Emitir factura
                           </Button>
                           <Button
                             size="sm"
@@ -282,7 +279,7 @@ export function PaginaDespacho() {
         pedidoInicial={cargando?.pedido ?? null}
       />
 
-      <EmitirFacturaX destino={emitiendo} cerrar={() => setEmitiendo(null)} />
+      <EmitirFactura destino={emitiendo} cerrar={() => setEmitiendo(null)} />
 
       <Modal
         opened={despachando !== null}
@@ -371,7 +368,7 @@ function TablaFacturas({
         <Vacio
           icono={IconFileInvoice}
           titulo="Todavía no hay facturas cargadas"
-          descripcion="Hacé la primera con «Emitir factura X» o «Cargar factura»."
+          descripcion="Hacé la primera con «Emitir factura» o «Cargar factura»."
         />
       </Paper>
     );

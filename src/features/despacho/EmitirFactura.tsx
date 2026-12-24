@@ -10,14 +10,18 @@ import {
   NumberInput,
   SegmentedControl,
   Select,
+  SimpleGrid,
   Skeleton,
   Stack,
   Table,
   Text,
 } from '@mantine/core';
 import { IconPlus, IconPrinter, IconTrash } from '@tabler/icons-react';
+import { useIsMutating } from '@tanstack/react-query';
+import { FacturaArca } from '@/features/comercial/FacturaArca';
+import { useTieneRol } from '@/features/auth/sesion';
 import { mensajeError, useProductos } from '@/lib/consultas';
-import { useClientes } from '@/lib/consultasFacturacion';
+import { ROLES_FACTURAN, useClientes } from '@/lib/consultasFacturacion';
 import {
   useEmitirFacturaX,
   useRenglonesPorFacturar,
@@ -30,65 +34,130 @@ import { numero } from '@/lib/formato';
 import { CantidadesPedido, elegidas, type Cantidades } from './CantidadesPedido';
 import { ConteoNegativos } from './ConteoNegativos';
 
+type Tipo = 'ARCA' | 'X';
+export interface DestinoFactura {
+  /** null: sin pedido, solo X. */
+  pedidoId: string | null;
+  titulo: string;
+  /** Con uno solo no se pregunta. */
+  tipos?: Tipo[];
+}
+
 /**
- * Emitir una factura X desde la app (D-factura-x-app-1), con el pedido o sin
- * él. Es interna: no va a ARCA y no es válida como factura. Baja el stock.
+ * Emitir una factura (D-factura-x-app-1): A o B por ARCA, o la X interna, que
+ * no va a ARCA. No viene ninguna elegida: que una real no salga por costumbre.
  */
-export function EmitirFacturaX({
+export function EmitirFactura({
   destino,
   cerrar,
 }: {
-  /** null: cerrado. pedidoId null: sin pedido. */
-  destino: { pedidoId: string | null; titulo: string } | null;
+  destino: DestinoFactura | null;
   cerrar: () => void;
 }) {
-  const emitir = useEmitirFacturaX();
-  const r = emitir.data;
+  // Despacho emite la X; las de ARCA, los de ROLES_FACTURAN (D-31).
+  const factura = useTieneRol(...ROLES_FACTURAN);
+  const enCurso = useIsMutating() > 0;
+  const [elegido, setElegido] = useState<Tipo | null>(null);
+  const tipos = (destino?.tipos ?? ['ARCA', 'X']).filter((t) => t === 'X' || factura);
+  const tipo = tipos.length === 1 ? tipos[0] : elegido;
   const salir = () => {
-    emitir.reset();
+    setElegido(null);
     cerrar();
   };
-  const enviar = (e: EmisionFacturaX) => emitir.mutate(e);
   return (
     <Modal
       opened={destino !== null}
       onClose={() => {
-        if (!emitir.isPending) salir();
+        if (!enCurso) salir();
       }}
-      title={destino?.titulo ?? 'Emitir factura X'}
+      title={destino?.titulo ?? 'Emitir factura'}
       size="xl"
       centered
     >
-      {r ? (
-        <Stack gap="md">
-          <Alert color="estadoAprobado" variant="light" title={`Factura X ${r.numero}`}>
-            Total $ {numero(r.total, 2)}. El stock bajó por lo facturado.
-          </Alert>
-          <Group>
-            <Button
-              component={Link}
-              to={`/facturas-x/${r.factura_id}/imprimir`}
-              target="_blank"
-              size="md"
-              variant="light"
-              leftSection={<IconPrinter size={18} />}
-            >
-              Ver / imprimir
-            </Button>
-          </Group>
-          <ConteoNegativos resultado={r} alTerminar={salir} />
+      {destino ? (
+        <Stack gap="md" key={destino.pedidoId}>
+          {tipos.length > 1 ? (
+            <SimpleGrid cols={2}>
+              {OPCIONES.filter((o) => tipos.includes(o.tipo)).map((o) => (
+                <Button
+                  key={o.tipo}
+                  h="auto"
+                  py="sm"
+                  variant={tipo === o.tipo ? 'filled' : 'default'}
+                  aria-pressed={tipo === o.tipo}
+                  disabled={enCurso}
+                  onClick={() => setElegido(o.tipo)}
+                >
+                  <Stack gap={0} align="center">
+                    <Text fw={700}>{o.nombre}</Text>
+                    <Text size="xs" style={{ whiteSpace: 'normal' }}>
+                      {o.detalle}
+                    </Text>
+                  </Stack>
+                </Button>
+              ))}
+            </SimpleGrid>
+          ) : null}
+          {tipo === 'X' ? (
+            <FacturaX pedidoId={destino.pedidoId} alTerminar={salir} />
+          ) : tipo === 'ARCA' && destino.pedidoId ? (
+            <FacturaArca pedidoId={destino.pedidoId} alTerminar={salir} />
+          ) : tipo === 'ARCA' ? (
+            <Alert color="blue" variant="light">
+              La A o B se hace desde un pedido: buscalo en la lista y tocá «Emitir
+              factura» en su fila.
+            </Alert>
+          ) : null}
         </Stack>
-      ) : destino?.pedidoId ? (
-        <DesdePedido
-          key={destino.pedidoId}
-          pedidoId={destino.pedidoId}
-          enviando={emitir.isPending}
-          enviar={enviar}
-        />
-      ) : destino ? (
-        <SinPedido enviando={emitir.isPending} enviar={enviar} />
       ) : null}
     </Modal>
+  );
+}
+
+const OPCIONES: { tipo: Tipo; nombre: string; detalle: string }[] = [
+  {
+    tipo: 'ARCA',
+    nombre: 'Factura A o B',
+    detalle: 'Va a ARCA. La letra sale del cliente',
+  },
+  { tipo: 'X', nombre: 'Factura X', detalle: 'Interna, no va a ARCA' },
+];
+
+function FacturaX({
+  pedidoId,
+  alTerminar,
+}: {
+  pedidoId: string | null;
+  alTerminar: () => void;
+}) {
+  const emitir = useEmitirFacturaX();
+  const r = emitir.data;
+  const enviar = (e: EmisionFacturaX) => emitir.mutate(e);
+  if (r)
+    return (
+      <>
+        <Alert color="estadoAprobado" variant="light" title={`Factura X ${r.numero}`}>
+          Total $ {numero(r.total, 2)}. El stock bajó por lo facturado.
+        </Alert>
+        <Group>
+          <Button
+            component={Link}
+            to={`/facturas-x/${r.factura_id}/imprimir`}
+            target="_blank"
+            size="md"
+            variant="light"
+            leftSection={<IconPrinter size={18} />}
+          >
+            Ver / imprimir
+          </Button>
+        </Group>
+        <ConteoNegativos resultado={r} alTerminar={alTerminar} />
+      </>
+    );
+  return pedidoId ? (
+    <DesdePedido pedidoId={pedidoId} enviando={emitir.isPending} enviar={enviar} />
+  ) : (
+    <SinPedido enviando={emitir.isPending} enviar={enviar} />
   );
 }
 
