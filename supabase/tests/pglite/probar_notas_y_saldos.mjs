@@ -548,7 +548,12 @@ await prueba('proveedor: cada empresa por separado', async () => {
   const pagar = (empresa, imputa) =>
     q(
       `select comercial.registrar_pago_proveedor($1,$2,200,'EFECTIVO',$3::jsonb,p_empresa => $4)`,
-      [pr, cta, JSON.stringify(imputa ? [{ comprobante_id: comp, importe: 200 }] : []), empresa],
+      [
+        pr,
+        cta,
+        JSON.stringify(imputa ? [{ comprobante_id: comp, importe: 200 }] : []),
+        empresa,
+      ],
     );
   await pagar(NS, true);
   await pagar('X', false);
@@ -605,20 +610,23 @@ await rechaza(
   /otra empresa/,
   [cli, cta, JSON.stringify([{ factura_id: fe, importe: 10 }]), ATH],
 );
-await prueba('Gerencia de Producción ve la cuenta entera del cliente y no cobra', async () => {
-  const sql = `select saldo::float s, por_empresa e, cobrado_sin_imputar::float c from comercial.v_saldos_clientes where cliente_id=$1`;
-  const adm = await uno(sql, [cli]);
-  await como('naza@x');
-  igual(await uno(sql, [cli]), adm);
-  igual(
-    (
-      await uno(
-        `select count(*)::int n from comercial.saldos_iniciales where proveedor_id is not null`,
-      )
-    ).n,
-    0,
-  );
-});
+await prueba(
+  'Gerencia de Producción ve la cuenta entera del cliente y no cobra',
+  async () => {
+    const sql = `select saldo::float s, por_empresa e, cobrado_sin_imputar::float c from comercial.v_saldos_clientes where cliente_id=$1`;
+    const adm = await uno(sql, [cli]);
+    await como('naza@x');
+    igual(await uno(sql, [cli]), adm);
+    igual(
+      (
+        await uno(
+          `select count(*)::int n from comercial.saldos_iniciales where proveedor_id is not null`,
+        )
+      ).n,
+      0,
+    );
+  },
+);
 await rechaza(
   'ni registra cobros',
   `select comercial.registrar_cobro_cliente($1,$2,10,'EFECTIVO',p_deuda => 'X')`,
