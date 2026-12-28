@@ -957,6 +957,61 @@ export type Database = {
           },
         ]
       }
+      conciliaciones_cliente: {
+        Row: {
+          cliente_id: string
+          diferencia: number | null
+          empresa: string
+          fecha: string
+          id: string
+          observacion: string | null
+          registrado_en: string
+          registrado_por: string
+          saldo_informado: number
+          saldo_sistema: number
+        }
+        ComputedFields: never
+        Insert: {
+          cliente_id: string
+          diferencia?: never
+          empresa: string
+          fecha: string
+          id?: string
+          observacion?: string | null
+          registrado_en?: string
+          registrado_por?: string
+          saldo_informado: number
+          saldo_sistema: number
+        }
+        Update: {
+          cliente_id?: string
+          diferencia?: never
+          empresa?: string
+          fecha?: string
+          id?: string
+          observacion?: string | null
+          registrado_en?: string
+          registrado_por?: string
+          saldo_informado?: number
+          saldo_sistema?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conciliaciones_cliente_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conciliaciones_cliente_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_clientes"
+            referencedColumns: ["cliente_id"]
+          },
+        ]
+      }
       conciliaciones_fondos: {
         Row: {
           cuenta_id: string
@@ -1012,6 +1067,7 @@ export type Database = {
       conciliaciones_proveedor: {
         Row: {
           diferencia: number | null
+          empresa: string | null
           fecha: string
           id: string
           observacion: string | null
@@ -1024,6 +1080,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           diferencia?: never
+          empresa?: string | null
           fecha: string
           id?: string
           observacion?: string | null
@@ -1035,6 +1092,7 @@ export type Database = {
         }
         Update: {
           diferencia?: never
+          empresa?: string | null
           fecha?: string
           id?: string
           observacion?: string | null
@@ -9546,6 +9604,7 @@ export type Database = {
           cliente_id: string | null
           cobrado: number | null
           cobrado_sin_imputar: number | null
+          conciliaciones: Json | null
           condicion_iva:
             | Database["comercial"]["Enums"]["condicion_iva_enum"]
             | null
@@ -9583,6 +9642,7 @@ export type Database = {
       }
       v_saldos_proveedores: {
         Row: {
+          conciliaciones: Json | null
           conciliado_al: string | null
           cuit: string | null
           debe: number | null

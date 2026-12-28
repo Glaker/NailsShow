@@ -41,7 +41,6 @@ import {
   periodoCuenta,
   saldoCorrido,
   saldoTexto,
-  useConciliarProveedor,
   useAnularComprobante,
   useAnularPagoProveedor,
   useCuentaCorrienteProveedor,
@@ -60,6 +59,7 @@ import {
   ErrorDeCarga,
   r2,
 } from './compartidos';
+import { EstadoConciliacion, ModalConciliar } from './Conciliar';
 import { DesgloseSaldo, ModalSaldoInicial } from './SaldoInicial';
 import { LADOS_PROVEEDOR, SaldoPorEmpresa, useColumnasSaldo } from './SaldosEmpresa';
 import { AdjuntarComprobante, ModalDocumento } from './DocumentoComprobante';
@@ -173,20 +173,10 @@ export function PaginaCuentasProveedores() {
                       </Table.Td>
                       <Table.Td>{fecha(f.proximo_vencimiento)}</Table.Td>
                       <Table.Td>
-                        {f.conciliado_al ? (
-                          Number(f.diferencia_conciliacion) === 0 ? (
-                            <Text size="sm">Coincide al {fecha(f.conciliado_al)}</Text>
-                          ) : (
-                            <Badge color="estadoCuarentena" variant="light">
-                              Diferencia{' '}
-                              {pesos(Math.abs(Number(f.diferencia_conciliacion)))}
-                            </Badge>
-                          )
-                        ) : (
-                          <Text size="sm" c="dimmed">
-                            sin conciliar
-                          </Text>
-                        )}
+                        <EstadoConciliacion
+                          porEmpresa={f.por_empresa}
+                          conciliaciones={f.conciliaciones}
+                        />
                       </Table.Td>
                     </Table.Tr>
                   ))}
@@ -264,8 +254,6 @@ function FichaProveedor({
     (m) => empresa === null || (m.empresa ?? '') === empresa,
   );
   const filas = saldoCorrido(elegidos);
-  // Se concilia la cuenta entera, no la empresa que se está mirando.
-  const saldo = saldoCorrido(cc.data ?? []).at(-1)?.saldo ?? 0;
   const [desdeCc, setDesdeCc] = useState<string | null>(null);
   const [hastaCc, setHastaCc] = useState<string | null>(null);
   const periodo = periodoCuenta(filas, desdeCc, hastaCc);
@@ -286,6 +274,7 @@ function FichaProveedor({
         <Button
           variant="default"
           leftSection={<IconScale size={18} />}
+          disabled={!cc.isSuccess}
           onClick={() => setModal('conciliar')}
         >
           Conciliar
@@ -487,12 +476,14 @@ function FichaProveedor({
         abierto={modal === 'comprobante'}
         onCerrar={() => setModal(null)}
       />
-      <ModalConciliarProveedor
-        proveedorId={proveedorId}
-        saldo={saldo}
-        abierto={modal === 'conciliar'}
-        onCerrar={() => setModal(null)}
-      />
+      {modal === 'conciliar' ? (
+        <ModalConciliar
+          quien={{ proveedorId }}
+          nombre={nombre}
+          movimientos={cc.data ?? []}
+          onCerrar={() => setModal(null)}
+        />
+      ) : null}
     </Stack>
   );
 }
@@ -751,88 +742,6 @@ export function ModalComprobante({
             }}
           >
             Cargar
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
-  );
-}
-
-function ModalConciliarProveedor({
-  proveedorId,
-  saldo,
-  abierto,
-  onCerrar,
-}: {
-  proveedorId: string;
-  saldo: number;
-  abierto: boolean;
-  onCerrar: () => void;
-}) {
-  const conciliar = useConciliarProveedor();
-  const [dia, setDia] = useState<Date | null>(new Date());
-  const [informado, setInformado] = useState<number | string>('');
-  const [obs, setObs] = useState('');
-  const dif = r2(aNumero(informado) - saldo);
-  return (
-    <Modal
-      opened={abierto}
-      onClose={onCerrar}
-      title="Conciliar con el proveedor"
-      centered
-    >
-      <Stack gap="md">
-        <Text size="sm">
-          Saldo de la cuenta corriente: <b>{saldoTexto(saldo)}</b>
-        </Text>
-        <Group grow>
-          <DateInput
-            label="Al día"
-            valueFormat="DD/MM/YYYY"
-            value={dia}
-            onChange={(v) => setDia(desdeCalendario(v))}
-          />
-          <NumberInput
-            label="Saldo informado"
-            {...MONEDA}
-            value={informado}
-            onChange={setInformado}
-          />
-        </Group>
-        {informado !== '' && dif !== 0 ? (
-          <Text size="sm" c="red">
-            Diferencia {pesos(Math.abs(dif))}: explicala.
-          </Text>
-        ) : null}
-        <TextInput
-          label="Explicación"
-          value={obs}
-          onChange={(e) => setObs(e.currentTarget.value)}
-        />
-        <Group justify="flex-end">
-          <Button
-            loading={conciliar.isPending}
-            disabled={!dia || informado === '' || (dif !== 0 && !obs.trim())}
-            onClick={() =>
-              dia &&
-              conciliar.mutate(
-                {
-                  proveedor_id: proveedorId,
-                  fecha: fechaISO(dia)!,
-                  saldo_informado: aNumero(informado),
-                  observacion: obs.trim() || null,
-                },
-                {
-                  onSuccess: () => {
-                    setInformado('');
-                    setObs('');
-                    onCerrar();
-                  },
-                },
-              )
-            }
-          >
-            Registrar
           </Button>
         </Group>
       </Stack>

@@ -15,7 +15,13 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
-import { IconCash, IconFlag, IconInfoCircle, IconUsers } from '@tabler/icons-react';
+import {
+  IconCash,
+  IconFlag,
+  IconInfoCircle,
+  IconScale,
+  IconUsers,
+} from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { useTieneRol } from '@/features/auth/sesion';
 import { Vacio } from '@/components/Vacio';
@@ -51,6 +57,7 @@ import {
   ErrorDeCarga,
   r2,
 } from './compartidos';
+import { EstadoConciliacion, ModalConciliar } from './Conciliar';
 import { DesgloseSaldo, ModalSaldoInicial } from './SaldoInicial';
 import { LADOS_CLIENTE, SaldoPorEmpresa, useColumnasSaldo } from './SaldosEmpresa';
 
@@ -144,7 +151,7 @@ export function PaginaCuentasClientes() {
             withBorder
             style={{ borderColor: 'var(--superficie-borde)', overflow: 'hidden' }}
           >
-            <Table.ScrollContainer minWidth={1240}>
+            <Table.ScrollContainer minWidth={1440}>
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
@@ -155,6 +162,7 @@ export function PaginaCuentasClientes() {
                     <Table.Th ta="right">61 a 90</Table.Th>
                     <Table.Th ta="right">Más de 90</Table.Th>
                     <Table.Th ta="right">Cobrado sin imputar</Table.Th>
+                    <Table.Th>Conciliación</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -191,6 +199,12 @@ export function PaginaCuentasClientes() {
                           ? pesos(f.cobrado_sin_imputar)
                           : '—'}
                       </Table.Td>
+                      <Table.Td>
+                        <EstadoConciliacion
+                          porEmpresa={f.por_empresa}
+                          conciliaciones={f.conciliaciones}
+                        />
+                      </Table.Td>
                     </Table.Tr>
                   ))}
                 </Table.Tbody>
@@ -198,7 +212,7 @@ export function PaginaCuentasClientes() {
                   <Table.Tr>
                     <Table.Th>Total</Table.Th>
                     {columnas.pie}
-                    <Table.Th colSpan={5} />
+                    <Table.Th colSpan={6} />
                   </Table.Tr>
                 </Table.Tfoot>
               </Table>
@@ -250,6 +264,9 @@ function FichaCliente({
   const [cobrando, setCobrando] = useState(false);
   const cargaSaldo = useTieneRol('ADMINISTRACION', 'GERENCIA');
   const [inicial, setInicial] = useState(false);
+  // Con clientes concilia solo Administración (pedido del 2026-12-28).
+  const concilia = useTieneRol('ADMINISTRACION');
+  const [conciliando, setConciliando] = useState(false);
   const [empresa, setEmpresa] = useState(empresaInicial);
   const movimientos = (cc.data ?? []).filter((m) => m.ambiente !== 'HOMOLOGACION');
   const elegidos = movimientos.filter(
@@ -266,6 +283,16 @@ function FichaCliente({
           <Button leftSection={<IconCash size={18} />} onClick={() => setCobrando(true)}>
             Registrar cobro
           </Button>
+          {concilia ? (
+            <Button
+              variant="default"
+              leftSection={<IconScale size={18} />}
+              disabled={!cc.isSuccess}
+              onClick={() => setConciliando(true)}
+            >
+              Conciliar
+            </Button>
+          ) : null}
           {cargaSaldo ? (
             <Button
               variant="default"
@@ -416,6 +443,14 @@ function FichaCliente({
         abierto={cobrando}
         onCerrar={() => setCobrando(false)}
       />
+      {conciliando ? (
+        <ModalConciliar
+          quien={{ clienteId }}
+          nombre={nombre}
+          movimientos={movimientos}
+          onCerrar={() => setConciliando(false)}
+        />
+      ) : null}
       {inicial ? (
         <ModalSaldoInicial
           quien={{ clienteId }}

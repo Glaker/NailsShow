@@ -85,8 +85,10 @@ export function PaginaAdministracion() {
   });
   const pendientes = (solicitudes.data ?? []).filter((s) => s.estado === 'PENDIENTE');
   const sinFactura = sinComprobante.data ?? [];
-  const diferencias = (proveedores.data ?? []).filter(
-    (p) => p.diferencia_conciliacion !== null && Number(p.diferencia_conciliacion) !== 0,
+  const diferencias = (proveedores.data ?? []).filter((p) =>
+    Object.values(
+      (p.conciliaciones ?? {}) as Record<string, { diferencia: number }>,
+    ).some((c) => Number(c.diferencia) !== 0),
   );
   const propias = (fondos.data ?? []).filter((c) => !c.de_tercero && c.activo);
   const sinConciliar = (fondos.data ?? []).filter(

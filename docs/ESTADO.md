@@ -2215,6 +2215,11 @@ la función (`supabase functions deploy giorgio --use-api`).
 **Fases:** 1 (base) y 2 (interfaz) hechas; 3 (guía, glosario,
 `explicar_numero`) y 4 (evaluación Haiku contra Sonnet) pendientes.
 
+## Conciliar cuentas de clientes (2026-12-28) — `20261228120000`
+
+Conciliación por empresa con clientes (solo Administración) y con proveedores.
+D-notas-y-saldos-1. Prueba: `probar_notas_y_saldos.mjs`.
+
 ## Saldos por empresa (2026-12-24) — `20261224170000`
 
 Las cuentas de clientes y proveedores se ven por empresa (Nail Show, Athene,

@@ -2746,6 +2746,9 @@ las facturas X ni lo que se debía de antes. Decidido por el usuario el 2026-12-
   Un pago o cobro no cancela comprobantes de otra empresa (`20261224170000`).
 - Ven las cuentas de clientes Administración, Gerencia, Ventas y Gerencia de
   Producción (esta última, solo lectura).
+- Se concilia por empresa, con clientes y con proveedores. Con clientes lo hace solo
+  Administración (pedido del 2026-12-28, `20261228120000`); con proveedores,
+  Administración y Gerencia, como antes.
 
 **Criterios aplicados, a confirmar por Administración.**
 

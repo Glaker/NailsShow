@@ -408,7 +408,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
         '«Cargar comprobante»: elegí el tipo (Factura A, B o C, nota de crédito A, B o C, o «Sin factura») y a nombre de quién está (Nail Show, Athene o Virginia), completá punto de venta, número, fecha, «Vence el pago» e importes (neto, IVA y otros en facturas A; total en el resto) y tocá «Cargar». Una nota de crédito pide la factura que corrige («Corrige la factura»). «Adjuntar factura (PDF o foto)» lee el QR de ARCA y completa tipo, empresa, punto de venta, número, fecha y total (en un PDF también intenta el neto y el IVA): revisá los datos antes de cargar. Después se ve en la cuenta con «Ver documento».',
         '«Registrar pago»: elegí de quién es la deuda (Nail Show, Athene o Virginia), de qué cuenta sale («Sale de»), el medio, el importe y la referencia, y en «¿Qué cancela?» a qué comprobantes se imputa, sin pasarte de lo que debe cada uno ni del importe del pago. Lo que no imputás queda a cuenta.',
         'Tocá un saldo para ver cuánto es de cada empresa y de dónde sale. Tocá una empresa para ver solo lo suyo. «Saldo inicial» es lo que se le debía al empezar un día y reemplaza a todo lo anterior.',
-        '«Conciliar» compara tu saldo con el del proveedor: elegí el día, escribí el saldo informado, explicá la diferencia si hay (obligatorio) y tocá «Registrar».',
+        '«Conciliar» compara el saldo de la app con el que informa el proveedor, empresa por empresa: elegí el día, escribí cada saldo informado (o tocá «Coincide»), mirá el total, explicá la diferencia si hay (obligatorio) y tocá «Registrar». La empresa que dejes vacía no se concilia.',
         '«Anular», en cada comprobante o pago, pide un motivo. Anular un pago revierte el egreso de la caja o banco y la deuda vuelve; un comprobante con pagos o notas de crédito vigentes exige anular esos primero.',
       ],
       GERENCIA: [
@@ -434,6 +434,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ADMINISTRACION: [
         'Tocá un cliente, o usá «Ir a un cliente», para ver su cuenta; filtrá por período con «Desde» y «Hasta».',
         'Tocá un saldo: arriba ves cuánto corresponde a cada empresa, con una barra. Tocá una empresa para ver solo lo suyo; «Ver todas las empresas» vuelve. «De dónde sale» lo separa en saldo inicial, facturas, notas y cobros. Abajo está cada movimiento.',
+        '«Conciliar» compara el saldo de la app con el que informa el cliente, empresa por empresa: elegí el día, escribí cada saldo informado (o tocá «Coincide»), mirá el total, explicá la diferencia si hay (obligatorio) y tocá «Registrar». Solo lo hace Administración; los demás ven cómo quedó en la columna «Conciliación».',
         '«Saldo inicial»: lo que debía al empezar un día, por empresa. Reemplaza a todo lo anterior a esa fecha.',
         'Tocá «Registrar cobro»: elegí a quién le paga (Nail Show, Athene o Virginia), en qué cuenta entra («Entra a»), el medio, el importe y una referencia si querés.',
         'En «¿Qué facturas cancela?» imputá el cobro, sin pasarte de lo cobrado ni de lo que debe cada factura.',
