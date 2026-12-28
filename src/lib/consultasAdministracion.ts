@@ -407,19 +407,34 @@ export const useRegistrarPagoProveedor = () =>
     'Pago registrado.',
   );
 
-export const useConciliarProveedor = () =>
+/** Saldo informado por un cliente o un proveedor, una fila por empresa. Todas o ninguna. */
+export const useConciliar = () =>
   useMutacion(
     (c: {
-      proveedor_id: string;
+      quien: DeQuien;
       fecha: string;
-      saldo_informado: number;
       observacion: string | null;
-    }) =>
-      avisarSiFalla(
-        comercial()
-          .from('conciliaciones_proveedor')
-          .insert({ ...c, saldo_sistema: 0 }),
-      ),
+      saldos: { empresa: string; informado: number }[];
+    }) => {
+      const filas = c.saldos.map((s) => ({
+        empresa: s.empresa,
+        fecha: c.fecha,
+        saldo_informado: s.informado,
+        observacion: c.observacion,
+        // Lo pone la base (trigger); el 0 solo cumple el NOT NULL.
+        saldo_sistema: 0,
+      }));
+      const { quien } = c;
+      return avisarSiFalla(
+        'clienteId' in quien
+          ? comercial()
+              .from('conciliaciones_cliente')
+              .insert(filas.map((f) => ({ ...f, cliente_id: quien.clienteId })))
+          : comercial()
+              .from('conciliaciones_proveedor')
+              .insert(filas.map((f) => ({ ...f, proveedor_id: quien.proveedorId }))),
+      );
+    },
     'Conciliación registrada.',
   );
 

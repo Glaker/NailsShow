@@ -634,6 +634,81 @@ await rechaza(
   [cli, cta],
 );
 await como('adm@x');
+const conciliarCli = `insert into comercial.conciliaciones_cliente (cliente_id, empresa, fecha, saldo_informado, saldo_sistema, observacion)
+  values ($1,$2,comercial.hoy()+$5::int,$3,0,$4) returning saldo_sistema::float s, diferencia::float d`;
+await prueba('conciliar un cliente compara con el saldo de esa empresa', async () => {
+  const ver = () =>
+    uno(
+      `select por_empresa e, conciliaciones k from comercial.v_saldos_clientes where cliente_id=$1`,
+      [cli],
+    );
+  const { e } = await ver();
+  for (const [emp, extra, obs] of [
+    [NS, 0, null],
+    ['X', 25, 'falta un recibo'],
+  ])
+    igual(await uno(conciliarCli, [cli, emp, Number(e[emp]) + extra, obs, 0]), {
+      s: Number(e[emp]),
+      d: extra,
+    });
+  const { k } = await ver();
+  igual(
+    [Object.keys(k).length, Number(k[NS].diferencia), Number(k.X.diferencia)],
+    [2, 0, 25],
+  );
+});
+await rechaza('una diferencia sin explicar no', conciliarCli, /diferencia_explicada/, [
+  cli,
+  NS,
+  1,
+  null,
+  0,
+]);
+await rechaza('ni a futuro', conciliarCli, /futura/, [cli, NS, 1, 'x', 1]);
+await rechaza('ni antes del saldo inicial', conciliarCli, /saldo inicial/, [
+  cli,
+  NS,
+  1,
+  'x',
+  -1,
+]);
+await rechaza(
+  'una conciliación no se edita',
+  `update comercial.conciliaciones_cliente set observacion='otra' where cliente_id=$1`,
+  /permission denied/,
+  [cli],
+);
+await prueba('con un proveedor también es por empresa', async () => {
+  const r = await uno(
+    `insert into comercial.conciliaciones_proveedor (proveedor_id, empresa, fecha, saldo_informado, saldo_sistema)
+     values ($1,$2,comercial.hoy(),1000,0) returning diferencia::float d`,
+    [pr, ATH],
+  );
+  igual(r.d, 0);
+  const { k } = await uno(
+    `select conciliaciones k from comercial.v_saldos_proveedores where proveedor_id=$1`,
+    [pr],
+  );
+  igual(Object.keys(k), [ATH]);
+});
+for (const quien of ['gg@x', 'mati@x', 'naza@x']) {
+  await como(quien);
+  await rechaza(`${quien} no concilia clientes`, conciliarCli, /row-level security/, [
+    cli,
+    NS,
+    1,
+    'x',
+    0,
+  ]);
+  await prueba(`pero ${quien} ve la conciliación`, async () => {
+    const { n } = await uno(
+      `select count(*)::int n from comercial.conciliaciones_cliente where cliente_id=$1`,
+      [cli],
+    );
+    igual(n, 2);
+  });
+}
+await como('adm@x');
 await rechaza(
   'y no se imputa a una factura de ARCA',
   `select comercial.registrar_cobro_cliente($1,$2,10,'EFECTIVO',$3::jsonb,p_deuda => 'X')`,

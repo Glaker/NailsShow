@@ -90,6 +90,7 @@ interface Enviado {
   x?: unknown;
   arca?: unknown;
   nota?: unknown;
+  conciliacion?: unknown;
 }
 
 async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
@@ -170,6 +171,10 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
         razon_social: 'Otro comercio',
         saldo: 2400,
         por_empresa: { '30717978575': 1650, X: 750 },
+        conciliaciones: {
+          '30717978575': { fecha: '2026-12-24', diferencia: 0 },
+          X: { fecha: '2026-12-24', diferencia: -50 },
+        },
       },
     ],
     proveedores: [{ id: 'p1', razon_social: 'Proveedor de prueba', activo: true }],
@@ -225,6 +230,10 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
     const nombre = url.pathname.split('/').pop()!;
     const una = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
     if (nombre === 'renglones_por_facturar') return route.fulfill({ json: porFacturar });
+    if (/^conciliaciones_/.test(nombre) && route.request().method() === 'POST') {
+      enviado.conciliacion = route.request().postDataJSON();
+      return route.fulfill({ status: 201, json: null });
+    }
     if (nombre === 'emitir_factura_x') {
       enviado.x = route.request().postDataJSON();
       return route.fulfill({ json: RESULTADO });
@@ -393,6 +402,34 @@ for (const ancho of [820, 1280])
     await page.getByRole('button', { name: 'Saldo inicial', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Guardar saldo' })).toBeEnabled();
     await captura(page, `saldo-inicial-${ancho}`);
+  });
+
+for (const ancho of [390, 1280])
+  test(`conciliar un cliente por empresa, a ${ancho} px`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    const enviado = await abrir(page, '/cuentas-clientes');
+    await expect(page.locator('main')).toContainText('Virginia (X): diferencia $ 50');
+    await page.getByRole('button', { name: /Comercio de prueba: Nos debe/ }).click();
+    await page.getByRole('button', { name: 'Conciliar', exact: true }).click();
+    const m = page.getByRole('dialog', { name: /Conciliar con/ });
+    const caja = (n: RegExp) => m.getByRole('group', { name: n });
+    await caja(/Nail Show/)
+      .getByRole('button', { name: 'Coincide' })
+      .click();
+    await caja(/Virginia/)
+      .getByLabel('Saldo informado', { exact: true })
+      .fill('150');
+    await expect(caja(/Total/)).toContainText('Diferencia: $ 50');
+    const registrar = m.getByRole('button', { name: 'Registrar' });
+    await expect(registrar).toBeDisabled();
+    await m.getByLabel('Explicación').fill('Falta un recibo');
+    await captura(page, `conciliar-${ancho}`);
+    await registrar.click();
+    await expect(m).toBeHidden();
+    expect(enviado.conciliacion).toMatchObject([
+      { cliente_id: 'c1', empresa: '30715187821', saldo_informado: 1500 },
+      { cliente_id: 'c1', empresa: 'X', saldo_informado: -150 },
+    ]);
   });
 
 for (const ancho of [390, 1280])
