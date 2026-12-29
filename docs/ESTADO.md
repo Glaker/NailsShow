@@ -2215,6 +2215,13 @@ la función (`supabase functions deploy giorgio --use-api`).
 **Fases:** 1 (base) y 2 (interfaz) hechas; 3 (guía, glosario,
 `explicar_numero`) y 4 (evaluación Haiku contra Sonnet) pendientes.
 
+## Athene por concepto y fecha de la factura (2026-12-29) — `20261229110000`
+
+La A/B de Athene se imprime con un solo concepto; los productos quedan en la base.
+La fecha se elige hasta 5 días atrás. Al publicar: base, después la función
+`emitir-factura` (con la vieja, la fecha elegida se ignora) y al final el front.
+D-factura-concepto-1. Prueba: `probar_factura_concepto.mjs`.
+
 ## Factura X como la de Holistor (2026-12-28) — `20261228150000`
 
 Depósito y datos fiscales en la hoja; la bonificación general al pie y la de cada

@@ -272,6 +272,8 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
     aTener: [
       '«Emisores»: los datos que se imprimen, el punto de venta de cada canal y el tope del monotributo. Los cambia Gerencia o el Administrador del sistema. Un emisor nuevo queda «Sin activar» hasta que se lo active; en producción, recién cuando su certificado está cargado.',
       '«A nombre de» se elige en cada factura. Si el cliente ya pagó, se sugiere el emisor de la cuenta donde entró la plata (se define en Tesorería, al editar la cuenta). Si elegís otro, avisa pero no lo impide.',
+      '«Fecha de la factura»: es la de hoy y se puede elegir hasta 5 días atrás, pero no antes que la última factura del mismo tipo y punto de venta.',
+      'A nombre de Athene, la hoja lleva un solo concepto, «PRODUCTOS DE BELLEZA PARA UÑAS», por el total. Los productos y cantidades que elegís definen ese importe y son los que bajan del stock.',
       '«Ver / imprimir» abre la hoja con el QR de ARCA para imprimirla o guardarla como PDF. Solo en las autorizadas, con los datos del día en que se emitió.',
       'Antes de emitir, completá domicilio, localidad y provincia en «Clientes», y la forma de pago del pedido: después no se pueden agregar.',
       'La nota de crédito sobre una factura de Holistor se verifica en ARCA: si la factura no existe, no está autorizada, es de otro cliente o el importe la supera, no se emite. Resta en la cuenta del cliente si la factura es anterior al saldo inicial o está cargada en la app. Si quedó «En curso», tocá «Reintentar» en su fila.',

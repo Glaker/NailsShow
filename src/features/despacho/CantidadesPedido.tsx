@@ -85,7 +85,7 @@ export function CantidadesPedido({
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      <Text ta="right" fw={600}>
+      <Text ta="right" size="xl" fw={700}>
         Total con IVA: $ {numero(total, 2)}
       </Text>
     </>

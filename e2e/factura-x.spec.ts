@@ -125,7 +125,19 @@ interface Enviado {
   conciliacion?: unknown;
 }
 
-async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
+/** Fecha local corrida en días, AAAA-MM-DD: la misma cuenta que hace el formulario. */
+const dia = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+async function abrir(
+  page: Page,
+  ruta: string,
+  porFacturar = POR_FACTURAR,
+  cuitEmisor = '20409378472',
+) {
   const enviado: Enviado = {};
   const exp = Math.floor(Date.now() / 1000) + 86400;
   const id = '00000000-0000-4000-8000-000000000001';
@@ -161,7 +173,7 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
       {
         id: 'e1',
         razon_social: 'EMISOR DE PRUEBA S.R.L.',
-        cuit_emisor: '20409378472',
+        cuit_emisor: cuitEmisor,
         condicion_iva: 'RESPONSABLE_INSCRIPTO',
         ambiente: 'HOMOLOGACION',
         vigente: true,
@@ -410,8 +422,43 @@ for (const [ruta, donde] of [
       pedido_id: 'v1',
       emisor_id: 'e1',
       cantidades: { p1: 7, p2: 5 },
+      fecha: dia(0),
     });
   });
+
+test('Athene: avisa que va un solo concepto y manda la fecha elegida', async ({
+  page,
+}) => {
+  const enviado = await abrir(
+    page,
+    '/pedidos/v1',
+    POR_FACTURAR.map((r) => ({ ...r, facturado: 0 })),
+    '30717978575',
+  );
+  await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+  const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+  await modal.getByRole('button', { name: /Factura A o B/ }).click();
+  await expect(
+    modal.getByText('un solo concepto: PRODUCTOS DE BELLEZA PARA UÑAS'),
+  ).toBeVisible();
+  await expect(modal.getByText('Total con IVA: $ 21.100,00')).toBeVisible();
+  const fecha = modal.getByLabel('Fecha de la factura');
+  await expect(fecha).toHaveValue(dia(0));
+  const emitir = modal.getByRole('button', { name: 'Emitir factura A', exact: true });
+  await fecha.fill(dia(-6));
+  await expect(emitir).toBeDisabled();
+  await fecha.fill(dia(-2));
+  await captura(page, 'arca-athene');
+  await emitir.click();
+  await page.getByRole('button', { name: 'Sí, emitir' }).click();
+  await expect(modal.getByText('ARCA rechazó el comprobante')).toBeVisible();
+  expect(enviado.arca).toEqual({
+    pedido_id: 'v1',
+    emisor_id: 'e1',
+    cantidades: { p1: 10, p2: 5 },
+    fecha: dia(-2),
+  });
+});
 
 test('con una X previa, la A o B copia sus cantidades', async ({ page }) => {
   await abrir(page, '/pedidos/v1');

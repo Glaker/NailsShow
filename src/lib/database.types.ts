@@ -3016,6 +3016,7 @@ export type Database = {
           codigo_arca: number
           comprobante: string
           concepto: string | null
+          concepto_impreso: string | null
           creado_en: string
           cuit_emisor: string
           deposito_devolucion_id: string | null
@@ -3054,6 +3055,7 @@ export type Database = {
           codigo_arca: number
           comprobante?: string
           concepto?: string | null
+          concepto_impreso?: string | null
           creado_en?: string
           cuit_emisor: string
           deposito_devolucion_id?: string | null
@@ -3091,6 +3093,7 @@ export type Database = {
           codigo_arca?: number
           comprobante?: string
           concepto?: string | null
+          concepto_impreso?: string | null
           creado_en?: string
           cuit_emisor?: string
           deposito_devolucion_id?: string | null
@@ -11222,7 +11225,12 @@ export type Database = {
         Returns: Json
       }
       preparar_factura_venta: {
-        Args: { p_cantidades: Json; p_emisor_id: string; p_pedido_id: string }
+        Args: {
+          p_cantidades: Json
+          p_emisor_id: string
+          p_fecha?: string
+          p_pedido_id: string
+        }
         Returns: Json
       }
       preparar_nota: {

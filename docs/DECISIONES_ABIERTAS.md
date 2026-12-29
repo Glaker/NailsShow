@@ -2607,6 +2607,25 @@ A y B no cambian.
 **Dónde está.** `20261228150000`, `20261228160000`, `PaginaFacturaXImprimir.tsx`,
 `facturaXImpresa.ts`, `probar_emitir_factura_x.mjs`.
 
+### D-factura-concepto-1 · Athene factura por concepto, y la fecha se elige — adoptada 2026-12-29
+
+**Pedido de Administración.** En las A y B de Athene la hoja lleva un solo
+concepto, «PRODUCTOS DE BELLEZA PARA UÑAS», y se elige la fecha.
+**Cómo.** El concepto es solo de impresión (`facturas.concepto_impreso`, lo pone
+la base según el CUIT del emisor; las notas toman el de su factura).
+`factura_renglones` sigue guardando los productos y cantidades reales: de ahí
+salen la baja de stock, las notas y los reportes. A ARCA no viajan renglones, ni
+antes ni ahora. El importe no se escribe: es el total de las cantidades elegidas
+a los precios del pedido.
+**Fecha.** Con cualquier emisor: de hoy a 5 días atrás, y nunca anterior a la
+última autorizada o en curso del mismo emisor, punto de venta y comprobante.
+**Nota por importe.** Un ajuste de precio o una nota de débito conserva su propio
+concepto («Flete», «Intereses»…).
+**A confirmar con el estudio contable.** La RG 1415 pide describir los bienes
+vendidos: un concepto genérico podría observarse.
+**Dónde está.** `20261229110000_comercial_factura_concepto_athene.sql`,
+`FacturaArca.tsx`, `FacturaImpresa.tsx`, `probar_factura_concepto.mjs`.
+
 ### D-factura-x-2 · Tres salidas de Berna y «Despachado» sin stock — decidida 2026-11-18
 
 **Decidido por el codirector técnico.** De Berna (Casiopea) hay una entrada (lo
