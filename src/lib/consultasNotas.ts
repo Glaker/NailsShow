@@ -28,6 +28,11 @@ export const CONCEPTOS: Record<
       label: 'Devolvió mercadería fallada',
       detalle: 'No vuelve al stock.',
     },
+    {
+      value: 'NO_ENTREGADO',
+      label: 'Se facturó y no se entregó',
+      detalle: 'Cambió algo después de la factura. No mueve stock.',
+    },
     { value: 'AJUSTE_PRECIO', label: 'Ajuste de precio', detalle: 'No mueve stock.' },
   ],
   NOTA_DEBITO: [

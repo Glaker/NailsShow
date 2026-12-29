@@ -141,6 +141,7 @@ async function abrir(
   porFacturar = POR_FACTURAR,
   cuitEmisor = '20409378472',
   tutoriales = false,
+  rpc: Record<string, unknown> = {},
 ) {
   const enviado: Enviado = {};
   const exp = Math.floor(Date.now() / 1000) + 86400;
@@ -320,6 +321,27 @@ async function abrir(
     const url = new URL(route.request().url());
     const nombre = url.pathname.split('/').pop()!;
     const una = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    if (nombre in rpc) {
+      const r = rpc[nombre];
+      return route.fulfill({
+        json:
+          typeof r === 'function'
+            ? ((r as (b: unknown) => unknown)(route.request().postDataJSON()) ?? null)
+            : r,
+      });
+    }
+    if (nombre === 'datos_cambio_pedido')
+      return route.fulfill({
+        json: {
+          restringido: false,
+          x_distinta: false,
+          deposito: 'Berna',
+          pedido: [],
+          entregado: [],
+          ofrecibles: [],
+          cambios: [],
+        },
+      });
     if (nombre === 'renglones_por_facturar') return route.fulfill({ json: porFacturar });
     if (nombre === 'descuentos_de_pedido')
       return route.fulfill({
@@ -755,3 +777,140 @@ test('el tutorial de lo nuevo se abre solo la primera vez', async ({ page }) => 
   await expect(dialogo.getByText('Qué hace cada comprobante')).toBeVisible();
   await captura(page, 'tutorial-facturar');
 });
+
+/** D-cambio-cliente-1: la empresa no puede facturar el 200; se ofrece otra cosa. */
+for (const ancho of [390, 1280])
+  test(`cambio de productos con el cliente a ${ancho} px`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    interface Linea {
+      producto_id: string;
+      cantidad: number;
+      subtotal: number;
+    }
+    const cambios: Record<string, unknown>[] = [];
+    const nombres: Record<string, string> = { p1: '102', p2: '103', p3: '393' };
+    await abrir(page, '/pedidos/v1', POR_FACTURAR, undefined, false, {
+      datos_cambio_pedido: () => ({
+        restringido: true,
+        x_distinta: false,
+        deposito: 'Berna',
+        pedido: [
+          {
+            producto_id: 'p9',
+            codigo: '200',
+            descripcion: 'Aceite de cutícula',
+            cantidad: 500,
+            precio: 1000,
+            habilitado: false,
+          },
+          {
+            producto_id: 'p3',
+            codigo: '393',
+            descripcion: 'Sanitizante',
+            cantidad: 2,
+            precio: 3000,
+            habilitado: true,
+          },
+        ],
+        entregado: [],
+        ofrecibles: [
+          ['p1', 18600],
+          ['p2', 31900],
+          ['p3', 3000],
+        ].map(([id, precio]) => ({
+          producto_id: id,
+          codigo: nombres[id as string],
+          descripcion: 'Producto habilitado',
+          precio,
+          en_deposito: 100,
+          en_total: 100,
+        })),
+        cambios,
+      }),
+      proponer_cambio: (b: unknown) => {
+        const { p_renglones } = b as { p_renglones: Linea[] };
+        cambios.unshift({
+          id: `k${cambios.length}`,
+          estado: 'PROPUESTO',
+          desde_x: false,
+          total: p_renglones.reduce((a, r) => a + r.subtotal, 0),
+          creado_en: '2026-12-29T12:00:00Z',
+          resuelto_en: null,
+          resuelto_por: null,
+          nota: null,
+          renglones: p_renglones.map((r) => ({
+            ...r,
+            codigo: nombres[r.producto_id],
+            descripcion: 'Producto habilitado',
+          })),
+        });
+        return cambios[0]!.id;
+      },
+      resolver_cambio: (b: unknown) => {
+        Object.assign(cambios[0]!, {
+          estado: (b as { p_confirma: boolean }).p_confirma ? 'CONFIRMADO' : 'RECHAZADO',
+          resuelto_por: 'Prueba',
+          resuelto_en: '2026-12-29T13:00:00Z',
+        });
+      },
+    });
+    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+    await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
+    const emitir = modal.getByRole('button', { name: /^Emitir factura/ });
+    await expect(modal.getByText(/Una opción para ofrecerle/)).toBeVisible();
+    await expect(
+      modal.getByText('Total $ 506.000,00, igual que el pedido.'),
+    ).toBeVisible();
+    await expect(emitir).toBeDisabled();
+    await captura(page, `cambio-sugerido-${ancho}`);
+    // A mano: si no llega al importe, no se puede proponer.
+    const consultar = modal.getByRole('button', { name: 'Consultar al cliente' });
+    const campo = modal.getByLabel('Cantidad de 393');
+    const antes = await campo.inputValue();
+    await campo.fill('0');
+    await expect(consultar).toBeDisabled();
+    await expect(modal.getByText(/Faltan \$/)).toBeVisible();
+    await campo.fill(antes);
+    await consultar.click();
+    await captura(page, `cambio-espera-${ancho}`);
+    await expect(emitir).toBeDisabled();
+    await modal.getByRole('button', { name: 'Rechazado por el cliente' }).click();
+    await expect(modal.getByText(/Otra opción para ofrecerle/)).toBeVisible();
+    await consultar.click();
+    const [segunda, primera] = cambios.map((c) => JSON.stringify(c.renglones));
+    expect(segunda).not.toBe(primera);
+    for (const c of cambios) expect(c.total).toBeCloseTo(506000, 2);
+    await modal.getByRole('button', { name: 'Confirmado por el cliente' }).click();
+    await expect(modal.getByText(/Lo registró Prueba/)).toBeVisible();
+    await expect(emitir).toBeEnabled();
+    await captura(page, `cambio-confirmado-${ancho}`);
+  });
+
+for (const ancho of [390, 1280])
+  test(`X de un pedido con un regalo y un producto agregado a ${ancho} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    const enviado = await abrir(page, '/pedidos/v1');
+    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+    await modal.getByRole('button', { name: /Factura X/ }).click();
+    await modal.getByRole('button', { name: /Agregar, cambiar o regalar/ }).click();
+    await modal.getByRole('textbox', { name: 'Agregar producto' }).click();
+    await page.getByRole('option', { name: /101/ }).click();
+    // El mismo producto, ahora sin cobrar.
+    await modal.getByRole('button', { name: 'Regalo 101' }).last().click();
+    await captura(page, `x-regalo-${ancho}`);
+    await modal.getByRole('button', { name: 'Emitir y descontar stock' }).click();
+    await expect(modal.getByText('Factura X 00101-00000007')).toBeVisible();
+    expect(enviado.x).toEqual({
+      p_pedido_id: 'v1',
+      p_bonificacion_general: 0,
+      p_renglones: [
+        { producto_id: 'p1', cantidad: 6, precio: 1210, bonificacion: 0 },
+        { producto_id: 'p2', cantidad: 5, precio: 2000, bonificacion: 10 },
+        { producto_id: 'p1', cantidad: 1, precio: 1210, bonificacion: 100 },
+      ],
+    });
+  });

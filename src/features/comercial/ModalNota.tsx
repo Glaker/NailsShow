@@ -36,6 +36,8 @@ export interface DestinoNota {
   deDebito?: boolean;
   /** A o B de una venta: bajó la deuda y no movió stock (D-deuda-por-x-1). */
   esPago?: boolean;
+  /** Lo que se facturó y no se entregó, ya cargado (D-cambio-cliente-1). */
+  noEntregado?: Record<string, number>;
 }
 
 const pesos = (n: number) => `$ ${numero(n, 2)}`;
@@ -94,18 +96,23 @@ function Formulario({
   const interna = useEmitirNotaX();
   const depositos = useDepositos();
   const [comprobante, setComprobante] = useState<ComprobanteNota | null>(
-    destino.deDebito ? 'NOTA_CREDITO' : null,
+    destino.deDebito || destino.noEntregado ? 'NOTA_CREDITO' : null,
   );
   const [concepto, setConcepto] = useState<string | null>(
-    destino.deDebito ? 'AJUSTE_PRECIO' : null,
+    destino.noEntregado ? 'NO_ENTREGADO' : destino.deDebito ? 'AJUSTE_PRECIO' : null,
   );
-  const [cantidades, setCantidades] = useState<Record<string, number | string>>({});
+  const [cantidades, setCantidades] = useState<Record<string, number | string>>(
+    destino.noEntregado ?? {},
+  );
   const [dep, setDep] = useState<string | null>(null);
   const [importe, setImporte] = useState<number | string>('');
-  const [motivo, setMotivo] = useState('');
+  const [motivo, setMotivo] = useState(
+    destino.noEntregado ? 'Productos facturados que no se entregaron.' : '',
+  );
   const [confirmando, setConfirmando] = useState(false);
 
-  const devuelve = concepto?.startsWith('DEVOLUCION') ?? false;
+  const devuelve =
+    concepto === 'NO_ENTREGADO' || (concepto?.startsWith('DEVOLUCION') ?? false);
   const renglones = usePorDevolver(destino.origen, devuelve ? destino.id : null);
   const lista = renglones.data ?? [];
   const van = Object.fromEntries(
@@ -126,7 +133,7 @@ function Formulario({
     : !concepto
       ? 'Elegí por qué.'
       : devuelve && Object.keys(van).length === 0
-        ? 'Poné qué cantidad se devuelve.'
+        ? 'Poné la cantidad.'
         : concepto === 'DEVOLUCION_UTIL' && !depositoId
           ? 'Elegí a qué depósito vuelve.'
           : total <= 0
@@ -241,6 +248,7 @@ function Formulario({
                 {CONCEPTOS[comprobante]
                   // La A o B de una venta no movió stock: eso vuelve con la nota de la X.
                   .filter((c) => !(destino.esPago && c.value === 'DEVOLUCION_UTIL'))
+                  .filter((c) => destino.esPago || c.value !== 'NO_ENTREGADO')
                   .map((c) => (
                     <Radio
                       key={c.value}
@@ -267,7 +275,9 @@ function Formulario({
                   <Table.Tr>
                     <Table.Th>Producto</Table.Th>
                     <Table.Th ta="right">Facturado sin devolver</Table.Th>
-                    <Table.Th>Se devuelve</Table.Th>
+                    <Table.Th>
+                      {concepto === 'NO_ENTREGADO' ? 'No se entregó' : 'Se devuelve'}
+                    </Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>

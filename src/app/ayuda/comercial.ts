@@ -4,7 +4,9 @@ const NADA_SE_BORRA =
   'Nada se borra: si algo se cargó mal, se corrige con otro registro que lo anula.';
 
 const EMITIR_X_PEDIDO =
-  '«Emitir factura», en la fila del pedido: elegí «Factura X» si sale mercadería (suma la deuda y baja el stock), o «Factura A, B o recibo» si el cliente pagó (baja la deuda y no mueve stock). En la X, si algo no sale o sale menos, cambiá la cantidad en «Facturar». Si el descuento cambió, corregí el «% Bonif.» de cada producto y la «Bonificación general %». Con la X el stock baja por lo facturado y el pedido queda despachado.';
+  '«Emitir factura», en la fila del pedido: elegí «Factura X» si sale mercadería (suma la deuda y baja el stock), o «Factura A, B o recibo» si el cliente pagó (baja la deuda y no mueve stock). En la X, si algo no sale o sale menos, cambiá la cantidad en «Facturar». Si el descuento cambió, corregí el «% Bonif.» de cada producto y la «Bonificación general %». Para sumar un producto, cambiar uno por otro o mandar un regalo sin cobrar (el ícono de regalo): «Agregar, cambiar o regalar productos». Con la X el stock baja por lo que dice la X y el pedido queda despachado.';
+const CAMBIO_CLIENTE =
+  'Si la empresa no puede facturar algún producto del pedido, en la A o B aparece una opción por el mismo importe, que podés cambiar: «Consultar al cliente» la guarda. Si dice que no, «Rechazado por el cliente» y sale otra; con «Confirmado por el cliente» se habilita la factura. Lo confirmado es lo que se entrega y baja del stock con la X; el pedido queda como lo pidió.';
 const EMITIR_X_SIN_PEDIDO =
   '«Emitir factura» (arriba), para una X sin pedido: elegí «Factura X», el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y su bonificación, poné la «Bonificación general %» si hay, y tocá «Emitir y descontar stock». Sale de Berna.';
 const CARGAR_PDF =
@@ -285,6 +287,8 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       'Antes de emitir, completá domicilio, localidad y provincia en «Clientes», y la forma de pago del pedido: después no se pueden agregar.',
       'La nota de crédito sobre una factura de Holistor se verifica en ARCA: si la factura no existe, no está autorizada, es de otro cliente o el importe la supera, no se emite. Resta en la cuenta del cliente si la factura es anterior al saldo inicial o está cargada en la app. Si quedó «En curso», tocá «Reintentar» en su fila.',
       'Una factura autorizada no se edita ni se borra: se anula en el pedido con «Anular con nota de crédito» y se vuelve a facturar.',
+      CAMBIO_CLIENTE,
+      'Si después de la A o B se entregó otra cosa, el pedido avisa «La factura no coincide con lo entregado» y ofrece la nota de crédito por la diferencia.',
       'La A o la B de un pedido de venta baja la deuda del cliente cuando ARCA la autoriza, y no mueve stock: eso lo hace la factura X.',
       'En el pedido: «Anular» acredita la factura entera y el cliente vuelve a deber ese importe; «Corregir» hace eso y abre una nueva; «Nota de crédito o débito» cambia solo una parte.',
       'Una nota de crédito por mercadería fallada o por ajuste de precio no mueve stock.',

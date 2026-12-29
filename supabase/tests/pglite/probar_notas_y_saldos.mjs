@@ -131,6 +131,12 @@ await db.exec('reset role');
 await q(`update comercial.configuracion_fiscal set vigente=false`);
 await como('gg@x');
 const real = await emisor('PRODUCCION', '30715187821');
+// Acá no se prueba qué puede facturar cada empresa (probar_cambio_cliente).
+await db.exec('reset role');
+await q(
+  `insert into comercial.productos_habilitados (cuit_emisor, producto_id, cambiado_por)
+   select '30715187821', id, null from gmp.productos on conflict do nothing`,
+);
 await como('mati@x');
 
 const nota = async (f, n) =>

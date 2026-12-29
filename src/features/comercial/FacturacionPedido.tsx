@@ -55,6 +55,7 @@ import {
 } from '@/lib/consultasDespacho';
 import { textoConcepto } from '@/lib/consultasNotas';
 import { EmitirFactura } from '@/features/despacho/EmitirFactura';
+import { useDiferenciasFactura } from '@/lib/consultasCambio';
 import { ModalNota, type DestinoNota } from './ModalNota';
 import { RemitoDePedido } from './RemitoDePedido';
 
@@ -332,6 +333,9 @@ export function SeccionFactura({
   const [nota, setNota] = useState<DestinoNota | null>(null);
   const [motivo, setMotivo] = useState('');
 
+  const diferencias = useDiferenciasFactura(deVenta ? pedido.id : null).data ?? [];
+  const deMas = diferencias.filter((d) => d.facturado > d.entregado);
+
   const lista = facturas.data ?? [];
   const notasDe = (f: Factura, estado: EstadoFactura) =>
     lista.filter((n) => n.factura_asociada_id === f.id && n.estado === estado);
@@ -449,6 +453,53 @@ export function SeccionFactura({
                 Descontar stock
               </Button>
             ) : null}
+          </Alert>
+        ) : null}
+
+        {autorizada && diferencias.length > 0 ? (
+          <Alert
+            color="yellow"
+            variant="light"
+            radius="md"
+            icon={<IconAlertTriangle size={18} />}
+            title="La factura no coincide con lo entregado"
+          >
+            <Stack gap="sm">
+              {diferencias.map((d) => (
+                <Text key={d.producto_id} size="sm">
+                  <b>{d.codigo}</b> {d.descripcion}: facturado {numero(d.facturado)},
+                  entregado {numero(d.entregado)}
+                </Text>
+              ))}
+              {puedeFacturar ? (
+                <Group gap="sm">
+                  {deMas.length > 0 ? (
+                    <Button
+                      size="md"
+                      onClick={() =>
+                        setNota({
+                          origen: 'ARCA',
+                          id: autorizada.id,
+                          titulo: `${nombreComprobante(autorizada)} ${numeroComprobante(autorizada)}`,
+                          esPago: autorizada.es_pago,
+                          noEntregado: Object.fromEntries(
+                            deMas.map((d) => [d.producto_id, d.facturado - d.entregado]),
+                          ),
+                        })
+                      }
+                    >
+                      Nota de crédito por la diferencia
+                    </Button>
+                  ) : null}
+                  {deMas.length < diferencias.length ? (
+                    <Text size="sm">
+                      Salió algo que no está en la factura: con «Corregir» se anula y se
+                      hace otra por lo que salió.
+                    </Text>
+                  ) : null}
+                </Group>
+              ) : null}
+            </Stack>
           </Alert>
         ) : null}
 
