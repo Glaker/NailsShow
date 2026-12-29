@@ -475,6 +475,7 @@ export type Database = {
           resuelto_en: string | null
           venta_diaria: number
         }
+        ComputedFields: never
         Insert: {
           creado_en?: string
           deposito_id: string
@@ -497,7 +498,29 @@ export type Database = {
           resuelto_en?: string | null
           venta_diaria?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "avisos_stock_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_costo_producto"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "avisos_stock_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltan_etiquetar"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "avisos_stock_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_tareas_carga"
+            referencedColumns: ["producto_id"]
+          },
+        ]
       }
       avisos_stock_leidos: {
         Row: {
@@ -505,6 +528,7 @@ export type Database = {
           leido_en: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           aviso_id: string
           leido_en?: string
@@ -515,7 +539,22 @@ export type Database = {
           leido_en?: string
           usuario_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "avisos_stock_leidos_aviso_id_fkey"
+            columns: ["aviso_id"]
+            isOneToOne: false
+            referencedRelation: "avisos_stock"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avisos_stock_leidos_aviso_id_fkey"
+            columns: ["aviso_id"]
+            isOneToOne: false
+            referencedRelation: "v_avisos_stock"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cajas_aromas: {
         Row: {
@@ -7740,7 +7779,29 @@ export type Database = {
           venta_diaria: number | null
         }
         ComputedFields: never
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "avisos_stock_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_costo_producto"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "avisos_stock_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltan_etiquetar"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "avisos_stock_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_tareas_carga"
+            referencedColumns: ["producto_id"]
+          },
+        ]
       }
       v_calle5: {
         Row: {
@@ -10373,7 +10434,10 @@ export type Database = {
       }
     }
     Functions: {
-      actualizar_avisos_stock: { Args: never; Returns: undefined }
+      actualizar_avisos_stock: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       actualizar_factura_venta: {
         Args: { p_factura: Json; p_pedido_id?: string }
         Returns: Json
@@ -10817,6 +10881,15 @@ export type Database = {
       }
       descontar_stock_factura: { Args: { p_factura_id: string }; Returns: Json }
       descuento_por_monto: { Args: { p_monto: number }; Returns: number }
+      descuentos_de_pedido: {
+        Args: { p_pedido_id: string }
+        Returns: {
+          bonificacion_pct: number
+          general_pct: number
+          precio_lista: number
+          producto_id: string
+        }[]
+      }
       deshacer_apertura: {
         Args: { p_migracion_id: string; p_motivo: string }
         Returns: {
@@ -10883,15 +10956,6 @@ export type Database = {
       emitir_cotizacion: {
         Args: { p_id: string; p_justificacion?: string }
         Returns: number
-      }
-      descuentos_de_pedido: {
-        Args: { p_pedido_id: string }
-        Returns: {
-          bonificacion_pct: number
-          general_pct: number
-          precio_lista: number
-          producto_id: string
-        }[]
       }
       emitir_factura_x: {
         Args: {
@@ -11082,9 +11146,22 @@ export type Database = {
         Args: { p_cantidades: Json; p_pedido_id: string }
         Returns: undefined
       }
+      fn_general_de_pedido: { Args: { p_pedido_id: string }; Returns: number }
       fn_ingresar_devolucion: {
         Args: { p_nota_id: string }
         Returns: undefined
+      }
+      fn_precios_x: {
+        Args: { p_general: number; p_pedido_id: string }
+        Returns: {
+          bonificacion_pct: number
+          caja_pct: number
+          en_caja: number
+          mixta: boolean
+          pedido: number
+          precio_lista: number
+          producto_id: string
+        }[]
       }
       fn_renglones_a_facturar: {
         Args: { p_pedido_id: string }
