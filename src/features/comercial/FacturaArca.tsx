@@ -14,7 +14,7 @@ import {
 import { modals } from '@mantine/modals';
 import { IconAlertTriangle, IconPrinter } from '@tabler/icons-react';
 import { mensajeError } from '@/lib/consultas';
-import { fecha as textoFecha, fechaISO, numero } from '@/lib/formato';
+import { fecha as textoFecha, fechaHora, fechaISO, numero } from '@/lib/formato';
 import { usePedido, useRenglonesPedido } from '@/lib/consultasComercial';
 import {
   claseFactura,
@@ -37,7 +37,9 @@ import {
   type Cantidades,
 } from '@/features/despacho/CantidadesPedido';
 import { AvisoTope } from './Emisores';
+import { CambioProductos, confirmadoParaFacturar, faltaCliente } from './CambioProductos';
 import { Recibo } from './Recibo';
+import { useDatosCambio, useResolverCambio } from '@/lib/consultasCambio';
 
 /** Athene factura por concepto. Lo decide la base; acá solo se avisa (D-factura-concepto-1). */
 const CUIT_ATHENE = '30717978575';
@@ -70,11 +72,29 @@ export function FacturaArca({
   const cobros = useCobrosDePedido(pedidoId);
   const facturado = useFacturadoEmisores();
   const emitir = useEmitirFactura();
+  const resolver = useResolverCambio();
   const [emisorElegido, setEmisorElegido] = useState<string | null>(null);
   const [cambios, setCambios] = useState<Cantidades | null>(null);
   const [fechaElegida, setFechaElegida] = useState<string | null>(null);
 
-  const error = [consultaPedido, renglones, porFacturar, facturas, clientes, emisores]
+  // Con uno solo no se pregunta. Sugerencia, no decisión: se puede cambiar (D-37).
+  const vigentes = emisores.data ?? [];
+  const sugerido = emisorSugerido(cobros.data ?? [], vigentes);
+  const emisor =
+    vigentes.length === 1
+      ? vigentes[0]
+      : vigentes.find((e) => e.id === (emisorElegido ?? sugerido?.emisor.id));
+  const cambio = useDatosCambio(deVenta ? pedidoId : null, emisor?.id);
+
+  const error = [
+    consultaPedido,
+    renglones,
+    porFacturar,
+    facturas,
+    clientes,
+    emisores,
+    cambio,
+  ]
     .map((c) => c.error)
     .find(Boolean);
   if (error)
@@ -126,7 +146,13 @@ export function FacturaArca({
     (f) =>
       f.comprobante === 'FACTURA' &&
       f.estado === 'AUTORIZADA' &&
-      !lista.some((n) => n.factura_asociada_id === f.id && n.estado === 'AUTORIZADA'),
+      !lista.some(
+        (n) =>
+          n.factura_asociada_id === f.id &&
+          n.estado === 'AUTORIZADA' &&
+          // Una nota por una parte no la anula.
+          n.concepto === 'ANULACION',
+      ),
   );
   if (autorizada)
     return (
@@ -145,18 +171,27 @@ export function FacturaArca({
     (f) => f.comprobante === 'FACTURA' && f.estado === 'PENDIENTE',
   );
   const cliente = clientes.data.find((c) => c.id === pedido.cliente_id);
-  const vigentes = emisores.data;
-  // Con uno solo no se pregunta. Sugerencia, no decisión: se puede cambiar (D-37).
-  const sugerido = emisorSugerido(cobros.data ?? [], vigentes);
-  const emisor =
-    vigentes.length === 1
-      ? vigentes[0]
-      : vigentes.find((e) => e.id === (emisorElegido ?? sugerido?.emisor.id));
+  const datos = pendiente ? undefined : cambio.data;
+  const esperaCliente = datos ? faltaCliente(datos) : false;
+  const confirmado = datos ? confirmadoParaFacturar(datos) : undefined;
 
-  const lineas = porFacturar.data ?? [];
+  // Con la X ya hecha, la A o B lleva lo que salió y no lo que falta del pedido.
+  const lineas = confirmado?.desde_x
+    ? confirmado.renglones.map((r) => ({
+        ...r,
+        pedido: r.cantidad,
+        facturado: r.cantidad,
+        precio_iva: r.subtotal / r.cantidad,
+      }))
+    : (porFacturar.data ?? []);
   const cantidades =
     cambios ?? Object.fromEntries(lineas.map((x) => [x.producto_id, x.pedido]));
-  const van = elegidas(cantidades);
+  // Al cambiar los productos con el cliente, lo escrito para los de antes no cuenta.
+  const van = Object.fromEntries(
+    Object.entries(elegidas(cantidades)).filter(([id]) =>
+      lineas.some((x) => x.producto_id === id),
+    ),
+  );
   const dia = new Date();
   const hoy = fechaISO(dia)!;
   dia.setDate(dia.getDate() - DIAS_ATRAS);
@@ -174,7 +209,9 @@ export function FacturaArca({
     if (renglones.data.some((x) => x.precio_unitario === null))
       faltas.push('hay productos sin precio');
     if (!emisor) faltas.push('elegí a nombre de quién');
-    if (deVenta && Object.keys(van).length === 0)
+    if (deVenta && emisor && !datos) faltas.push('leyendo los productos');
+    if (esperaCliente) faltas.push('falta que el cliente confirme los productos');
+    else if (deVenta && Object.keys(van).length === 0)
       faltas.push('poné la cantidad de al menos un producto');
     if (fecha < desde || fecha > hoy)
       faltas.push(`la fecha va del ${textoFecha(desde)} a hoy`);
@@ -314,8 +351,42 @@ export function FacturaArca({
               productos de abajo definen el importe.
             </Alert>
           ) : null}
-          {deVenta ? (
+          {deVenta && emisor && datos && esperaCliente ? (
+            <CambioProductos
+              datos={datos}
+              pedidoId={pedidoId}
+              emisorId={emisor.id}
+              empresa={emisor.razon_social ?? formatearCuit(emisor.cuit_emisor)}
+            />
+          ) : deVenta ? (
             <>
+              {confirmado ? (
+                <Alert
+                  color="estadoAprobado"
+                  variant="light"
+                  title="Confirmado por el cliente"
+                >
+                  <Group justify="space-between" wrap="wrap">
+                    <Text size="sm">
+                      Lo registró {confirmado.resuelto_por} el{' '}
+                      {fechaHora(confirmado.resuelto_en)}. Es lo que se factura y se
+                      entrega; el pedido queda como lo pidió.
+                    </Text>
+                    {datos?.entregado.length === 0 ? (
+                      <Button
+                        size="sm"
+                        variant="subtle"
+                        loading={resolver.isPending}
+                        onClick={() =>
+                          resolver.mutate({ id: confirmado.id, confirma: false })
+                        }
+                      >
+                        Volver a lo pedido
+                      </Button>
+                    ) : null}
+                  </Group>
+                </Alert>
+              ) : null}
               <CantidadesPedido
                 renglones={lineas}
                 cantidades={cantidades}

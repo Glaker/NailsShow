@@ -2904,3 +2904,37 @@ no describiría la operación.
 estudio contable, si un pago sin entrega puede facturarse como «Anticipo a cuenta».
 
 Migración `20261229130000`.
+
+## Rama reemplazos-factura (número definitivo al integrar en main)
+
+### D-cambio-cliente-1 · Cambiar productos con el OK del cliente antes de la A o B — adoptada 2026-12-29
+
+**Pedido del codirector técnico.** ARCA no permite a Nail Show SRL facturar todos los
+productos (todos tienen registro ante ANMAT). Cuando el pedido lleva otros, se le ofrece
+al cliente mercadería habilitada por el mismo importe, y la A o B sale recién cuando acepta.
+
+**Decidido.**
+
+- Nail Show factura 95, 99, 102, 103, 370, 391 y 393; la lista se cambia en Facturas,
+  «Emisores». Una empresa sin lista (Athene) factura todo.
+- La app sugiere: lo habilitado del pedido queda igual y el resto se cubre con stock, a
+  precio de lista con el descuento del pedido y hasta un 10 % más por producto. Se puede
+  corregir a mano; el total es siempre el del pedido.
+- «Rechazado por el cliente» trae otra combinación. «Confirmado por el cliente» queda con
+  quién y cuándo, y habilita la factura.
+- **Lo confirmado es lo que se entrega**: de ahí salen la X, la baja de stock, las reservas
+  y los pendientes de despacho. `pedido_renglones` no cambia y sirve para la demanda.
+- Si la X ya salió con otros productos, la A o B de cualquier empresa lleva lo que dice la X. Si la X entregó algo no habilitado, no
+  se puede cambiar en la factura.
+- La X de un pedido acepta agregar, quitar y regalar productos (100 % de bonificación). El
+  stock baja por lo que dice la X.
+- Si la A o B dice más de lo que salió, el pedido avisa y ofrece la nota de crédito «Se
+  facturó y no se entregó» (sin stock). Si salió algo que no está facturado: «Corregir».
+
+**Límite.** Sigue en pie D-deuda-por-x-1: la A o B no lleva productos que el cliente no
+recibe. La vista de Calle 5 (`v_calle5`) sigue midiendo la demanda por lo pedido.
+**A confirmar con el estudio contable.** Por qué ARCA limita los productos de Nail Show
+(¿actividad declarada en el padrón?) y si se puede ampliar.
+
+Migración `20261229170000`, `sugerirCambio.ts`, `CambioProductos.tsx`,
+`probar_cambio_cliente.mjs`.

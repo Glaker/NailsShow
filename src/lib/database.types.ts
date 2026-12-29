@@ -739,6 +739,169 @@ export type Database = {
           },
         ]
       }
+      cambios_pedido: {
+        Row: {
+          creado_en: string
+          creado_por: string
+          cuit_emisor: string
+          desde_x: boolean
+          estado: string
+          id: string
+          nota: string | null
+          pedido_id: string
+          resuelto_en: string | null
+          resuelto_por: string | null
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          creado_en?: string
+          creado_por?: string
+          cuit_emisor: string
+          desde_x?: boolean
+          estado?: string
+          id?: string
+          nota?: string | null
+          pedido_id: string
+          resuelto_en?: string | null
+          resuelto_por?: string | null
+          total: number
+        }
+        Update: {
+          creado_en?: string
+          creado_por?: string
+          cuit_emisor?: string
+          desde_x?: boolean
+          estado?: string
+          id?: string
+          nota?: string | null
+          pedido_id?: string
+          resuelto_en?: string | null
+          resuelto_por?: string | null
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cambios_pedido_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cambios_pedido_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "cambios_pedido_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "cambios_pedido_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "cambios_pedido_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_pendientes_despacho"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "cambios_pedido_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cambios_pedido_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["pedido_stock_id"]
+          },
+          {
+            foreignKeyName: "cambios_pedido_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_pedidas"
+            referencedColumns: ["pedido_id"]
+          },
+        ]
+      }
+      cambios_pedido_renglones: {
+        Row: {
+          alicuota_iva: number
+          cambio_id: string
+          cantidad: number
+          id: string
+          precio_iva: number
+          precio_lista_iva: number
+          producto_id: string
+          subtotal_iva: number
+        }
+        ComputedFields: never
+        Insert: {
+          alicuota_iva: number
+          cambio_id: string
+          cantidad: number
+          id?: string
+          precio_iva: number
+          precio_lista_iva: number
+          producto_id: string
+          subtotal_iva: number
+        }
+        Update: {
+          alicuota_iva?: number
+          cambio_id?: string
+          cantidad?: number
+          id?: string
+          precio_iva?: number
+          precio_lista_iva?: number
+          producto_id?: string
+          subtotal_iva?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cambios_pedido_renglones_cambio_id_fkey"
+            columns: ["cambio_id"]
+            isOneToOne: false
+            referencedRelation: "cambios_pedido"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cambios_pedido_renglones_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_costo_producto"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "cambios_pedido_renglones_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltan_etiquetar"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "cambios_pedido_renglones_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_tareas_carga"
+            referencedColumns: ["producto_id"]
+          },
+        ]
+      }
       categorias_gasto: {
         Row: {
           activa: boolean
@@ -6611,6 +6774,56 @@ export type Database = {
           },
         ]
       }
+      productos_habilitados: {
+        Row: {
+          cambiado_en: string
+          cambiado_por: string | null
+          cuit_emisor: string
+          habilitado: boolean
+          id: string
+          producto_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cambiado_en?: string
+          cambiado_por?: string | null
+          cuit_emisor: string
+          habilitado?: boolean
+          id?: string
+          producto_id: string
+        }
+        Update: {
+          cambiado_en?: string
+          cambiado_por?: string | null
+          cuit_emisor?: string
+          habilitado?: boolean
+          id?: string
+          producto_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "productos_habilitados_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_costo_producto"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "productos_habilitados_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltan_etiquetar"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "productos_habilitados_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "v_tareas_carga"
+            referencedColumns: ["producto_id"]
+          },
+        ]
+      }
       productos_nombre_comercial: {
         Row: {
           actualizado_en: string
@@ -7987,29 +8200,7 @@ export type Database = {
           tomado: number | null
         }
         ComputedFields: never
-        Relationships: [
-          {
-            foreignKeyName: "pedido_renglones_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "v_costo_producto"
-            referencedColumns: ["producto_id"]
-          },
-          {
-            foreignKeyName: "pedido_renglones_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "v_faltan_etiquetar"
-            referencedColumns: ["producto_id"]
-          },
-          {
-            foreignKeyName: "pedido_renglones_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "v_tareas_carga"
-            referencedColumns: ["producto_id"]
-          },
-        ]
+        Relationships: []
       }
       v_cash_flow_proyectado: {
         Row: {
@@ -9057,27 +9248,6 @@ export type Database = {
         ComputedFields: never
         Relationships: [
           {
-            foreignKeyName: "pedido_renglones_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "v_costo_producto"
-            referencedColumns: ["producto_id"]
-          },
-          {
-            foreignKeyName: "pedido_renglones_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "v_faltan_etiquetar"
-            referencedColumns: ["producto_id"]
-          },
-          {
-            foreignKeyName: "pedido_renglones_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "v_tareas_carga"
-            referencedColumns: ["producto_id"]
-          },
-          {
             foreignKeyName: "pedidos_cliente_id_fkey"
             columns: ["cliente_id"]
             isOneToOne: false
@@ -9391,27 +9561,6 @@ export type Database = {
         ComputedFields: never
         Relationships: [
           {
-            foreignKeyName: "pedido_renglones_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "v_costo_producto"
-            referencedColumns: ["producto_id"]
-          },
-          {
-            foreignKeyName: "pedido_renglones_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "v_faltan_etiquetar"
-            referencedColumns: ["producto_id"]
-          },
-          {
-            foreignKeyName: "pedido_renglones_producto_id_fkey"
-            columns: ["producto_id"]
-            isOneToOne: false
-            referencedRelation: "v_tareas_carga"
-            referencedColumns: ["producto_id"]
-          },
-          {
             foreignKeyName: "pedidos_cliente_id_fkey"
             columns: ["cliente_id"]
             isOneToOne: false
@@ -9582,6 +9731,15 @@ export type Database = {
             referencedColumns: ["proveedor_id"]
           },
         ]
+      }
+      v_renglones_entrega: {
+        Row: {
+          cantidad: number | null
+          pedido_id: string | null
+          producto_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       v_reservado_por_insumo: {
         Row: {
@@ -11032,6 +11190,10 @@ export type Database = {
         Returns: string
       }
       cuit_valido: { Args: { p: string }; Returns: boolean }
+      datos_cambio_pedido: {
+        Args: { p_emisor_id: string; p_pedido_id: string }
+        Returns: Json
+      }
       densidad_insumo: { Args: { p_insumo_id: string }; Returns: number }
       deposito_de_factura: {
         Args: { p_defecto: string; p_factura: Json }
@@ -11106,6 +11268,17 @@ export type Database = {
           p_pedido_id: string
         }
         Returns: number
+      }
+      diferencias_factura: {
+        Args: { p_pedido_id: string }
+        Returns: {
+          codigo: string
+          descripcion: string
+          entregado: number
+          factura_id: string
+          facturado: number
+          producto_id: string
+        }[]
       }
       disponible_para: {
         Args: { p_insumo_id: string; p_para: string; p_titular: string }
@@ -11303,10 +11476,32 @@ export type Database = {
           saldo_efectivo: number
         }[]
       }
+      fn_cambio_confirmado: { Args: { p_pedido_id: string }; Returns: string }
       fn_clave_arca_valida: { Args: { p_clave: string }; Returns: boolean }
+      fn_descuento_del_pedido: {
+        Args: { p_pedido_id: string }
+        Returns: number
+      }
       fn_electronica_debe_stock: {
         Args: { p_pedido_id: string }
         Returns: boolean
+      }
+      fn_entregado_x: {
+        Args: { p_pedido_id: string }
+        Returns: {
+          cantidad: number
+          cobrado: number
+          importe: number
+          producto_id: string
+        }[]
+      }
+      fn_exigir_pedido_cambiable: {
+        Args: { p_pedido_id: string }
+        Returns: undefined
+      }
+      fn_exigir_pedido_sin_factura: {
+        Args: { p_pedido_id: string }
+        Returns: undefined
       }
       fn_factura_para_arca: { Args: { p_factura_id: string }; Returns: Json }
       fn_fijar_cantidades_factura: {
@@ -11314,9 +11509,21 @@ export type Database = {
         Returns: undefined
       }
       fn_general_de_pedido: { Args: { p_pedido_id: string }; Returns: number }
+      fn_hay_x: { Args: { p_pedido_id: string }; Returns: boolean }
       fn_ingresar_devolucion: {
         Args: { p_nota_id: string }
         Returns: undefined
+      }
+      fn_precios_del_pedido: {
+        Args: { p_pedido_id: string }
+        Returns: {
+          alicuota_iva: number
+          cantidad: number
+          lista: number
+          precio: number
+          precio_unitario: number
+          producto_id: string
+        }[]
       }
       fn_precios_x: {
         Args: { p_general: number; p_pedido_id: string }
@@ -11329,6 +11536,10 @@ export type Database = {
           precio_lista: number
           producto_id: string
         }[]
+      }
+      fn_puede_facturar: {
+        Args: { p_cuit: string; p_producto_id: string }
+        Returns: boolean
       }
       fn_renglones_a_facturar: {
         Args: { p_pedido_id: string }
@@ -11353,6 +11564,10 @@ export type Database = {
         Args: { p_cantidades: Json; p_quedan: Json }
         Returns: undefined
       }
+      fn_validar_productos_factura: {
+        Args: { p_cuit: string; p_pedido_id: string }
+        Returns: undefined
+      }
       fn_validar_reingreso: {
         Args: {
           p_cantidades: Json
@@ -11361,6 +11576,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      fn_x_distinta: { Args: { p_pedido_id: string }; Returns: boolean }
       formula_para_costo: {
         Args: { p_producto_id: string }
         Returns: {
@@ -11368,6 +11584,10 @@ export type Database = {
           formula_id: string
           version: string
         }[]
+      }
+      habilitar_producto: {
+        Args: { p_cuit: string; p_habilitado: boolean; p_producto_id: string }
+        Returns: undefined
       }
       hada_cerrar: {
         Args: {
@@ -11586,6 +11806,10 @@ export type Database = {
         }
         Returns: Json
       }
+      proponer_cambio: {
+        Args: { p_emisor_id: string; p_pedido_id: string; p_renglones?: Json }
+        Returns: string
+      }
       proponer_fecha: {
         Args: {
           p_demorados?: Json
@@ -11767,6 +11991,10 @@ export type Database = {
         Returns: Json
       }
       reservar_venta: { Args: { p_pedido_id: string }; Returns: number }
+      resolver_cambio: {
+        Args: { p_cambio_id: string; p_confirma: boolean; p_nota?: string }
+        Returns: undefined
+      }
       saldo_en_ficha: {
         Args: {
           p_insumo_id: string

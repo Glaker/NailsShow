@@ -36,6 +36,7 @@ import {
   type Emisor,
   type FacturadoEmisor,
 } from '@/lib/consultasFacturacion';
+import { ProductosDelEmisor } from './ProductosDelEmisor';
 import { BadgeAmbiente } from './FacturacionPedido';
 
 const pesos = (n: number) => `$ ${numero(n, 2)}`;
@@ -149,6 +150,7 @@ export function Emisores() {
               <AvisoTope
                 facturado={(facturado.data ?? []).find((f) => f.emisor_id === e.id)}
               />
+              <ProductosDelEmisor cuit={e.cuit_emisor} />
               {puede ? (
                 <Group gap="sm">
                   <Button variant="light" onClick={() => setEditando(e)}>

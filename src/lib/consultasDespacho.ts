@@ -464,6 +464,12 @@ export type EmisionFacturaX =
       descuentos?: { general: number; porProducto: Record<string, number> };
     }
   | {
+      /** De un pedido, con productos agregados, quitados o de regalo. */
+      pedidoId: string;
+      bonificacionGeneral: number;
+      renglones: RenglonFacturaX[];
+    }
+  | {
       canal: Canal;
       clienteId: string | null;
       cliente: string;
@@ -480,25 +486,31 @@ export function useEmitirFacturaX() {
     mutationFn: async (a: EmisionFacturaX) => {
       const { data, error } = await comercial().rpc(
         'emitir_factura_x',
-        'pedidoId' in a
+        'pedidoId' in a && 'renglones' in a
           ? {
               p_pedido_id: a.pedidoId,
-              p_cantidades: a.cantidades,
-              ...(a.descuentos
-                ? {
-                    p_bonificacion_general: a.descuentos.general,
-                    p_bonificaciones: a.descuentos.porProducto,
-                  }
-                : {}),
-            }
-          : {
-              p_canal: a.canal,
-              ...(a.clienteId ? { p_cliente_id: a.clienteId } : {}),
-              p_cliente: a.cliente,
-              p_condicion_venta: a.condicionVenta,
               p_bonificacion_general: a.bonificacionGeneral,
               p_renglones: a.renglones as unknown as Json,
-            },
+            }
+          : 'pedidoId' in a
+            ? {
+                p_pedido_id: a.pedidoId,
+                p_cantidades: a.cantidades,
+                ...(a.descuentos
+                  ? {
+                      p_bonificacion_general: a.descuentos.general,
+                      p_bonificaciones: a.descuentos.porProducto,
+                    }
+                  : {}),
+              }
+            : {
+                p_canal: a.canal,
+                ...(a.clienteId ? { p_cliente_id: a.clienteId } : {}),
+                p_cliente: a.cliente,
+                p_condicion_venta: a.condicionVenta,
+                p_bonificacion_general: a.bonificacionGeneral,
+                p_renglones: a.renglones as unknown as Json,
+              },
       );
       if (error) throw error;
       return data as unknown as ResultadoFacturaX & { numero: string; total: number };

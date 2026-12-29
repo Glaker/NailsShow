@@ -484,7 +484,7 @@ await prueba('en homologación no baja stock', async () => {
 await db.exec('reset role');
 await q(`update comercial.configuracion_fiscal set vigente=false`);
 await como('gg@x');
-const real = await emisor('PRODUCCION', '30715187821');
+const real = await emisor('PRODUCCION', '30717978575');
 await como('mati@x');
 let pe, fe;
 await prueba('en producción, autorizada tampoco mueve stock', async () => {

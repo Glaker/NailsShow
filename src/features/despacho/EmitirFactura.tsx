@@ -16,7 +16,7 @@ import {
   Table,
   Text,
 } from '@mantine/core';
-import { IconPlus, IconPrinter, IconTrash } from '@tabler/icons-react';
+import { IconGift, IconPlus, IconPrinter, IconTrash } from '@tabler/icons-react';
 import { useIsMutating } from '@tanstack/react-query';
 import { FacturaArca } from '@/features/comercial/FacturaArca';
 import { useTieneRol } from '@/features/auth/sesion';
@@ -54,7 +54,7 @@ export interface DestinoFactura {
     cliente: string;
     condicion: string | null;
     general?: number;
-    lineas: Linea[];
+    lineas: Omit<Linea, 'clave'>[];
   };
 }
 
@@ -184,7 +184,7 @@ function FacturaX({
   return pedidoId ? (
     <DesdePedido pedidoId={pedidoId} enviando={emitir.isPending} enviar={enviar} />
   ) : (
-    <SinPedido enviando={emitir.isPending} enviar={enviar} inicial={inicial} />
+    <Lineas enviando={emitir.isPending} enviar={enviar} inicial={inicial} />
   );
 }
 
@@ -221,6 +221,7 @@ function DesdePedido({ pedidoId, enviando, enviar }: Envio & { pedidoId: string 
   const propuestos = useDescuentosDePedido(pedidoId);
   const [cambios, setCambios] = useState<Cantidades | null>(null);
   const [otros, setOtros] = useState<DescuentosX | null>(null);
+  const [libre, setLibre] = useState(false);
   if (renglones.isLoading || propuestos.isLoading) return <Skeleton h={200} />;
   if (renglones.isError || propuestos.isError)
     return (
@@ -233,8 +234,49 @@ function DesdePedido({ pedidoId, enviando, enviar }: Envio & { pedidoId: string 
     cambios ?? Object.fromEntries(lista.map((r) => [r.producto_id, pendiente(r)]));
   const van = elegidas(cantidades);
   const descuentos = otros ?? propuestos.data!;
+  if (libre)
+    return (
+      <Lineas
+        pedidoId={pedidoId}
+        enviando={enviando}
+        enviar={enviar}
+        inicial={{
+          canal: 'MAYORISTA',
+          cliente: '',
+          condicion: null,
+          general: Number(descuentos.general) || 0,
+          lineas: Object.entries(van).map(([id, cantidad]) => {
+            const d = descuentos.porProducto[id];
+            const final = lista.find((r) => r.producto_id === id)?.precio_iva ?? 0;
+            const conLista =
+              (d?.lista ?? 0) * (1 - (Number(d?.bonificacion) || 0) / 100) * cantidad;
+            // Lo acordado con el cliente tiene un importe justo: el porcentaje, que va
+            // con dos decimales, no lo da. Ahí va el precio final.
+            const justo =
+              !otros &&
+              !Number(descuentos.general) &&
+              Math.abs(conLista - final * cantidad) >= 0.01;
+            return {
+              producto_id: id,
+              cantidad,
+              precio: justo ? final : (d?.lista ?? 0),
+              bonificacion: justo ? 0 : (d?.bonificacion ?? 0),
+            };
+          }),
+        }}
+      />
+    );
   return (
     <Stack gap="md">
+      <Button
+        size="md"
+        variant="light"
+        leftSection={<IconPlus size={18} />}
+        style={{ alignSelf: 'flex-start' }}
+        onClick={() => setLibre(true)}
+      >
+        Agregar, cambiar o regalar productos
+      </Button>
       <CantidadesPedido
         renglones={lista}
         cantidades={cantidades}
@@ -289,17 +331,21 @@ function DesdePedido({ pedidoId, enviando, enviar }: Envio & { pedidoId: string 
 }
 
 interface Linea {
+  /** Un producto puede ir dos veces: cobrado y de regalo. */
+  clave: number;
   producto_id: string;
   cantidad: number | string;
   precio: number | string;
   bonificacion: number | string;
 }
 
-function SinPedido({
+/** Los productos de una X, a elección: sin pedido, o los que salen de verdad de uno. */
+function Lineas({
+  pedidoId,
   enviando,
   enviar,
   inicial,
-}: Envio & { inicial: DestinoFactura['inicial'] }) {
+}: Envio & { pedidoId?: string; inicial: DestinoFactura['inicial'] }) {
   const productos = useProductos();
   const clientes = useClientes();
   const precios = useListaMayorista();
@@ -307,14 +353,15 @@ function SinPedido({
   const [cliente, setCliente] = useState(inicial?.cliente ?? '');
   const [condicion, setCondicion] = useState<string | null>(inicial?.condicion ?? null);
   const [general, setGeneral] = useState<number | string>(inicial?.general ?? 0);
-  const [lineas, setLineas] = useState<Linea[]>(inicial?.lineas ?? []);
+  const [lineas, setLineas] = useState<Linea[]>(() =>
+    (inicial?.lineas ?? []).map((l, clave) => ({ ...l, clave })),
+  );
 
   // Los productos de un tercero no los vende Nail Show.
   const propios = (productos.data ?? []).filter((p) => !p.tercero_id);
   const porId = new Map(propios.map((p) => [p.id, p]));
-  const usados = new Set(lineas.map((l) => l.producto_id));
-  const cambiar = (id: string, c: Partial<Linea>) =>
-    setLineas((ls) => ls.map((l) => (l.producto_id === id ? { ...l, ...c } : l)));
+  const cambiar = (clave: number, c: Partial<Linea>) =>
+    setLineas((ls) => ls.map((l) => (l.clave === clave ? { ...l, ...c } : l)));
   const subtotal = (l: Linea) =>
     Math.round(
       Number(l.cantidad) * Number(l.precio) * (1 - Number(l.bonificacion) / 100) * 100,
@@ -344,6 +391,7 @@ function SinPedido({
     setLineas((ls) => [
       ...ls,
       {
+        clave: Math.max(-1, ...ls.map((l) => l.clave)) + 1,
         producto_id: id,
         cantidad: 1,
         precio: p ? p.precio_promo * p.unidades_pack : '',
@@ -354,36 +402,45 @@ function SinPedido({
 
   return (
     <Stack gap="md">
-      <SegmentedControl
-        size="md"
-        value={canal}
-        onChange={(v) => setCanal(v as Canal)}
-        data={[
-          { value: 'MAYORISTA', label: 'Mayorista' },
-          { value: 'EDUCADORES', label: 'Educadores' },
-          { value: 'MINORISTA', label: 'Minorista' },
-        ]}
-      />
-      <Group grow align="flex-start">
-        <Autocomplete
-          size="md"
-          label="Cliente"
-          placeholder="Del padrón, o escribí el nombre"
-          data={[...new Set((clientes.data ?? []).map((c) => c.razon_social))]}
-          limit={30}
-          maxLength={200}
-          value={cliente}
-          onChange={setCliente}
-        />
-        <Select
-          size="md"
-          label="Condición de venta (opcional)"
-          data={FORMAS_PAGO}
-          clearable
-          value={condicion}
-          onChange={setCondicion}
-        />
-      </Group>
+      {pedidoId ? (
+        <Text size="sm" c="dimmed">
+          Poné lo que sale de verdad: el stock baja por estos productos. El pedido queda
+          como está.
+        </Text>
+      ) : (
+        <>
+          <SegmentedControl
+            size="md"
+            value={canal}
+            onChange={(v) => setCanal(v as Canal)}
+            data={[
+              { value: 'MAYORISTA', label: 'Mayorista' },
+              { value: 'EDUCADORES', label: 'Educadores' },
+              { value: 'MINORISTA', label: 'Minorista' },
+            ]}
+          />
+          <Group grow align="flex-start">
+            <Autocomplete
+              size="md"
+              label="Cliente"
+              placeholder="Del padrón, o escribí el nombre"
+              data={[...new Set((clientes.data ?? []).map((c) => c.razon_social))]}
+              limit={30}
+              maxLength={200}
+              value={cliente}
+              onChange={setCliente}
+            />
+            <Select
+              size="md"
+              label="Condición de venta (opcional)"
+              data={FORMAS_PAGO}
+              clearable
+              value={condicion}
+              onChange={setCondicion}
+            />
+          </Group>
+        </>
+      )}
       <Select
         size="md"
         label="Agregar producto"
@@ -392,9 +449,10 @@ function SinPedido({
         limit={50}
         leftSection={<IconPlus size={18} />}
         value={null}
-        data={propios
-          .filter((p) => !usados.has(p.id))
-          .map((p) => ({ value: p.id, label: `${p.codigo_interno} · ${p.nombre}` }))}
+        data={propios.map((p) => ({
+          value: p.id,
+          label: `${p.codigo_interno} · ${p.nombre}`,
+        }))}
         onChange={agregar}
         disabled={productos.isLoading || precios.isLoading}
       />
@@ -416,7 +474,7 @@ function SinPedido({
                 const p = porId.get(l.producto_id);
                 const cod = p?.codigo_interno ?? '';
                 return (
-                  <Table.Tr key={l.producto_id}>
+                  <Table.Tr key={l.clave}>
                     <Table.Td>
                       <Text size="sm" fw={600}>
                         {cod}
@@ -434,7 +492,7 @@ function SinPedido({
                         allowNegative={false}
                         aria-label={`Cantidad de ${cod}`}
                         value={l.cantidad}
-                        onChange={(v) => cambiar(l.producto_id, { cantidad: v })}
+                        onChange={(v) => cambiar(l.clave, { cantidad: v })}
                       />
                     </Table.Td>
                     <Table.Td>
@@ -448,7 +506,7 @@ function SinPedido({
                         prefix="$ "
                         aria-label={`Precio de ${cod}`}
                         value={l.precio}
-                        onChange={(v) => cambiar(l.producto_id, { precio: v })}
+                        onChange={(v) => cambiar(l.clave, { precio: v })}
                       />
                     </Table.Td>
                     <Table.Td>
@@ -463,24 +521,38 @@ function SinPedido({
                         hideControls
                         aria-label={`Bonificación de ${cod}`}
                         value={l.bonificacion}
-                        onChange={(v) => cambiar(l.producto_id, { bonificacion: v })}
+                        onChange={(v) => cambiar(l.clave, { bonificacion: v })}
                       />
                     </Table.Td>
                     <Table.Td ta="right">$ {numero(subtotal(l), 2)}</Table.Td>
                     <Table.Td>
-                      <ActionIcon
-                        size="lg"
-                        variant="subtle"
-                        color="red"
-                        aria-label={`Quitar ${cod}`}
-                        onClick={() =>
-                          setLineas((ls) =>
-                            ls.filter((x) => x.producto_id !== l.producto_id),
-                          )
-                        }
-                      >
-                        <IconTrash size={18} />
-                      </ActionIcon>
+                      <Group gap={4} wrap="nowrap">
+                        <ActionIcon
+                          size="lg"
+                          variant={Number(l.bonificacion) === 100 ? 'filled' : 'subtle'}
+                          aria-label={`Regalo ${cod}`}
+                          aria-pressed={Number(l.bonificacion) === 100}
+                          title="Regalo: sale sin cobrar"
+                          onClick={() =>
+                            cambiar(l.clave, {
+                              bonificacion: Number(l.bonificacion) === 100 ? 0 : 100,
+                            })
+                          }
+                        >
+                          <IconGift size={18} />
+                        </ActionIcon>
+                        <ActionIcon
+                          size="lg"
+                          variant="subtle"
+                          color="red"
+                          aria-label={`Quitar ${cod}`}
+                          onClick={() =>
+                            setLineas((ls) => ls.filter((x) => x.clave !== l.clave))
+                          }
+                        >
+                          <IconTrash size={18} />
+                        </ActionIcon>
+                      </Group>
                     </Table.Td>
                   </Table.Tr>
                 );
@@ -515,10 +587,16 @@ function SinPedido({
           </Stack>
         </Group>
       ) : null}
+      {pedidoId ? (
+        <SalidasAMano
+          productos={[...new Set(lineas.map((l) => l.producto_id))]}
+          codigoDe={(id) => porId.get(id)?.codigo_interno ?? ''}
+        />
+      ) : null}
       <BotonEmitir
         enviando={enviando}
         falta={
-          !cliente.trim()
+          !pedidoId && !cliente.trim()
             ? 'Falta el cliente.'
             : lineas.length === 0
               ? 'Agregá al menos un producto.'
@@ -527,6 +605,14 @@ function SinPedido({
                 : null
         }
         alTocar={() => {
+          const renglones = lineas.map((l) => ({
+            producto_id: l.producto_id,
+            cantidad: Number(l.cantidad),
+            precio: Number(l.precio),
+            bonificacion: Number(l.bonificacion) || 0,
+          }));
+          const bonificacionGeneral = Number(general) || 0;
+          if (pedidoId) return enviar({ pedidoId, bonificacionGeneral, renglones });
           const homonimos = (clientes.data ?? []).filter(
             (c) => c.razon_social === cliente.trim(),
           );
@@ -536,13 +622,8 @@ function SinPedido({
             clienteId: homonimos.length === 1 ? homonimos[0]!.id : null,
             cliente: cliente.trim(),
             condicionVenta: condicion ?? '',
-            bonificacionGeneral: Number(general) || 0,
-            renglones: lineas.map((l) => ({
-              producto_id: l.producto_id,
-              cantidad: Number(l.cantidad),
-              precio: Number(l.precio),
-              bonificacion: Number(l.bonificacion) || 0,
-            })),
+            bonificacionGeneral,
+            renglones,
           });
         }}
       />
