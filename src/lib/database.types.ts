@@ -822,7 +822,7 @@ export type Database = {
           anulado_en: string | null
           anulado_por: string | null
           cliente_id: string
-          cuenta_id: string
+          cuenta_id: string | null
           deuda: string
           empresa: string | null
           fecha: string
@@ -831,6 +831,7 @@ export type Database = {
           medio: Database["comercial"]["Enums"]["medio_pago_enum"]
           motivo_anulacion: string | null
           observacion: string | null
+          pedido_id: string | null
           referencia: string | null
           registrado_en: string
           registrado_por: string
@@ -840,7 +841,7 @@ export type Database = {
           anulado_en?: string | null
           anulado_por?: string | null
           cliente_id: string
-          cuenta_id: string
+          cuenta_id?: string | null
           deuda?: string
           empresa?: string | null
           fecha?: string
@@ -849,6 +850,7 @@ export type Database = {
           medio: Database["comercial"]["Enums"]["medio_pago_enum"]
           motivo_anulacion?: string | null
           observacion?: string | null
+          pedido_id?: string | null
           referencia?: string | null
           registrado_en?: string
           registrado_por?: string
@@ -857,7 +859,7 @@ export type Database = {
           anulado_en?: string | null
           anulado_por?: string | null
           cliente_id?: string
-          cuenta_id?: string
+          cuenta_id?: string | null
           deuda?: string
           empresa?: string | null
           fecha?: string
@@ -866,6 +868,7 @@ export type Database = {
           medio?: Database["comercial"]["Enums"]["medio_pago_enum"]
           motivo_anulacion?: string | null
           observacion?: string | null
+          pedido_id?: string | null
           referencia?: string | null
           registrado_en?: string
           registrado_por?: string
@@ -898,6 +901,62 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_saldos_fondos"
             referencedColumns: ["cuenta_id"]
+          },
+          {
+            foreignKeyName: "cobros_cliente_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobros_cliente_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "cobros_cliente_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "cobros_cliente_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "cobros_cliente_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_pendientes_despacho"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "cobros_cliente_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobros_cliente_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["pedido_stock_id"]
+          },
+          {
+            foreignKeyName: "cobros_cliente_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_pedidas"
+            referencedColumns: ["pedido_id"]
           },
         ]
       }
@@ -3115,6 +3174,7 @@ export type Database = {
           deposito_devolucion_id: string | null
           emisor_datos: NonNullable<Json>
           emitida_por: string
+          es_pago: boolean
           estado: Database["comercial"]["Enums"]["estado_factura_enum"]
           factura_asociada_id: string | null
           factura_externa_id: string | null
@@ -3154,6 +3214,7 @@ export type Database = {
           deposito_devolucion_id?: string | null
           emisor_datos: NonNullable<Json>
           emitida_por?: string
+          es_pago?: boolean
           estado?: Database["comercial"]["Enums"]["estado_factura_enum"]
           factura_asociada_id?: string | null
           factura_externa_id?: string | null
@@ -3192,6 +3253,7 @@ export type Database = {
           deposito_devolucion_id?: string | null
           emisor_datos?: NonNullable<Json>
           emitida_por?: string
+          es_pago?: boolean
           estado?: Database["comercial"]["Enums"]["estado_factura_enum"]
           factura_asociada_id?: string | null
           factura_externa_id?: string | null
@@ -3367,6 +3429,7 @@ export type Database = {
           concepto: string | null
           deposito_id: string
           emisor_cuit: string
+          es_pago: boolean
           factura_x_asociada_id: string | null
           fecha: string
           id: string
@@ -3392,6 +3455,7 @@ export type Database = {
           concepto?: string | null
           deposito_id: string
           emisor_cuit?: string
+          es_pago?: boolean
           factura_x_asociada_id?: string | null
           fecha: string
           id?: string
@@ -3416,6 +3480,7 @@ export type Database = {
           concepto?: string | null
           deposito_id?: string
           emisor_cuit?: string
+          es_pago?: boolean
           factura_x_asociada_id?: string | null
           fecha?: string
           id?: string
@@ -8850,6 +8915,7 @@ export type Database = {
           comprobante: string | null
           deuda: string | null
           emisor_cuit: string | null
+          es_pago: boolean | null
           factura_x_id: string | null
           fecha: string | null
           numero: string | null
@@ -11498,6 +11564,15 @@ export type Database = {
           p_solicitud_id?: string
         }
         Returns: string
+      }
+      registrar_recibo: {
+        Args: {
+          p_fecha?: string
+          p_importe: number
+          p_observacion?: string
+          p_pedido_id: string
+        }
+        Returns: Json
       }
       registrar_resultado_factura: {
         Args: {

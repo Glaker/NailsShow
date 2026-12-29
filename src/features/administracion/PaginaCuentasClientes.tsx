@@ -123,7 +123,10 @@ export function PaginaCuentasClientes() {
             {pesos(
               sinCliente.reduce(
                 (a, f) =>
-                  a + (f.comprobante === 'NOTA_CREDITO' ? -1 : 1) * Number(f.total),
+                  a +
+                  // Una A o B que es un pago resta; su nota, suma.
+                  ((f.comprobante === 'NOTA_CREDITO') !== (f.es_pago === true) ? -1 : 1) *
+                    Number(f.total),
                 0,
               ),
             )}{' '}
@@ -361,11 +364,13 @@ function FichaCliente({
                     <Text size="sm">
                       {m.movimiento === 'COBRO'
                         ? `Cobro · ${(m.detalle_tipo ?? '').toLowerCase()}`
-                        : m.movimiento === 'SALDO_INICIAL'
-                          ? 'Saldo inicial'
-                          : m.movimiento === 'PASO_A_ARCA'
-                            ? 'Factura X que pasó a ARCA'
-                            : `${NOMBRE_COMPROBANTE[m.movimiento as Factura['comprobante']]} ${m.detalle_tipo}`}
+                        : m.movimiento === 'RECIBO'
+                          ? 'Recibo'
+                          : m.movimiento === 'SALDO_INICIAL'
+                            ? 'Saldo inicial'
+                            : m.movimiento === 'PASO_A_ARCA'
+                              ? 'Factura X que pasó a ARCA'
+                              : `${NOMBRE_COMPROBANTE[m.movimiento as Factura['comprobante']]} ${m.detalle_tipo}`}
                     </Text>
                     <Text size="xs" c="dimmed">
                       {empresas.nombre(m.empresa)}

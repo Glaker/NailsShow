@@ -492,7 +492,7 @@ export const useFacturasXSinCliente = () =>
     lista(['facturas-x-sin-cliente'], () =>
       comercial()
         .from('v_facturas_x_cuenta')
-        .select('factura_x_id, tipo, numero, cliente, total, comprobante')
+        .select('factura_x_id, tipo, numero, cliente, total, comprobante, es_pago')
         .is('cliente_id', null),
     ),
   );
@@ -545,6 +545,7 @@ const ORIGEN: Record<string, string> = {
   COMPROBANTE: 'Facturas y comprobantes',
   PASO_A_ARCA: 'Facturas X que pasaron a ARCA',
   COBRO: 'Cobros',
+  RECIBO: 'Recibos',
   PAGO: 'Pagos',
 };
 
@@ -614,6 +615,33 @@ export const useRegistrarCobro = () =>
       ),
     'Cobro registrado.',
   );
+
+/** El cliente pagó: baja su deuda y nada más (D-deuda-por-x-1). */
+export function useRegistrarRecibo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (r: {
+      pedidoId: string;
+      importe: number;
+      fecha: string;
+      detalle: string;
+    }) => {
+      const { data, error } = await comercial().rpc('registrar_recibo', {
+        p_pedido_id: r.pedidoId,
+        p_importe: r.importe,
+        p_fecha: r.fecha,
+        ...(r.detalle.trim() && { p_observacion: r.detalle.trim() }),
+      });
+      if (error) throw error;
+      return data as unknown as { recibo_id: string; cliente_id: string; saldo: number };
+    },
+    onSuccess: () => {
+      invalidar(qc);
+      avisarExito('Recibo cargado: bajó la deuda.');
+    },
+    onError: avisarError,
+  });
+}
 
 /* ------------------------- Solicitudes de pago -------------------------- */
 

@@ -345,20 +345,26 @@ export function SeccionFactura({
     (f) => f.comprobante === 'FACTURA' && f.estado === 'PENDIENTE',
   );
   const lineas = porFacturar.data ?? [];
-  const yaBajo = deStock.data ?? [];
+  // Una A o B que es un pago no bajó stock (D-deuda-por-x-1).
+  const yaBajo = (deStock.data ?? []).filter((f) => !f.es_pago);
   // Autorizada de verdad y sin su baja de stock: aquella vez no se pudo.
   const sinDescontar =
     deVenta &&
     autorizada?.ambiente === 'PRODUCCION' &&
+    !autorizada.es_pago &&
     deStock.isSuccess &&
     yaBajo.length === 0;
 
   const abierto = ['CONFIRMADO', 'EN_PRODUCCION', 'CUMPLIDO'].includes(pedido.estado);
   // Con una de ARCA en curso o sin su baja de stock, primero se resuelve esa.
   const puedeX =
-    deVenta && !pendiente && !sinDescontar && lineas.some((r) => r.pedido > r.facturado);
+    deVenta &&
+    (!pendiente || pendiente.es_pago) &&
+    !sinDescontar &&
+    lineas.some((r) => r.pedido > r.facturado);
   const tipos = [
-    ...(autorizada ? [] : (['ARCA'] as const)),
+    // Con la A o B ya hecha, queda el recibo.
+    ...(autorizada && !deVenta ? [] : (['ARCA'] as const)),
     ...(puedeX ? (['X'] as const) : []),
   ];
 
@@ -386,7 +392,11 @@ export function SeccionFactura({
                 disabled={!abierto || renglones.length === 0}
                 onClick={() => setEmitiendo(true)}
               >
-                {pendiente ? 'Reintentar emisión' : 'Emitir factura'}
+                {pendiente
+                  ? 'Reintentar emisión'
+                  : autorizada && !puedeX
+                    ? 'Cargar recibo'
+                    : 'Emitir factura'}
               </Button>
             ) : null}
           </Group>
@@ -420,7 +430,6 @@ export function SeccionFactura({
                 ) : null}{' '}
               </Text>
             ))}
-            {autorizada ? null : '· La factura de ARCA no lo vuelve a bajar.'}
           </Text>
         ) : null}
         {sinDescontar ? (
@@ -590,6 +599,7 @@ export function SeccionFactura({
                                     id: f.id,
                                     titulo: `${nombreComprobante(f)} ${numeroComprobante(f)}`,
                                     deDebito: f.comprobante === 'NOTA_DEBITO',
+                                    esPago: f.es_pago,
                                   })
                                 }
                               >
@@ -662,8 +672,11 @@ export function SeccionFactura({
               ? 'Una factura autorizada no se modifica: se anula y se hace otra. '
               : ''}
             Se emite una nota de crédito por el total (
-            {pesos(Number(anulando?.importe_total ?? 0))}) y el stock vuelve. No se puede
-            deshacer.{' '}
+            {pesos(Number(anulando?.importe_total ?? 0))}) y{' '}
+            {anulando?.es_pago
+              ? 'el cliente vuelve a deber ese importe'
+              : 'el stock vuelve'}
+            . No se puede deshacer.{' '}
             {corregir
               ? 'Cuando ARCA la autorice, se abre la factura nueva.'
               : 'El pedido se puede volver a facturar.'}

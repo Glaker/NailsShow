@@ -7,12 +7,33 @@ import type { TutorialDef } from './tipos';
  * vuelve a ver quien ya había visto el anterior.
  */
 export const TUTORIAL_FACTURAR: TutorialDef = {
-  id: 'novedades-facturar-2026-12-29',
+  id: 'novedades-facturar-2026-12-29-recibo',
   titulo: 'Lo nuevo al facturar',
   roles: ['DESPACHO', 'VENTAS', 'ADMINISTRACION', 'GERENCIA', 'GERENCIA_PRODUCCION'],
   abrirEn: '/despacho',
   botonEn: ['/despacho'],
   pasos: [
+    {
+      titulo: 'Qué hace cada comprobante',
+      resumen: 'La X es la venta. La A, la B y el recibo son el pago.',
+      pasos: [
+        'Factura X: suma la deuda del cliente y baja el stock.',
+        'Factura A o B: baja la deuda. No mueve stock.',
+        'Recibo: solo baja la deuda. No sale PDF.',
+        'Si vendés solo con B, hacé también la X: si no, el stock no baja.',
+      ],
+    },
+    {
+      titulo: 'Cargar un recibo',
+      resumen: 'Para cuando el cliente pagó y no se le hace factura.',
+      pasos: [
+        'En la fila del pedido tocá «Emitir factura» y elegí «Factura A, B o recibo».',
+        'Al lado de Nail Show y Athene, tocá «Recibo».',
+        'Poné cuánto pagó: ves cuánto debía y cuánto queda. Tocá «Cargar recibo».',
+        'Por un mismo pago va una sola cosa: recibo, cobro, o factura A o B.',
+        'Si te equivocaste, Administración o Ventas lo anula en la cuenta del cliente.',
+      ],
+    },
     {
       titulo: 'Cambiar descuentos en la X',
       resumen: 'Si el descuento cambió después del pedido, se corrige al facturar.',
@@ -44,7 +65,7 @@ export const TUTORIAL_FACTURAR: TutorialDef = {
       titulo: 'Factura A o B de Athene',
       resumen: 'Sale con un solo concepto: «PRODUCTOS DE BELLEZA PARA UÑAS».',
       pasos: [
-        'Elegí «Factura A o B» y después Athene.',
+        'Elegí «Factura A, B o recibo» y después Athene.',
         'Elegí la fecha: hoy o hasta 5 días atrás.',
         'El importe es el total de los productos y cantidades que elijas.',
       ],
