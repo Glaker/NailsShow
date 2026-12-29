@@ -585,7 +585,7 @@ export function refrescarTrasEmitir(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: ['facturas'] });
   void qc.invalidateQueries({ queryKey: ['pedidos'] });
   void qc.invalidateQueries({ queryKey: ['pedido'] });
-  // La autorizada en producción baja el stock (D-factura-x-app-1); su nota lo devuelve.
+  // La de un pedido que no es de venta mueve stock; la A o B de venta, la deuda.
   invalidarFacturasVenta(qc);
   invalidarAdministracion(qc);
 }

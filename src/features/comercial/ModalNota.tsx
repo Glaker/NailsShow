@@ -34,6 +34,8 @@ export interface DestinoNota {
   titulo: string;
   /** Sobre una nota de débito: solo crédito por importe. */
   deDebito?: boolean;
+  /** A o B de una venta: bajó la deuda y no movió stock (D-deuda-por-x-1). */
+  esPago?: boolean;
 }
 
 const pesos = (n: number) => `$ ${numero(n, 2)}`;
@@ -222,9 +224,11 @@ function Formulario({
                       {c === 'NOTA_CREDITO' ? 'Nota de crédito' : 'Nota de débito'}
                     </Text>
                     <Text size="xs">
-                      {c === 'NOTA_CREDITO'
-                        ? 'El cliente debe menos'
-                        : 'El cliente debe más'}
+                      {c === 'NOTA_DEBITO'
+                        ? 'El cliente debe más'
+                        : destino.esPago
+                          ? 'Deshace el pago: vuelve a deberlo'
+                          : 'El cliente debe menos'}
                     </Text>
                   </Stack>
                 </Button>
@@ -234,16 +238,19 @@ function Formulario({
           {comprobante && !destino.deDebito ? (
             <Radio.Group label="¿Por qué?" value={concepto} onChange={setConcepto}>
               <Stack gap="xs" mt="xs">
-                {CONCEPTOS[comprobante].map((c) => (
-                  <Radio
-                    key={c.value}
-                    size="md"
-                    value={c.value}
-                    label={c.label}
-                    description={c.detalle}
-                    disabled={confirmando}
-                  />
-                ))}
+                {CONCEPTOS[comprobante]
+                  // La A o B de una venta no movió stock: eso vuelve con la nota de la X.
+                  .filter((c) => !(destino.esPago && c.value === 'DEVOLUCION_UTIL'))
+                  .map((c) => (
+                    <Radio
+                      key={c.value}
+                      size="md"
+                      value={c.value}
+                      label={c.label}
+                      description={c.detalle}
+                      disabled={confirmando}
+                    />
+                  ))}
               </Stack>
             </Radio.Group>
           ) : null}

@@ -2259,3 +2259,9 @@ D-notas-y-saldos-1. Prueba: `probar_notas_y_saldos.mjs`.
 elige el proveedor (o se da de alta) y se sugieren tipo, punto de venta,
 empresa, concepto, plazo de vencimiento y alícuota de su última factura. Número
 e importes nunca. Sin migración.
+
+## Deuda por la X y recibos (2026-12-29) — `20261229130000`
+
+La X suma la deuda y baja el stock; la A y la B de una venta bajan la deuda; el
+recibo, al lado de Nail Show y Athene, solo baja la deuda. D-deuda-por-x-1.
+Pruebas: `probar_emitir_factura_x.mjs` y `probar_notas_y_saldos.mjs`.

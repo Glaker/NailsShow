@@ -45,7 +45,7 @@
         "GERENCIA",
         "GERENCIA_PRODUCCION"
       ],
-      "queEs": "Acá se registra lo que salió de verdad. Las facturas son lo único que baja el stock real: Mayorista (con pedido o sin él), Educadores (factura J o X) y Minorista (C, B o X de mostrador). La factura X se puede emitir desde la app: se numera 00101-…, no va a ARCA y dice «Documento no válido como factura». «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas."
+      "queEs": "Acá se registra lo que salió de verdad. La factura X suma la deuda y baja el stock; la A y la B bajan la deuda y no mueven stock; el recibo solo baja la deuda. Una J o una C cargada también baja el stock. La factura X se puede emitir desde la app: se numera 00101-…, no va a ARCA y dice «Documento no válido como factura». «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas."
     },
     {
       "ruta": "/pedidos",
@@ -225,7 +225,7 @@
         "VENTAS",
         "GERENCIA_PRODUCCION"
       ],
-      "queEs": "Lo que nos debe cada cliente en cada empresa (Nail Show, Athene y Virginia, que es la X), con el total. Lo que tiene a favor va aparte. Tocá un saldo para abrir la ventana con el gráfico por empresa y de dónde sale. Las A/B, además, hace cuánto se deben: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas de crédito y cobros."
+      "queEs": "Lo que nos debe cada cliente en cada empresa (Nail Show, Athene y Virginia, que es la X), con el total. Lo que tiene a favor va aparte. Tocá un saldo para abrir la ventana con el gráfico por empresa y de dónde sale. Las A/B, además, hace cuánto se deben: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas, recibos y cobros. La X suma la deuda; la A y la B de una venta, los recibos y los cobros la bajan, en la cuenta de Virginia (X)."
     },
     {
       "ruta": "/tesoreria",
