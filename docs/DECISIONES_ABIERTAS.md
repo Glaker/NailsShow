@@ -2969,3 +2969,32 @@ quién lo confirmó. El riesgo es bajar dos veces el mismo pago. Si después se 
 saldo inicial, el recibo deja de restar: ese saldo ya lo incluye.
 
 Migración `20261229180000`.
+
+## Rama cargar-comprobante (número definitivo al integrar en main)
+
+### D-comprobante-pago-1 · El comprobante de pago se lee solo y lo verifica una persona — adoptada 2026-12-29
+
+**Pedido del codirector técnico.** En Despacho se adjunta la captura, el PDF o la foto con que
+pagó el cliente y el sistema prepara el documento que corresponde a la cuenta donde entró:
+
+| Entró en                           | Se hace                                  |
+| ---------------------------------- | ---------------------------------------- |
+| Athene del Plata                   | Factura A o B por concepto y por importe |
+| Nail Show                          | Factura A o B con productos habilitados  |
+| Rusvel (la vieja) o Abundemio Cash | Pago Fácil: recibo                       |
+
+- La letra la decide la base según el cliente (RN-57): a un consumidor final le toca B.
+- Nada se emite solo. Primero se verifican los datos y después se confirma la factura o el recibo.
+- El cliente lo elige la persona: quien pagó puede ser otro. Se sugiere por un pago anterior
+  desde esa cuenta, por documento o por nombre.
+- El pago va contra un pedido del cliente, como la factura y el recibo.
+- En Nail Show los productos no se eligen para llegar al importe: si no da justo, se avisa.
+- El archivo no se guarda dos veces. Otro archivo con el mismo número de operación, o un pago
+  igual del cliente, pide confirmar que no está cargado.
+- Una foto de más de 3 MB se achica antes de guardarla: lo que se archiva es esa copia.
+- Anulada la factura o el recibo, el mismo comprobante se puede volver a usar. El vínculo
+  anterior queda en `core.auditoria`.
+- La imagen la lee Claude (Anthropic) desde la Edge Function `leer-comprobante`. Si falla, los
+  datos se cargan a mano. Modelo: `claude-opus-5-6`; se cambia con `COMPROBANTES_MODELO`.
+
+Migración `20261229190000`. Pruebas: `probar_comprobante_pago.mjs` y `comprobante_pago.test.ts`.

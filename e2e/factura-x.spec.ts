@@ -167,6 +167,7 @@ async function abrir(
     clientes: [
       {
         id: 'c1',
+        activo: true,
         razon_social: 'Comercio de prueba',
         tipo_documento: 'CUIT',
         numero_documento: '30711111111',
@@ -947,3 +948,108 @@ for (const ancho of [390, 1280])
       ],
     });
   });
+
+/** PNG de 1×1: alcanza para dibujarlo. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+async function cargarComprobante(
+  page: Page,
+  leido: Record<string, unknown> | null,
+  rpc: Record<string, unknown> = {},
+  cuit = '30717978575',
+) {
+  const guardados: Record<string, unknown>[] = [];
+  const enviado = await abrir(page, '/despacho', POR_FACTURAR, cuit, false, {
+    'leer-comprobante': { leido },
+    v_comprobantes_pago: null,
+    guardar_comprobante_pago: (b: Record<string, unknown>) => {
+      guardados.push(b);
+      return 'cp1';
+    },
+    ...rpc,
+  });
+  await page.route('**/storage/v1/object/comprobantes-pago/**', (r) =>
+    r.request().method() === 'GET'
+      ? r.fulfill({ body: PNG, contentType: 'image/png' })
+      : r.fulfill({ json: { Key: 'k' } }),
+  );
+  await page.getByRole('button', { name: 'Cargar comprobante' }).click();
+  const modal = page.getByRole('dialog');
+  const elegir = page.waitForEvent('filechooser');
+  await modal.getByLabel('Comprobante', { exact: true }).click();
+  await (await elegir).setFiles({ name: 'pago.png', mimeType: 'image/png', buffer: PNG });
+  return { modal, guardados, enviado };
+}
+const LEIDO = {
+  pagador: 'Otra persona',
+  pagador_cuit: '20301112223',
+  monto: 500000,
+  fecha: dia(-1),
+  banco: 'Mercado Pago',
+  operacion: '123',
+  destinatario: 'ATHENE DEL PLATA SRL',
+  destino: 'ATHENE',
+};
+
+test('comprobante de Athene: se verifica y sigue la factura por ese importe', async ({
+  page,
+}) => {
+  const { modal, guardados } = await cargarComprobante(page, LEIDO);
+  const seguir = modal.getByRole('button', { name: 'Los datos están bien, seguir' });
+  await expect(modal.getByLabel('Importe')).toHaveValue('$ 500.000');
+  // Pagó otra persona: el cliente se elige a mano.
+  await expect(seguir).toBeDisabled();
+  await modal.getByLabel('¿De qué cliente es el pago?').fill('Comercio');
+  await page.getByRole('option', { name: /Comercio de prueba/ }).click();
+  await captura(page, 'comprobante-verificar');
+  await seguir.click();
+  await expect(modal.getByLabel('¿Cuánto pagó el cliente?')).toHaveValue('$ 500.000');
+  await expect(modal.getByLabel('¿Cuánto pagó el cliente?')).toBeDisabled();
+  await expect(modal.getByLabel('Fecha de la factura')).toHaveValue(dia(-1));
+  await expect(modal.getByRole('button', { name: /Emitir factura A/ })).toBeEnabled();
+  await captura(page, 'comprobante-factura');
+  expect(guardados).toEqual([
+    expect.objectContaining({
+      p_destino: 'ATHENE',
+      p_pedido_id: 'v1',
+      p_importe: 500000,
+      p_fecha: dia(-1),
+      p_pagador: 'Otra persona',
+      p_operacion: '123',
+      p_otro_pago: false,
+    }),
+  ]);
+});
+
+test('comprobante de Pago Fácil: recibo por lo verificado', async ({ page }) => {
+  let recibo: unknown;
+  const { modal } = await cargarComprobante(
+    page,
+    {
+      ...LEIDO,
+      pagador: 'COMERCIO DE PRUEBA',
+      destinatario: 'RUSVEL SRL',
+      destino: 'PAGO_FACIL',
+    },
+    {
+      recibo_de_comprobante: (b: unknown) => {
+        recibo = b;
+        return { recibo_id: 'k1', cliente_id: 'c1', saldo: 0 };
+      },
+    },
+  );
+  await expect(modal.getByText(/Sugerido porque coincide el nombre/)).toBeVisible();
+  await modal.getByRole('button', { name: 'Los datos están bien, seguir' }).click();
+  await modal.getByRole('button', { name: 'Cargar recibo' }).click();
+  await expect(modal.getByText('Recibo cargado', { exact: true })).toBeVisible();
+  expect(recibo).toEqual({ p_id: 'cp1', p_observacion: 'Mercado Pago · op. 123' });
+});
+
+test('comprobante que no se pudo leer: se completa a mano', async ({ page }) => {
+  const { modal } = await cargarComprobante(page, null);
+  await expect(modal.getByText(/completá los datos a mano/)).toBeVisible();
+  await expect(modal.getByRole('button', { name: /seguir/ })).toBeDisabled();
+  await expect(modal.getByText('Elegí en qué cuenta entró.')).toBeVisible();
+});

@@ -168,10 +168,10 @@ export function sugerirComprobante(comprobantes: ComprobanteProveedorRow[]) {
 const ALMACEN = 'comprobantes-proveedor';
 
 /** Sube el documento con su huella como nombre. Si ya estaba, es el mismo archivo. */
-async function subirAdjunto(archivo: File): Promise<string> {
+export async function subirAdjunto(archivo: File, almacen = ALMACEN): Promise<string> {
   const { ruta, mime } = await rutaAdjunto(archivo);
   const { error } = await supabase.storage
-    .from(ALMACEN)
+    .from(almacen)
     .upload(ruta, archivo, { contentType: mime });
   if (error && !/already exists|duplicate/i.test(error.message)) {
     throw new Error(`No se pudo guardar el documento: ${error.message}`);
@@ -180,13 +180,13 @@ async function subirAdjunto(archivo: File): Promise<string> {
 }
 
 /** El documento guardado, para verlo en la app. */
-export function useAdjunto(ruta: string | null) {
+export function useAdjunto(ruta: string | null, almacen = ALMACEN) {
   return useQuery({
-    queryKey: ['adjunto-comprobante', ruta],
+    queryKey: ['adjunto-comprobante', almacen, ruta],
     enabled: ruta !== null,
     staleTime: Infinity,
     queryFn: async () => {
-      const { data, error } = await supabase.storage.from(ALMACEN).download(ruta!);
+      const { data, error } = await supabase.storage.from(almacen).download(ruta!);
       if (error) throw error;
       return new File([data], ruta!, { type: data.type });
     },

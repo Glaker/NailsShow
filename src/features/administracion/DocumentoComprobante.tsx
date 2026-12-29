@@ -132,13 +132,32 @@ export function AdjuntarComprobante({
 export function ModalDocumento({
   ruta,
   titulo,
+  almacen,
   onCerrar,
 }: {
   ruta: string | null;
   titulo: string;
+  /** Por defecto, el de proveedores. */
+  almacen?: string;
   onCerrar: () => void;
 }) {
-  const archivo = useAdjunto(ruta);
+  return (
+    <Modal opened={ruta !== null} onClose={onCerrar} title={titulo} size="xl" centered>
+      <Documento ruta={ruta} titulo={titulo} almacen={almacen} />
+    </Modal>
+  );
+}
+
+export function Documento({
+  ruta,
+  titulo,
+  almacen,
+}: {
+  ruta: string | null;
+  titulo: string;
+  almacen?: string | undefined;
+}) {
+  const archivo = useAdjunto(ruta, almacen);
   const dibujo = useQuery({
     queryKey: ['adjunto-dibujado', ruta],
     enabled: archivo.data !== undefined,
@@ -147,7 +166,7 @@ export function ModalDocumento({
   });
   const error = archivo.error ?? dibujo.error;
   return (
-    <Modal opened={ruta !== null} onClose={onCerrar} title={titulo} size="xl" centered>
+    <>
       {error ? (
         <ErrorDeCarga error={error} />
       ) : dibujo.data ? (
@@ -175,6 +194,6 @@ export function ModalDocumento({
           <Text size="sm">Abriendo el documento…</Text>
         </Group>
       )}
-    </Modal>
+    </>
   );
 }
