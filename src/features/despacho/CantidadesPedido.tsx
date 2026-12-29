@@ -176,7 +176,7 @@ export function CantidadesPedido({
           </Text>
         </Group>
       ) : null}
-      <Text ta="right" fw={600}>
+      <Text ta="right" size="xl" fw={700}>
         Total con IVA: $ {numero(total, 2)}
       </Text>
     </>

@@ -235,6 +235,36 @@ for (const [caso, hojas] of [
     expect(await hojasPdf(page, `factura-${caso}`)).toBe(hojas);
   });
 
+for (const caso of ['larga', 'NC'] as const)
+  test(`Athene, ${caso}: un solo concepto por el total, en una hoja`, async ({
+    page,
+  }) => {
+    const f = CASOS[caso];
+    await abrir(
+      page,
+      { ...f, concepto_impreso: 'PRODUCTOS DE BELLEZA PARA UÑAS' },
+      '/facturas/f1/imprimir',
+    );
+    await expect(page.locator('.hoja-factura')).toHaveCount(1);
+    const filas = page.locator('.factura-renglones tbody tr');
+    await expect(filas).toHaveCount(1);
+    const total = f.importe_total.toLocaleString('es-AR', { minimumFractionDigits: 2 });
+    await expect(filas.locator('td')).toHaveText([
+      '',
+      'PRODUCTOS DE BELLEZA PARA UÑAS',
+      '1',
+      'unidad',
+      `$ ${total}`,
+      '0 %',
+      '21 %',
+      `$ ${total}`,
+    ]);
+    if (process.env.CAPTURAS)
+      await page
+        .locator('.hoja-factura')
+        .screenshot({ path: `test-results/hoja-athene-${caso}.png` });
+  });
+
 test('una pendiente no se imprime por la dirección ni ofrece el botón', async ({
   page,
 }) => {

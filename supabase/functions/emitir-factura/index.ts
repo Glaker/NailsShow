@@ -2,7 +2,8 @@
  * Edge Function `emitir-factura`: emite la factura electrónica ARCA de un
  * pedido a través de Afip SDK.
  *
- * POST { "pedido_id": "<uuid>", "emisor_id"?: "<uuid>" }       factura
+ * POST { "pedido_id": "<uuid>", "emisor_id"?: "<uuid>", "cantidades"?: { … },
+ *        "fecha"?: "AAAA-MM-DD" }                               factura
  * POST { "nota_credito_de": "<factura uuid>", "motivo": "…" }   nota de crédito
  * POST { "nota_credito_externa": { … }, "motivo": "…" }         nota de crédito
  *      sobre una factura de Holistor: se consulta la original en ARCA antes de
@@ -138,6 +139,8 @@ async function manejar(req: Request): Promise<Response> {
     emisor_id?: string;
     /** Pedido de venta: {producto_id: cantidad}. La base la topea en lo pedido. */
     cantidades?: unknown;
+    /** Fecha de la factura (AAAA-MM-DD); sin ella, hoy. El rango lo valida la base. */
+    fecha?: string;
     nota_credito_de?: string;
     nota_credito_externa?: unknown;
     nota?: unknown;
@@ -172,6 +175,10 @@ async function manejar(req: Request): Promise<Response> {
     (externa !== undefined && !esNotaCreditoExterna(externa, ES_UUID)) ||
     (nota !== undefined && !esNotaPorParte(nota, ES_UUID)) ||
     (entrada.cantidades !== undefined && !sonCantidades(entrada.cantidades, ES_UUID)) ||
+    (entrada.fecha !== undefined &&
+      !(
+        typeof entrada.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entrada.fecha)
+      )) ||
     (entrada.motivo !== undefined &&
       (typeof entrada.motivo !== 'string' || entrada.motivo.length > 500))
   )
@@ -260,11 +267,12 @@ async function manejar(req: Request): Promise<Response> {
               p_factura_id: entrada.nota_credito_de,
               p_motivo: entrada.motivo ?? '',
             })
-          : entrada.cantidades !== undefined
+          : entrada.cantidades !== undefined || entrada.fecha !== undefined
             ? await db.rpc('preparar_factura_venta', {
                 p_pedido_id: entrada.pedido_id,
                 p_emisor_id: entrada.emisor_id ?? null,
-                p_cantidades: entrada.cantidades,
+                p_cantidades: entrada.cantidades ?? null,
+                ...(entrada.fecha && { p_fecha: entrada.fecha }),
               })
             : await db.rpc('preparar_factura', {
                 p_pedido_id: entrada.pedido_id,
