@@ -119,13 +119,13 @@ const autorizar = async (f) => {
 
 let fa;
 await prueba(
-  'Athene: un concepto en la hoja; renglones y stock, los productos',
+  'Athene: un concepto en la hoja; los renglones, los productos; sin mover stock',
   async () => {
     const [s, d] = [await saldo(), await dia(-3)];
     fa = await preparar(await pedido(), athene, 4, d);
     igual(await hoja(fa), { c: CONCEPTO, d, t: 4840, r: [['101', 4]] });
     await autorizar(fa);
-    igual(await saldo(), s - 4);
+    igual(await saldo(), s);
   },
 );
 const p2 = await pedido();

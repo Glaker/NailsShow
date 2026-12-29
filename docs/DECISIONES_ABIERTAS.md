@@ -2878,3 +2878,29 @@ la tarjeta corporativa y sus impuestos».
   registra el pago al banco de esos consumos, para que no queden dos veces.
 
 Migraciones `20261229140000` y `20261229150000`.
+
+### D-deuda-por-x-1 · Qué hace cada comprobante de venta — adoptada 2026-12-29
+
+**Pedido.** La factura X aumenta la deuda y baja el stock; la A y la B bajan la deuda
+y no mueven stock; un «Recibo» nuevo solo baja la deuda, sin PDF.
+
+**Decidido.**
+
+- Vale para la A o B de un pedido de venta y para la A o B cargada desde un PDF. La
+  pone la base en `es_pago`; las notas siguen a su factura.
+- Lo ya cargado queda como estaba, y corregir una factura vieja no la cambia de regla.
+- El pedido nombra solo la A y la B: una C o una J cargada sigue bajando stock.
+- La deuda la hace la X, así que A, B y recibo bajan la cuenta X del cliente.
+- Una nota de crédito sobre una A o B devuelve la deuda. Si vuelve mercadería, la nota
+  se hace sobre la X.
+- El recibo es un cobro sin cuenta de Tesorería, atado al pedido. Se anula, no se borra.
+- La A o B lleva productos del pedido, hasta lo pedido.
+
+**No se hace.** Armar la A o B con productos que el cliente no compró, ajustando
+cantidades y bonificaciones para llegar a lo que pagó: el comprobante informado a ARCA
+no describiría la operación.
+
+**A confirmar.** Una B de mostrador ya no baja el stock: esa venta necesita su X. Con el
+estudio contable, si un pago sin entrega puede facturarse como «Anticipo a cuenta».
+
+Migración `20261229130000`.

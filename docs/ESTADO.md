@@ -2268,3 +2268,9 @@ el banco por la tarjeta corporativa, renglón por renglón). Faltan aplicar las 
 migraciones, juntas y antes que el front. `database.types.ts` se completó a mano según la
 migración: regenerarlo con `npm run db:types` después de aplicarla.
 D-ajustes-proveedores-1. Prueba: `probar_ajustes_proveedor.mjs`.
+
+## Deuda por la X y recibos (2026-12-29) — `20261229130000`
+
+La X suma la deuda y baja el stock; la A y la B de una venta bajan la deuda; el
+recibo, al lado de Nail Show y Athene, solo baja la deuda. D-deuda-por-x-1.
+Pruebas: `probar_emitir_factura_x.mjs` y `probar_notas_y_saldos.mjs`.

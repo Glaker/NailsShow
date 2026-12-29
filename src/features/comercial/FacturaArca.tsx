@@ -5,7 +5,7 @@ import {
   Anchor,
   Button,
   Group,
-  Select,
+  SimpleGrid,
   Skeleton,
   Stack,
   Text,
@@ -17,7 +17,6 @@ import { mensajeError } from '@/lib/consultas';
 import { fecha as textoFecha, fechaISO, numero } from '@/lib/formato';
 import { usePedido, useRenglonesPedido } from '@/lib/consultasComercial';
 import {
-  TEXTO_CONDICION,
   claseFactura,
   emisorSugerido,
   formatearCuit,
@@ -38,16 +37,20 @@ import {
   type Cantidades,
 } from '@/features/despacho/CantidadesPedido';
 import { AvisoTope } from './Emisores';
+import { Recibo } from './Recibo';
 
 /** Athene factura por concepto. Lo decide la base; acá solo se avisa (D-factura-concepto-1). */
 const CUIT_ATHENE = '30717978575';
 /** Lo que acepta ARCA para productos; la base valida lo mismo. */
 const DIAS_ATRAS = 5;
 
+const RECIBO = 'RECIBO';
+
 /**
- * Factura A o B de un pedido (C si el emisor es monotributista): a nombre de
- * quién, qué cantidades y lo que contestó ARCA, también cuando rechaza. La
- * emite la Edge Function; la letra la decide la base (RN-57).
+ * El cliente pagó (D-deuda-por-x-1): Factura A o B a nombre de una empresa, o un
+ * recibo. De la factura (C si el emisor es monotributista) se elige a nombre de
+ * quién y qué cantidades, y se muestra lo que contestó ARCA, también cuando
+ * rechaza. La emite la Edge Function; la letra la decide la base (RN-57).
  */
 export function FacturaArca({
   pedidoId,
@@ -127,11 +130,15 @@ export function FacturaArca({
   );
   if (autorizada)
     return (
-      <Alert color="blue" variant="light">
-        El pedido ya tiene la {nombreComprobante(autorizada)}{' '}
-        {numeroComprobante(autorizada)}. Para hacer otra, primero anulala con nota de
-        crédito desde el pedido.
-      </Alert>
+      <Stack gap="md">
+        <Alert color="blue" variant="light">
+          El pedido ya tiene la {nombreComprobante(autorizada)}{' '}
+          {numeroComprobante(autorizada)}. Para hacer otra, primero anulala con nota de
+          crédito desde el pedido.
+          {deVenta ? ' Si el cliente hizo otro pago, cargá un recibo.' : ''}
+        </Alert>
+        {deVenta ? <Recibo pedido={pedido} alTerminar={alTerminar} /> : null}
+      </Stack>
     );
 
   const pendiente = lista.find(
@@ -147,12 +154,8 @@ export function FacturaArca({
       : vigentes.find((e) => e.id === (emisorElegido ?? sugerido?.emisor.id));
 
   const lineas = porFacturar.data ?? [];
-  const yaFacturado = lineas.some((x) => x.facturado > 0);
   const cantidades =
-    cambios ??
-    Object.fromEntries(
-      lineas.map((x) => [x.producto_id, yaFacturado ? x.facturado : x.pedido]),
-    );
+    cambios ?? Object.fromEntries(lineas.map((x) => [x.producto_id, x.pedido]));
   const van = elegidas(cantidades);
   const dia = new Date();
   const hoy = fechaISO(dia)!;
@@ -216,8 +219,50 @@ export function FacturaArca({
       onConfirm: enviar,
     });
 
+  const pestanias = [
+    ...(pendiente
+      ? [{ id: '', nombre: 'Factura en curso' }]
+      : vigentes.map((e) => ({
+          id: e.id,
+          nombre: e.razon_social ?? formatearCuit(e.cuit_emisor),
+        }))),
+    ...(deVenta ? [{ id: RECIBO, nombre: 'Recibo' }] : []),
+  ];
+  const conRecibo = emisorElegido === RECIBO;
+  const elegida = conRecibo ? RECIBO : pendiente ? '' : emisor?.id;
+  const elegir =
+    pestanias.length > 1 ? (
+      <Stack gap={6} role="group" aria-label="A nombre de">
+        <Text size="sm" fw={600}>
+          A nombre de
+        </Text>
+        <SimpleGrid cols={{ base: 1, xs: pestanias.length }} spacing="xs">
+          {pestanias.map((p) => (
+            <Button
+              key={p.id}
+              size="md"
+              variant={elegida === p.id ? 'filled' : 'default'}
+              aria-pressed={elegida === p.id}
+              disabled={emitir.isPending}
+              onClick={() => setEmisorElegido(p.id || null)}
+            >
+              {p.nombre}
+            </Button>
+          ))}
+        </SimpleGrid>
+      </Stack>
+    ) : null;
+  if (conRecibo)
+    return (
+      <Stack gap="md">
+        {elegir}
+        <Recibo pedido={pedido} alTerminar={alTerminar} />
+      </Stack>
+    );
+
   return (
     <Stack gap="md">
+      {elegir}
       {pendiente ? (
         <Alert color="estadoEnAnalisis" variant="light" title="Hay una factura en curso">
           No se supo qué contestó ARCA. «Reintentar» consulta si salió, y si no, la emite:
@@ -225,20 +270,6 @@ export function FacturaArca({
         </Alert>
       ) : (
         <>
-          {vigentes.length > 1 ? (
-            <Select
-              label="A nombre de"
-              placeholder="Elegí la empresa"
-              size="md"
-              allowDeselect={false}
-              data={vigentes.map((e) => ({
-                value: e.id,
-                label: `${e.razon_social ?? formatearCuit(e.cuit_emisor)} · ${TEXTO_CONDICION[e.condicion_iva]}`,
-              }))}
-              value={emisor?.id ?? null}
-              onChange={setEmisorElegido}
-            />
-          ) : null}
           {sugerido && emisor && sugerido.emisor.id !== emisor.id ? (
             <Alert
               color="yellow"
@@ -259,6 +290,12 @@ export function FacturaArca({
               Forma de pago del pedido: {pedido.forma_pago}.
             </Text>
           ) : null}
+          {deVenta && (cobros.data ?? []).length > 0 ? (
+            <Text size="sm" c="estadoEnAnalisis">
+              Este cliente ya tiene un cobro cargado. Si la factura es por ese mismo pago,
+              la deuda va a bajar dos veces: anulá antes el cobro en su cuenta.
+            </Text>
+          ) : null}
           <AvisoTope
             facturado={(facturado.data ?? []).find((f) => f.emisor_id === emisor?.id)}
           />
@@ -274,7 +311,7 @@ export function FacturaArca({
           {emisor?.cuit_emisor === CUIT_ATHENE ? (
             <Alert color="blue" variant="light" radius="md">
               En la factura va un solo concepto: PRODUCTOS DE BELLEZA PARA UÑAS. Los
-              productos de abajo definen el importe y lo que baja del stock.
+              productos de abajo definen el importe.
             </Alert>
           ) : null}
           {deVenta ? (
@@ -283,15 +320,12 @@ export function FacturaArca({
                 renglones={lineas}
                 cantidades={cantidades}
                 tope={(x) => x.pedido}
-                fijas={yaFacturado}
                 alCambiar={setCambios}
               />
               <Text size="sm" c="dimmed">
-                {yaFacturado
-                  ? 'Lleva las cantidades de la factura que ya bajó el stock; esta no lo mueve.'
-                  : real
-                    ? 'Al autorizarla ARCA, el stock baja por estas cantidades.'
-                    : 'En modo de prueba no baja stock.'}
+                Al autorizarla ARCA, baja la deuda del cliente por el total. No mueve
+                stock: eso lo hace la factura X. Por el mismo pago no cargues además un
+                recibo.
               </Text>
             </>
           ) : (

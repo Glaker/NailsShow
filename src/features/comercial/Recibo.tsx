@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { Alert, Button, Group, NumberInput, Stack, Text, TextInput } from '@mantine/core';
+import { fechaISO } from '@/lib/formato';
+import type { PedidoRow } from '@/lib/consultasComercial';
+import {
+  pesos,
+  saldoTexto,
+  useRegistrarRecibo,
+  useSaldosClientes,
+} from '@/lib/consultasAdministracion';
+
+/**
+ * El cliente pagó y no se le hace factura (D-deuda-por-x-1): baja su deuda y
+ * nada más. No sale PDF, no va a ARCA, no mueve stock ni Tesorería.
+ */
+export function Recibo({
+  pedido,
+  alTerminar,
+}: {
+  pedido: Pick<PedidoRow, 'id' | 'cliente' | 'cliente_id'>;
+  alTerminar: () => void;
+}) {
+  const saldos = useSaldosClientes();
+  const registrar = useRegistrarRecibo();
+  const hoy = fechaISO(new Date())!;
+  const [importe, setImporte] = useState<number | string>('');
+  const [fecha, setFecha] = useState(hoy);
+  const [detalle, setDetalle] = useState('');
+
+  if (registrar.data)
+    return (
+      <Stack gap="md">
+        <Alert color="estadoAprobado" variant="light" title="Recibo cargado">
+          {Number(registrar.data.saldo) < 0
+            ? `${pedido.cliente} quedó con ${saldoTexto(registrar.data.saldo)}.`
+            : `${pedido.cliente} ahora debe ${pesos(Number(registrar.data.saldo))}.`}
+        </Alert>
+        <Group justify="flex-end">
+          <Button size="md" onClick={alTerminar}>
+            Listo
+          </Button>
+        </Group>
+      </Stack>
+    );
+
+  const saldo = pedido.cliente_id
+    ? saldos.data?.find((s) => s.cliente_id === pedido.cliente_id)
+    : undefined;
+  const debe = Number(saldo?.saldo_x ?? 0);
+  const van = Number(importe) || 0;
+  const falta =
+    van <= 0
+      ? 'Poné cuánto pagó el cliente.'
+      : !fecha || fecha > hoy
+        ? 'La fecha no puede ser futura.'
+        : null;
+  return (
+    <Stack gap="md">
+      <NumberInput
+        size="lg"
+        label="¿Cuánto pagó el cliente?"
+        withAsterisk
+        min={0}
+        decimalScale={2}
+        thousandSeparator="."
+        decimalSeparator=","
+        prefix="$ "
+        hideControls
+        allowNegative={false}
+        disabled={registrar.isPending}
+        value={importe}
+        onChange={setImporte}
+      />
+      {saldos.isSuccess && pedido.cliente_id ? (
+        <Text size="sm">
+          Deuda de {pedido.cliente}: <b>{saldoTexto(debe)}</b>
+          {van > 0 ? (
+            <>
+              {' '}
+              → queda <b>{saldoTexto(Math.round((debe - van) * 100) / 100)}</b>
+            </>
+          ) : null}
+        </Text>
+      ) : null}
+      <Group grow align="flex-start">
+        <TextInput
+          type="date"
+          label="Fecha del pago"
+          size="md"
+          max={hoy}
+          value={fecha}
+          onChange={(e) => setFecha(e.currentTarget.value)}
+        />
+        <TextInput
+          label="Detalle (opcional)"
+          size="md"
+          value={detalle}
+          onChange={(e) => setDetalle(e.currentTarget.value)}
+        />
+      </Group>
+      <Text size="sm" c="dimmed">
+        Solo baja la deuda: no sale PDF, no va a ARCA y no mueve stock ni Tesorería. Si
+        ese pago ya está como cobro o como factura A o B, no lo cargues de nuevo.
+      </Text>
+      <Group justify="space-between" wrap="wrap">
+        <Text size="sm" c="dimmed">
+          {falta}
+        </Text>
+        <Button
+          size="md"
+          loading={registrar.isPending}
+          disabled={falta !== null}
+          onClick={() =>
+            registrar.mutate({ pedidoId: pedido.id, importe: van, fecha, detalle })
+          }
+        >
+          Cargar recibo
+        </Button>
+      </Group>
+    </Stack>
+  );
+}

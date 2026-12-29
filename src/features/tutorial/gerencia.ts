@@ -89,12 +89,11 @@ export const TUTORIAL_GERENCIA: TutorialDef = {
     },
     {
       titulo: 'Despacho: facturas X',
-      resumen:
-        'Acá se registra lo que salió de verdad: cargar la factura baja el stock real.',
+      resumen: 'Acá se registra lo que salió de verdad: la factura X baja el stock real.',
       pasos: [
         'Tocá «Cargar factura» y elegí el PDF. Se lee en tu dispositivo y no se guarda.',
         'Elegí el canal: Mayorista, Educadores o Minorista. En Mayorista, revisá que el pedido sea el correcto.',
-        'Tocá «Cargar factura y descontar stock».',
+        'Tocá «Cargar factura y descontar stock». Una A o B no mueve stock: baja la deuda.',
         '«Pedidos despachados» muestra los que ya salieron y «Facturas cargadas» todas las facturas.',
       ],
       ruta: '/despacho',

@@ -59,8 +59,8 @@ export interface DestinoFactura {
 }
 
 /**
- * Emitir una factura (D-factura-x-app-1): A o B por ARCA, o la X interna, que
- * no va a ARCA. No viene ninguna elegida: que una real no salga por costumbre.
+ * Emitir una factura (D-factura-x-app-1): la X interna, que suma la deuda y baja
+ * el stock; o la A o B por ARCA y el recibo, que bajan la deuda (D-deuda-por-x-1). No viene ninguna elegida: que una real no salga por costumbre.
  */
 export function EmitirFactura({
   destino,
@@ -104,7 +104,9 @@ export function EmitirFactura({
                   onClick={() => setElegido(o.tipo)}
                 >
                   <Stack gap={0} align="center">
-                    <Text fw={700}>{o.nombre}</Text>
+                    <Text fw={700} style={{ whiteSpace: 'normal' }}>
+                      {o.nombre}
+                    </Text>
                     <Text size="xs" style={{ whiteSpace: 'normal' }}>
                       {o.detalle}
                     </Text>
@@ -123,8 +125,8 @@ export function EmitirFactura({
             <FacturaArca pedidoId={destino.pedidoId} alTerminar={salir} />
           ) : tipo === 'ARCA' ? (
             <Alert color="blue" variant="light">
-              La A o B se hace desde un pedido: buscalo en la lista y tocá «Emitir
-              factura» en su fila.
+              La A, la B y el recibo se hacen desde un pedido: buscalo en la lista y tocá
+              «Emitir factura» en su fila.
             </Alert>
           ) : null}
         </Stack>
@@ -136,10 +138,14 @@ export function EmitirFactura({
 const OPCIONES: { tipo: Tipo; nombre: string; detalle: string }[] = [
   {
     tipo: 'ARCA',
-    nombre: 'Factura A o B',
-    detalle: 'Va a ARCA. La letra sale del cliente',
+    nombre: 'Factura A, B o recibo',
+    detalle: 'El cliente pagó: baja su deuda. No mueve stock',
   },
-  { tipo: 'X', nombre: 'Factura X', detalle: 'Interna, no va a ARCA' },
+  {
+    tipo: 'X',
+    nombre: 'Factura X',
+    detalle: 'Sale mercadería: suma la deuda y baja el stock',
+  },
 ];
 
 function FacturaX({

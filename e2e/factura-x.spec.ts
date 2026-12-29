@@ -123,6 +123,7 @@ interface Enviado {
   x?: unknown;
   arca?: unknown;
   nota?: unknown;
+  recibo?: unknown;
   conciliacion?: unknown;
   movimiento?: unknown;
 }
@@ -323,6 +324,10 @@ async function abrir(
       enviado.movimiento = route.request().postDataJSON();
       return route.fulfill({ status: 201, json: null });
     }
+    if (nombre === 'registrar_recibo') {
+      enviado.recibo = route.request().postDataJSON();
+      return route.fulfill({ json: { recibo_id: 'k1', cliente_id: 'c1', saldo: -700 } });
+    }
     if (nombre === 'emitir_factura_x') {
       enviado.x = route.request().postDataJSON();
       return route.fulfill({ json: RESULTADO });
@@ -470,7 +475,7 @@ for (const [ruta, donde] of [
     // Nada elegido de entrada: no se emite una real por costumbre.
     await expect(modal.getByLabel('Facturar de 101')).toHaveCount(0);
     if (ruta === '/despacho') await captura(page, 'elegir-tipo');
-    await modal.getByRole('button', { name: /Factura A o B/ }).click();
+    await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
     await expect(
       modal.getByText('Es una prueba: no tiene validez fiscal.'),
     ).toBeVisible();
@@ -503,7 +508,7 @@ test('Athene: avisa que va un solo concepto y manda la fecha elegida', async ({
   );
   await page.getByRole('button', { name: 'Emitir factura' }).last().click();
   const modal = page.getByRole('dialog', { name: /Emitir factura/ });
-  await modal.getByRole('button', { name: /Factura A o B/ }).click();
+  await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
   await expect(
     modal.getByText('un solo concepto: PRODUCTOS DE BELLEZA PARA UÑAS'),
   ).toBeVisible();
@@ -526,15 +531,41 @@ test('Athene: avisa que va un solo concepto y manda la fecha elegida', async ({
   });
 });
 
-test('con una X previa, la A o B copia sus cantidades', async ({ page }) => {
+test('con una X previa, la A o B lleva lo que se elija', async ({ page }) => {
   await abrir(page, '/pedidos/v1');
   await page.getByRole('button', { name: 'Emitir factura' }).click();
   const modal = page.getByRole('dialog', { name: /Emitir factura/ });
-  await modal.getByRole('button', { name: /Factura A o B/ }).click();
+  await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
   const campo = modal.getByLabel('Facturar de 101');
-  await expect(campo).toHaveValue('4');
-  await expect(campo).toBeDisabled();
+  await expect(campo).toHaveValue('10');
+  await expect(campo).toBeEnabled();
 });
+
+for (const ancho of [390, 1280])
+  test(`recibo desde Despacho, a ${ancho} px: baja la deuda y nada más`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    const enviado = await abrir(page, '/despacho');
+    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+    await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
+    await captura(page, `pestanias-${ancho}`);
+    await modal.getByRole('button', { name: 'Recibo', exact: true }).click();
+    const cargar = modal.getByRole('button', { name: 'Cargar recibo' });
+    await expect(cargar).toBeDisabled();
+    await modal.getByLabel('¿Cuánto pagó el cliente?').fill('500');
+    await expect(modal.getByText(/queda/)).toContainText('$ 700 a favor');
+    await captura(page, `recibo-${ancho}`);
+    await cargar.click();
+    await expect(modal.getByText('Recibo cargado', { exact: true })).toBeVisible();
+    expect(enviado.recibo).toEqual({
+      p_pedido_id: 'v1',
+      p_importe: 500,
+      p_fecha: dia(0),
+    });
+    expect([enviado.x, enviado.arca]).toEqual([undefined, undefined]);
+  });
 
 for (const ancho of [820, 1280])
   test(`tocar el saldo muestra de dónde sale, a ${ancho} px`, async ({ page }) => {
@@ -687,6 +718,6 @@ test('la X avisa lo que ya salió a mano', async ({ page }) => {
 test('el tutorial de lo nuevo se abre solo la primera vez', async ({ page }) => {
   await abrir(page, '/despacho', POR_FACTURAR, '20409378472', true);
   const dialogo = page.getByRole('dialog');
-  await expect(dialogo.getByText('Cambiar descuentos en la X')).toBeVisible();
+  await expect(dialogo.getByText('Qué hace cada comprobante')).toBeVisible();
   await captura(page, 'tutorial-facturar');
 });

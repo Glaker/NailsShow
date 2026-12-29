@@ -4,7 +4,7 @@ const NADA_SE_BORRA =
   'Nada se borra: si algo se cargó mal, se corrige con otro registro que lo anula.';
 
 const EMITIR_X_PEDIDO =
-  '«Emitir factura», en la fila del pedido: elegí «Factura A o B» (va a ARCA) o «Factura X» (interna). Si algo no sale o sale menos, cambiá la cantidad en «Facturar». En la X, si el descuento cambió, corregí el «% Bonif.» de cada producto y la «Bonificación general %». El stock baja por lo facturado y el pedido queda despachado.';
+  '«Emitir factura», en la fila del pedido: elegí «Factura X» si sale mercadería (suma la deuda y baja el stock), o «Factura A, B o recibo» si el cliente pagó (baja la deuda y no mueve stock). En la X, si algo no sale o sale menos, cambiá la cantidad en «Facturar». Si el descuento cambió, corregí el «% Bonif.» de cada producto y la «Bonificación general %». Con la X el stock baja por lo facturado y el pedido queda despachado.';
 const EMITIR_X_SIN_PEDIDO =
   '«Emitir factura» (arriba), para una X sin pedido: elegí «Factura X», el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y su bonificación, poné la «Bonificación general %» si hay, y tocá «Emitir y descontar stock». Sale de Berna.';
 const CARGAR_PDF =
@@ -12,7 +12,9 @@ const CARGAR_PDF =
 const VER_Y_ANULAR =
   'En «Facturas cargadas»: «Ver / imprimir» abre las X hechas en la app: dicen de qué depósito salió, y el descuento del pedido va al pie, aparte del de cada producto. «Anular» deshace una factura.';
 const EMITIR_DESDE_PEDIDO =
-  'En el pedido, sección «Factura», «Emitir factura»: elegí «Factura A o B» (va a ARCA) o «Factura X» (interna), y corregí las cantidades si algo no sale. Si ya hay una X, la A o B lleva esas mismas cantidades.';
+  'En el pedido, sección «Factura», «Emitir factura»: elegí «Factura X» si sale mercadería, o «Factura A, B o recibo» si el cliente pagó, y corregí las cantidades.';
+const RECIBO =
+  'Recibo: en «Factura A, B o recibo» tocá la pestaña «Recibo», poné cuánto pagó el cliente y tocá «Cargar recibo». Solo baja la deuda: no sale PDF ni mueve stock o Tesorería. No cargues un recibo y además una A o B (o un cobro) por el mismo pago.';
 
 const NOTAS =
   '«Nota de crédito o débito»: elegí por qué. Crédito: devolvió mercadería útil (vuelve al stock), fallada (no vuelve) o ajuste de precio. Débito: intereses, diferencia de precio, cheque rechazado o gastos, o flete.';
@@ -108,10 +110,11 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
 
   '/despacho': {
     queEs:
-      'Acá se registra lo que salió de verdad. Las facturas son lo único que baja el stock real: Mayorista (con pedido o sin él), Educadores (factura J o X) y Minorista (C, B o X de mostrador). La factura X se puede emitir desde la app: se numera 00101-…, no va a ARCA y dice «Documento no válido como factura». «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas.',
+      'Acá se registra lo que salió de verdad. La factura X suma la deuda y baja el stock; la A y la B bajan la deuda y no mueven stock; el recibo solo baja la deuda. Una J o una C cargada también baja el stock. La factura X se puede emitir desde la app: se numera 00101-…, no va a ARCA y dice «Documento no válido como factura». «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas.',
     porRol: {
       DESPACHO: [
         EMITIR_X_PEDIDO,
+        RECIBO,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF + ' El PDF se lee en tu dispositivo y no se guarda.',
         'Si un producto queda en negativo, contá cuántos hay de verdad y cargalo ahí mismo: el stock queda como lo contaste.',
@@ -123,6 +126,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ],
       VENTAS: [
         EMITIR_X_PEDIDO,
+        RECIBO,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
         'El stock que ves al reservar es orientativo: el real baja con la factura.',
@@ -133,6 +137,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ],
       ADMINISTRACION: [
         EMITIR_X_PEDIDO,
+        RECIBO,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
         VER_Y_ANULAR,
@@ -142,6 +147,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ],
       GERENCIA_PRODUCCION: [
         EMITIR_X_PEDIDO,
+        RECIBO,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
         'Si un producto queda en negativo, cargá el conteo ahí mismo.',
@@ -152,6 +158,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ],
       GERENCIA: [
         EMITIR_X_PEDIDO,
+        RECIBO,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
         VER_Y_ANULAR,
@@ -161,10 +168,10 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ],
     },
     aTener: [
-      'Emitir o cargar una factura baja el stock: revisá las cantidades antes.',
+      'La X baja el stock: revisá las cantidades antes. Si solo cargás una A o una B, el stock no se mueve: la mercadería sale con la X.',
       'Una factura no se carga dos veces: letra y número no se repiten en el mismo emisor.',
       'Los códigos que no están en el catálogo quedan anotados pero no mueven stock.',
-      'Una factura X con notas de crédito o de débito no se anula ni se pasa a ARCA: primero anulá las notas.',
+      'Una factura X con notas de crédito o de débito no se anula: primero anulá las notas.',
     ],
   },
   '/armado': {
@@ -273,13 +280,13 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       '«Emisores»: los datos que se imprimen, el punto de venta de cada canal y el tope del monotributo. Los cambia Gerencia o el Administrador del sistema. Un emisor nuevo queda «Sin activar» hasta que se lo active; en producción, recién cuando su certificado está cargado.',
       '«A nombre de» se elige en cada factura. Si el cliente ya pagó, se sugiere el emisor de la cuenta donde entró la plata (se define en Tesorería, al editar la cuenta). Si elegís otro, avisa pero no lo impide.',
       '«Fecha de la factura»: es la de hoy y se puede elegir hasta 5 días atrás, pero no antes que la última factura del mismo tipo y punto de venta.',
-      'A nombre de Athene, la hoja lleva un solo concepto, «PRODUCTOS DE BELLEZA PARA UÑAS», por el total. Los productos y cantidades que elegís definen ese importe y son los que bajan del stock.',
+      'A nombre de Athene, la hoja lleva un solo concepto, «PRODUCTOS DE BELLEZA PARA UÑAS», por el total. Los productos y cantidades que elegís definen ese importe.',
       '«Ver / imprimir» abre la hoja con el QR de ARCA para imprimirla o guardarla como PDF. Solo en las autorizadas, con los datos del día en que se emitió.',
       'Antes de emitir, completá domicilio, localidad y provincia en «Clientes», y la forma de pago del pedido: después no se pueden agregar.',
       'La nota de crédito sobre una factura de Holistor se verifica en ARCA: si la factura no existe, no está autorizada, es de otro cliente o el importe la supera, no se emite. Resta en la cuenta del cliente si la factura es anterior al saldo inicial o está cargada en la app. Si quedó «En curso», tocá «Reintentar» en su fila.',
       'Una factura autorizada no se edita ni se borra: se anula en el pedido con «Anular con nota de crédito» y se vuelve a facturar.',
-      'Cuando ARCA autoriza una factura real, el stock baja una sola vez: si el pedido ya tenía una factura que lo bajó, no vuelve a bajar. Si quedó sin bajar, en el pedido aparece «Descontar stock».',
-      'En el pedido: «Anular» acredita la factura entera y devuelve el stock; «Corregir» hace eso y abre una nueva; «Nota de crédito o débito» cambia solo una parte.',
+      'La A o la B de un pedido de venta baja la deuda del cliente cuando ARCA la autoriza, y no mueve stock: eso lo hace la factura X.',
+      'En el pedido: «Anular» acredita la factura entera y el cliente vuelve a deber ese importe; «Corregir» hace eso y abre una nueva; «Nota de crédito o débito» cambia solo una parte.',
       'Una nota de crédito por mercadería fallada o por ajuste de precio no mueve stock.',
       'Si aparece el aviso de «homologación», son pruebas contra ARCA, sin validez fiscal.',
     ],
@@ -437,7 +444,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
 
   '/cuentas-clientes': {
     queEs:
-      'Lo que nos debe cada cliente en cada empresa (Nail Show, Athene y Virginia, que es la X), con el total. Lo que tiene a favor va aparte. Tocá un saldo para abrir la ventana con el gráfico por empresa y de dónde sale. Las A/B, además, hace cuánto se deben: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas de crédito y cobros.',
+      'Lo que nos debe cada cliente en cada empresa (Nail Show, Athene y Virginia, que es la X), con el total. Lo que tiene a favor va aparte. Tocá un saldo para abrir la ventana con el gráfico por empresa y de dónde sale. Las A/B, además, hace cuánto se deben: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas, recibos y cobros. La X suma la deuda; la A y la B de una venta, los recibos y los cobros la bajan, en la cuenta de Virginia (X).',
     porRol: {
       ADMINISTRACION: [
         'Tocá un cliente, o usá «Ir a un cliente», para ver su cuenta; filtrá por período con «Desde» y «Hasta».',

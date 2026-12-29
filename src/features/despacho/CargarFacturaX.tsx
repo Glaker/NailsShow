@@ -221,6 +221,8 @@ export function CargarFacturaX({
   };
 
   const pedido = pedidos.find((p) => p.id === pedidoId);
+  // Lo decide la base; una que reemplaza a otra de antes sigue como aquella.
+  const esPago = !!factura && ['A', 'B'].includes(factura.tipo) && !actualizable;
 
   return (
     <Modal
@@ -241,9 +243,11 @@ export function CargarFacturaX({
             {actualizar.isSuccess
               ? 'La factura anterior quedó anulada y se cargó esta. '
               : ''}
-            {mayorista
-              ? `El stock bajó por lo facturado, lo reservado que no salió quedó libre y el pedido ${pedido?.numero ?? ''} quedó despachado.`
-              : `El stock de ${(factura && nombreDeposito(factura)) ?? 'Berna'} bajó por lo facturado.`}
+            {resultado.es_pago
+              ? 'Baja la deuda del cliente. El stock no se movió: si salió mercadería, hacé la factura X.'
+              : mayorista
+                ? `El stock bajó por lo facturado, lo reservado que no salió quedó libre y el pedido ${pedido?.numero ?? ''} quedó despachado.`
+                : `El stock de ${(factura && nombreDeposito(factura)) ?? 'Berna'} bajó por lo facturado.`}
           </Alert>
           <ConteoNegativos resultado={resultado} alTerminar={salir} />
         </Stack>
@@ -344,8 +348,9 @@ export function CargarFacturaX({
               />
               {!mayorista ? (
                 <Text size="sm" c="dimmed">
-                  Sin pedido: lo facturado baja del stock de{' '}
-                  {nombreDeposito(factura) ?? 'Berna'}.
+                  {esPago
+                    ? 'Sin pedido.'
+                    : `Sin pedido: lo facturado baja del stock de ${nombreDeposito(factura) ?? 'Berna'}.`}
                 </Text>
               ) : null}
               {canal === 'MAYORISTA' ? (
@@ -355,7 +360,10 @@ export function CargarFacturaX({
                   searchable
                   placeholder="Elegí el pedido de esta factura"
                   data={[
-                    { value: SIN_PEDIDO, label: 'Sin pedido (solo descuenta stock)' },
+                    {
+                      value: SIN_PEDIDO,
+                      label: esPago ? 'Sin pedido' : 'Sin pedido (solo descuenta stock)',
+                    },
                     ...pedidos.map((p) => ({
                       value: p.id,
                       label: `${p.numero} · ${p.cliente}${p.entregado_en ? ' (ya despachado)' : ''}`,
@@ -365,7 +373,13 @@ export function CargarFacturaX({
                   onChange={setPedidoElegido}
                 />
               ) : null}
-              {pedido?.entregado_en ? (
+              {esPago ? (
+                <Alert color="blue" variant="light">
+                  La A y la B bajan la deuda del cliente y no mueven stock. Si salió
+                  mercadería, hacé además la factura X.
+                </Alert>
+              ) : null}
+              {pedido?.entregado_en && !esPago ? (
                 <Text size="sm" c="dimmed">
                   Pedido ya despachado: la factura corrige contra lo que salió (lo de más
                   baja, lo de menos vuelve al stock).
@@ -399,6 +413,10 @@ export function CargarFacturaX({
                           {!c.enCatalogo ? (
                             <Badge color="red" variant="light">
                               no está en el catálogo
+                            </Badge>
+                          ) : esPago ? (
+                            <Badge color="gray" variant="light">
+                              no mueve stock
                             </Badge>
                           ) : !mayorista ? (
                             <Badge color="azul" variant="light">
@@ -484,7 +502,7 @@ export function CargarFacturaX({
                         )
                   }
                 >
-                  Cargar factura y descontar stock
+                  {esPago ? 'Cargar factura' : 'Cargar factura y descontar stock'}
                 </Button>
               </Group>
             </>

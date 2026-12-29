@@ -132,6 +132,8 @@ export interface ResultadoFacturaX {
   deposito_id: string;
   negativos: NegativoFacturaX[];
   sin_catalogo: string | null;
+  /** Una A o B: bajó la deuda y no movió stock (D-deuda-por-x-1). */
+  es_pago?: boolean;
 }
 
 export const invalidarFacturasVenta = (qc: ReturnType<typeof useQueryClient>) => {
@@ -301,7 +303,9 @@ export function useCargarFacturaX() {
       avisarExito(
         r.negativos.length
           ? `Factura cargada. Productos en negativo: ${r.negativos.length}. Contalos.`
-          : 'Factura cargada: el stock bajó.',
+          : r.es_pago
+            ? 'Factura cargada: bajó la deuda. El stock no se movió.'
+            : 'Factura cargada: el stock bajó.',
       );
     },
     onError: avisarError,
@@ -324,7 +328,9 @@ export function useCargarFacturaVenta() {
       avisarExito(
         r.negativos.length
           ? `Factura cargada. Productos en negativo: ${r.negativos.length}. Contalos.`
-          : 'Factura cargada: el stock bajó.',
+          : r.es_pago
+            ? 'Factura cargada: bajó la deuda. El stock no se movió.'
+            : 'Factura cargada: el stock bajó.',
       );
     },
     onError: avisarError,
@@ -530,7 +536,9 @@ export function useFacturasVentaDePedido(pedidoId: string) {
     queryFn: async () => {
       const { data, error } = await comercial()
         .from('facturas_x')
-        .select('id, tipo, numero, fecha, total, emitida:facturas_x_emitidas(factura_id)')
+        .select(
+          'id, tipo, numero, fecha, total, es_pago, emitida:facturas_x_emitidas(factura_id)',
+        )
         .eq('pedido_id', pedidoId)
         .eq('comprobante', 'FACTURA')
         .is('anulada_en', null)

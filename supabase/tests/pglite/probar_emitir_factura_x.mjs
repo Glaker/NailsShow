@@ -1,4 +1,5 @@
-// Facturas X emitidas por la app y stock de la electrónica (D-factura-x-app-1).
+// Facturas X emitidas por la app (D-factura-x-app-1). La electrónica de un pedido
+// de venta no mueve stock (D-deuda-por-x-1).
 import { banco, CLAVE_ARCA } from './lib.mjs';
 const { db, q, uno, prueba, rechaza, como, usuario, fin, invariantes } = await banco();
 await usuario('mati@x', 'VENTAS');
@@ -486,90 +487,52 @@ await como('gg@x');
 const real = await emisor('PRODUCCION', '30715187821');
 await como('mati@x');
 let pe, fe;
-await prueba('en producción, autorizada baja lo facturado', async () => {
+await prueba('en producción, autorizada tampoco mueve stock', async () => {
   pe = await pedido();
   const [s1, s2] = [await saldo(a), await saldo(b)];
   fe = (await preparar(pe, real, { [a]: 7, [b]: 5 })).factura_id;
-  igual(await saldo(a), s1);
   await autorizar(fe);
-  igual([await saldo(a), await saldo(b)], [s1 - 7, s2 - 5]);
+  igual([await saldo(a), await saldo(b)], [s1, s2]);
   const x = await uno(
-    `select f.tipo, f.numero, f.emisor_cuit c from comercial.facturas_x f join comercial.facturas_x_emitidas e on e.factura_x_id=f.id where e.factura_id=$1`,
+    `select f.es_pago p, (select count(*)::int from comercial.facturas_x_emitidas where factura_id=f.id) n
+       from comercial.facturas f where f.id=$1`,
     [fe],
   );
-  igual([x.tipo, x.numero, x.c], ['B', `00004-0000000${numero}`, '30-71518782-1']);
+  igual([x.p, x.n], [true, 0]);
 });
 await rechaza(
-  'no baja dos veces',
+  'ni se puede descontar a mano',
   `select comercial.descontar_stock_factura($1)`,
-  /ya tiene una factura de venta/,
+  /./,
   [fe],
 );
-await rechaza(
-  'la autorizada no se anula sin nota de crédito',
-  `select comercial.anular_factura_venta((select factura_x_id from comercial.facturas_x_emitidas where factura_id=$1),'x')`,
-  /nota de crédito/,
-  [fe],
-);
-await prueba('la nota de crédito devuelve el stock', async () => {
+await prueba('su mercadería sale con la X, después de la A/B', async () => {
+  const s = await saldo(a);
+  await emitir(pe, { [a]: 7 });
+  igual(await saldo(a), s - 7);
+});
+await prueba('la nota de crédito no devuelve stock', async () => {
   const s = await saldo(a);
   const nc = (await uno(`select comercial.preparar_nota_credito($1,'error') j`, [fe])).j;
   await autorizar(nc.factura_id);
-  igual(await saldo(a), s + 7);
-});
-await prueba(
-  'con una X previa, la electrónica copia sus cantidades y no baja de nuevo',
-  async () => {
-    const p = await pedido();
-    await emitir(p, { [a]: 2 });
-    const s = await saldo(a);
-    const f = await preparar(p, real, null);
-    igual(Number(f.importe_total), 2420);
-    await autorizar(f.factura_id);
-    igual(await saldo(a), s);
-  },
-);
-await prueba('si el stock falla, el CAE queda y se descuenta después', async () => {
-  const p = await pedido();
-  const f = (await preparar(p, real, { [a]: 1 })).factura_id;
-  await db.exec('reset role');
-  await db.exec(
-    `create function comercial.zz_falla() returns trigger language plpgsql as $f$ begin raise exception 'falla'; end $f$;
-     create trigger zz_falla before insert on comercial.despachos_pt for each row execute function comercial.zz_falla();`,
-  );
-  await como('mati@x');
-  const s = await saldo(a);
-  igual((await autorizar(f)).estado, 'AUTORIZADA');
   igual(await saldo(a), s);
-  await db.exec('reset role');
-  await db.exec(
-    'drop trigger zz_falla on comercial.despachos_pt; drop function comercial.zz_falla();',
-  );
-  await como('mati@x');
-  await q(`select comercial.descontar_stock_factura($1)`, [f]);
-  igual(await saldo(a), s - 1);
 });
 const px = await pedido();
 await emitir(px, { [a]: 2 });
-await rechaza(
-  'con una X previa, la electrónica no acepta otras cantidades',
-  `select comercial.preparar_factura_venta($1,$2,$3::jsonb)`,
-  /esas mismas cantidades/,
-  [px, real, JSON.stringify({ [a]: 7 })],
-);
-await prueba('y sí las mismas', async () => {
-  const f = await preparar(px, real, { [a]: 2 });
-  igual(Number(f.importe_total), 2420);
+await prueba('con una X previa, la electrónica lleva lo que se pagó', async () => {
+  const s = await saldo(a);
+  const f = await preparar(px, real, { [a]: 7 });
+  igual(Number(f.importe_total), 8470);
   await autorizar(f.factura_id);
+  igual(await saldo(a), s);
 });
 const pc = await pedido();
 const enCurso = await preparar(pc, real, { [a]: 1 });
-await rechaza(
-  'con una electrónica en curso no se emite una X',
-  `select comercial.emitir_factura_x($1,$2::jsonb)`,
-  /en curso/,
-  [pc, JSON.stringify({ [a]: 1 })],
-);
+await prueba('con una electrónica en curso, la X sale igual', async () => {
+  const s = await saldo(a);
+  await emitir(pc, { [a]: 1 });
+  igual(await saldo(a), s - 1);
+});
 await rechaza(
   'ni se cambian las cantidades de la que está en curso',
   `select comercial.preparar_factura_venta($1,$2,$3::jsonb)`,

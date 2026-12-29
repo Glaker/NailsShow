@@ -1,4 +1,5 @@
-// Notas de crédito y de débito por una parte, y saldos por A/B y por X (D-notas-y-saldos-1).
+// Notas de crédito y de débito por una parte, y saldos (D-notas-y-saldos-1). Desde
+// D-deuda-por-x-1 la X hace la deuda y la A/B la baja, en la misma cuenta X.
 import { banco, CLAVE_ARCA } from './lib.mjs';
 const { db, q, uno, prueba, rechaza, como, usuario, fin, invariantes } = await banco();
 await usuario('mati@x', 'VENTAS');
@@ -159,13 +160,26 @@ await rechaza('sin autorizar no lleva nota', sqlNota, /factura autorizada/, [
   JSON.stringify({ ...NC, concepto: 'AJUSTE_PRECIO', importe: 100 }),
 ]);
 await autorizar(fe);
-await prueba('devolución útil: vuelve al stock recién al autorizarse', async () => {
+await rechaza(
+  'la A/B no mueve stock: la devolución útil va sobre la X',
+  sqlNota,
+  /hacé la nota de la factura X/,
+  [
+    fe,
+    JSON.stringify({
+      ...NC,
+      concepto: 'DEVOLUCION_UTIL',
+      cantidades: { [a]: 3 },
+      deposito_id: BER,
+    }),
+  ],
+);
+await prueba('devolución por una parte: el IVA cuadra y no mueve stock', async () => {
   const s = await saldo(a);
   const n = await nota(fe, {
     ...NC,
-    concepto: 'DEVOLUCION_UTIL',
+    concepto: 'DEVOLUCION_FALLADA',
     cantidades: { [a]: 3 },
-    deposito_id: BER,
   });
   igual(
     [Number(n.importe_total), Number(n.importe_neto), Number(n.importe_iva)],
@@ -175,9 +189,8 @@ await prueba('devolución útil: vuelve al stock recién al autorizarse', async 
     [n.codigo_arca, n.asociado.codigo_arca, Number(n.alicuotas[0].BaseImp)],
     [8, 6, 3000],
   );
-  igual(await saldo(a), s);
   await autorizar(n.factura_id);
-  igual(await saldo(a), s + 3);
+  igual(await saldo(a), s);
 });
 await prueba('devolución fallada: acredita y no vuelve', async () => {
   const s = [await saldo(a), await saldo(b)];
@@ -204,10 +217,6 @@ await prueba('repetir el ingreso no duplica stock', async () => {
 await rechaza('no se devuelve más de lo que queda', sqlNota, /quedan 5 por devolver/, [
   fe,
   JSON.stringify({ ...NC, concepto: 'DEVOLUCION_FALLADA', cantidades: { [a]: 6 } }),
-]);
-await rechaza('la útil pide el depósito', sqlNota, /depósito/, [
-  fe,
-  JSON.stringify({ ...NC, concepto: 'DEVOLUCION_UTIL', cantidades: { [a]: 1 } }),
 ]);
 await rechaza('el crédito no supera lo que queda', sqlNota, /quedan 13250/, [
   fe,
@@ -251,19 +260,16 @@ await prueba('nota de débito: suma, con IVA y factura asociada', async () => {
   );
   await autorizar(nd.factura_id);
 });
-await prueba('la cuenta: factura menos créditos más débito', async () => {
-  igual(await saldos(), [21100 - 3630 - 4220 - 1210 + 605, 0, 12645]);
+await prueba('la factura baja la deuda; sus créditos y el débito la suben', async () => {
+  igual(await saldos(), [0, -(21100 - 3630 - 4220 - 1210) + 605, -11435]);
 });
-await prueba('la factura y la nota de débito se cobran por separado', async () => {
+await prueba('una A/B que es un pago no queda por cobrar', async () => {
   await como('adm@x');
   const r = await q(
     `select comprobante c, pendiente::float p from comercial.v_facturas_pendientes_cobro where cliente_id=$1 order by 1`,
     [cli],
   );
-  igual(r, [
-    { c: 'FACTURA', p: 12040 },
-    { c: 'NOTA_DEBITO', p: 605 },
-  ]);
+  igual(r, []);
   await como('mati@x');
 });
 await prueba('una nota de débito se corrige con una de crédito por importe', async () => {
@@ -271,9 +277,9 @@ await prueba('una nota de débito se corrige con una de crédito por importe', a
     (await nota(nd.factura_id, { ...NC, concepto: 'AJUSTE_PRECIO', importe: 605 }))
       .factura_id,
   );
-  igual((await saldos())[0], 12040);
+  igual((await saldos())[1], -12040);
 });
-await prueba('anulada entera: devuelve todo y deja refacturar', async () => {
+await prueba('anulada entera: la deuda vuelve y deja refacturar', async () => {
   const p = await pedido();
   const s = await saldo(a);
   const f = (await preparar(p, real, { [a]: 4 })).factura_id;
@@ -282,17 +288,17 @@ await prueba('anulada entera: devuelve todo y deja refacturar', async () => {
     (await uno(`select comercial.preparar_nota_credito($1,'mal hecha') j`, [f])).j
       .factura_id,
   );
-  igual([await saldo(a), (await saldos())[0]], [s, 12040]);
+  igual([await saldo(a), (await saldos())[1]], [s, -12040]);
   await preparar(p, real, { [a]: 1 }).then((x) => autorizar(x.factura_id));
-  igual([await saldo(a), (await saldos())[0]], [s - 1, 13250]);
+  igual([await saldo(a), (await saldos())[1]], [s, -13250]);
 });
 
 // ---- X --------------------------------------------------------------------
 let px, x1;
-await prueba('la X suma en su columna', async () => {
+await prueba('la X suma deuda', async () => {
   px = await pedido();
   x1 = await emitir(px, { [a]: 5, [b]: 2 });
-  igual(await saldos(), [13250, 5 * 1210 + 3600, 22900]);
+  igual(await saldos(), [0, -13250 + 9650, -3600]);
 });
 let ncx;
 await prueba('NC X útil: numerada, vuelve al stock y resta', async () => {
@@ -304,7 +310,7 @@ await prueba('NC X útil: numerada, vuelve al stock y resta', async () => {
     deposito_id: BER,
   });
   igual([ncx.numero, Number(ncx.total), await saldo(b)], ['00101-00000001', 1800, s + 1]);
-  igual((await saldos())[1], 7850);
+  igual((await saldos())[1], -5400);
 });
 await prueba(
   'NC X fallada y ajuste: no mueven stock; ND X suma con numeración propia',
@@ -321,14 +327,14 @@ await prueba(
       '00101-00000001',
     );
     igual([await saldo(a), await saldo(b)], s);
-    igual((await saldos())[1], 7000);
+    igual((await saldos())[1], -6250);
   },
 );
 await rechaza(
-  'una X con notas no se factura por ARCA',
+  'la A/B no lleva más de lo pedido',
   `select comercial.preparar_factura_venta($1,$2,$3::jsonb)`,
-  /tiene notas de crédito/,
-  [px, real, JSON.stringify({ [a]: 5, [b]: 2 })],
+  /./,
+  [px, real, JSON.stringify({ [a]: 11 })],
 );
 await rechaza('NC X de más', sqlNotaX, /quedan 6000/, [
   x1.factura_id,
@@ -343,7 +349,7 @@ await rechaza(
 await prueba('la nota X se anula y su stock vuelve a salir', async () => {
   const s = await saldo(b);
   await q(`select comercial.anular_factura_venta($1,'mal')`, [ncx.factura_id]);
-  igual([await saldo(b), (await saldos())[1]], [s - 1, 8800]);
+  igual([await saldo(b), (await saldos())[1]], [s - 1, -4450]);
 });
 await prueba('las notas no cambian lo que falta facturar del pedido', async () => {
   const r = await q(
@@ -355,42 +361,66 @@ await prueba('las notas no cambian lo que falta facturar del pedido', async () =
     [5, 2],
   );
 });
-await prueba('X y después ARCA por lo mismo: se debe una vez', async () => {
+await prueba('X y después A/B: una suma y la otra baja', async () => {
   const antes = await saldos();
   const p = await pedido();
   const x = await emitir(p, { [a]: 2 });
   igual((await saldos())[1], antes[1] + 2420);
   await autorizar((await preparar(p, real, { [a]: 2 })).factura_id);
-  // Acá todo pasa en una transacción, con la misma hora: la X fue un rato antes.
-  await db.exec('reset role');
-  await db.exec('set session_replication_role = replica');
-  await q(
-    `update comercial.facturas_x set cargada_en = cargada_en - interval '1 minute' where id=$1`,
-    [x.factura_id],
-  );
-  await db.exec('set session_replication_role = origin');
-  await como('mati@x');
-  igual(await saldos(), [antes[0] + 2420, antes[1], antes[2] + 2420]);
+  igual(await saldos(), antes);
   await emitir(p, { [a]: 1 });
   igual((await saldos())[1], antes[1] + 1210);
-  let e;
-  try {
-    await db.exec('savepoint z');
-  } catch {
-    /* fuera de transacción */
-  }
-  try {
-    await notaX(x.factura_id, { ...NC, concepto: 'AJUSTE_PRECIO', importe: 1 });
-  } catch (z) {
-    e = z.message;
-  }
-  try {
-    await db.exec('rollback to savepoint z');
-  } catch {
-    /* idem */
-  }
-  if (!/sobre la de ARCA/.test(e ?? '')) throw new Error(e ?? 'no rechazó');
+  await notaX(x.factura_id, { ...NC, concepto: 'AJUSTE_PRECIO', importe: 10 });
+  igual((await saldos())[1], antes[1] + 1200);
 });
+await prueba(
+  'recibo: solo baja la deuda, sin stock ni Tesorería, y se anula',
+  async () => {
+    const [antes, s] = [await saldos(), await saldo(a)];
+    const fondos = async () =>
+      (await uno(`select count(*)::int n from comercial.movimientos_fondos`)).n;
+    await como('adm@x');
+    const m = await fondos();
+    await como('mati@x');
+    const r = (await uno(`select comercial.registrar_recibo($1,1500.50) j`, [px])).j;
+    igual(Number(r.saldo), antes[1] - 1500.5);
+    igual(
+      [await saldos(), await saldo(a)],
+      [[antes[0], antes[1] - 1500.5, antes[2] - 1500.5], s],
+    );
+    await como('adm@x');
+    igual(await fondos(), m);
+    igual(
+      await uno(
+        `select movimiento m, haber::float h from comercial.v_cuenta_corriente_clientes where cobro_id=$1`,
+        [r.recibo_id],
+      ),
+      { m: 'RECIBO', h: 1500.5 },
+    );
+    await q(`select comercial.anular_cobro_cliente($1,'mal cargado')`, [r.recibo_id]);
+    igual(await fondos(), m);
+    igual(await saldos(), antes);
+  },
+);
+for (const [nombre, importe, dias] of [
+  ['sin importe', 0, 0],
+  ['negativo', -5, 0],
+  ['a futuro', 5, 1],
+])
+  await rechaza(
+    `un recibo ${nombre} no`,
+    `select comercial.registrar_recibo($1,$2,comercial.hoy()+$3::int)`,
+    /Poné cuánto|futura/,
+    [px, importe, dias],
+  );
+await como('cc@x');
+await rechaza(
+  'Calidad no carga recibos',
+  `select comercial.registrar_recibo($1,5)`,
+  /es de Administración/,
+  [px],
+);
+await como('mati@x');
 await prueba(
   'una X sin pedido va al cliente por su nombre; un ocasional, a nadie',
   async () => {
@@ -412,9 +442,9 @@ await prueba(
   },
 );
 await prueba(
-  'lo anterior al arranque no se cuenta, y un B de Holistor va a A/B',
+  'lo anterior al arranque no se cuenta; una B cargada baja la deuda y no el stock',
   async () => {
-    const antes = await saldos();
+    const [antes, s] = [await saldos(), await saldo(a)];
     for (const [num, f, tipo] of [
       ['0100-1', '2026-12-01', 'X'],
       ['0008-9', null, 'B'],
@@ -431,7 +461,36 @@ await prueba(
           renglones: [{ codigo: '101', cantidad: 1 }],
         }),
       ]);
-    igual(await saldos(), [antes[0] + 500, antes[1], antes[2] + 500]);
+    igual(await saldos(), [antes[0], antes[1] - 500, antes[2] - 500]);
+    // Sólo salió la unidad de la X vieja.
+    igual(await saldo(a), s - 1);
+    // Su nota cargada desde el PDF deshace el pago.
+    await q(`select comercial.cargar_nota_credito_x($1::jsonb)`, [
+      JSON.stringify({
+        numero: '0008-900',
+        tipo: 'B',
+        cliente: 'Final',
+        total: 500,
+        emisor_cuit: '30-71797857-5',
+        renglones: [{ codigo: '101', cantidad: 1 }],
+      }),
+    ]);
+    igual(await saldos(), antes);
+    // Una B de antes del cambio, cargada después, sigue siendo la venta.
+    await q(`select comercial.cargar_factura_venta($1::jsonb)`, [
+      JSON.stringify({
+        numero: '0008-8',
+        tipo: 'B',
+        fecha: '2026-12-26',
+        canal: 'MINORISTA',
+        cliente: 'Final',
+        total: 300,
+        emisor_cuit: '30-71797857-5',
+        renglones: [{ codigo: '101', cantidad: 1 }],
+      }),
+    ]);
+    igual(await saldos(), [antes[0] + 300, antes[1], antes[2] + 300]);
+    igual(await saldo(a), s - 2);
   },
 );
 
@@ -459,7 +518,8 @@ await prueba(
         { deuda: 'AB', emisor_cuit: '30717978575', importe: -200 },
       ]),
     ]);
-    igual(await saldos(), [antes[0] + 500, antes[1] + 50000, antes[2] + 50500]);
+    // La B del 26/12 es anterior: queda dentro del saldo inicial.
+    igual(await saldos(), [500, antes[1] + 50000, antes[1] + 50500]);
     await como('adm@x');
     igual(
       await uno(
@@ -470,6 +530,12 @@ await prueba(
     );
     await como('adm@x');
   },
+);
+await rechaza(
+  'un recibo anterior al saldo inicial no',
+  `select comercial.registrar_recibo($1,5,comercial.hoy()-1)`,
+  /anterior al saldo inicial/,
+  [px],
 );
 await rechaza(
   'el saldo inicial no se edita',
