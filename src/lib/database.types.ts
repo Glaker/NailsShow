@@ -11012,6 +11012,10 @@ export type Database = {
           subtotal_iva: number
         }[]
       }
+      fn_renglones_impresos_x: {
+        Args: { p_general: number; p_pedido_id: string }
+        Returns: Json
+      }
       fn_validar_devolucion: {
         Args: { p_cantidades: Json; p_quedan: Json }
         Returns: undefined
