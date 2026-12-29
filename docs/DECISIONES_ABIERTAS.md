@@ -2600,6 +2600,10 @@ salen las notas de crédito. Lo que se imprime se guarda aparte al emitir
 que absorbe el redondeo a pesos del pedido. Una caja mixta facturada entera va
 en dos renglones; en parte, en uno con el promedio. Sin pedido se escribe la
 «Bonificación general %».
+**Descuentos (2026-12-29, pedido de Johanna).** Con pedido, al emitir se propone
+el descuento del pedido y se pueden cambiar el general y el de cada producto
+(`20261229090000`). El pedido no se modifica; la diferencia queda en la factura,
+con quién la emitió. La A o B sigue con los precios del pedido.
 **Emisor.** El mismo CUIT que en Holistor, cargado en `configuracion_fiscal` sin
 activar. Sigue diciendo «Documento no válido como factura».
 **Límite.** El padrón no tiene número de cliente ni teléfono: no se imprimen. Las

@@ -4,7 +4,7 @@ const NADA_SE_BORRA =
   'Nada se borra: si algo se cargó mal, se corrige con otro registro que lo anula.';
 
 const EMITIR_X_PEDIDO =
-  '«Emitir factura», en la fila del pedido: elegí «Factura A o B» (va a ARCA) o «Factura X» (interna). Si algo no sale o sale menos, cambiá la cantidad en «Facturar». El stock baja por lo facturado y el pedido queda despachado.';
+  '«Emitir factura», en la fila del pedido: elegí «Factura A o B» (va a ARCA) o «Factura X» (interna). Si algo no sale o sale menos, cambiá la cantidad en «Facturar». En la X, si el descuento cambió, corregí el «% Bonif.» de cada producto y la «Bonificación general %». El stock baja por lo facturado y el pedido queda despachado.';
 const EMITIR_X_SIN_PEDIDO =
   '«Emitir factura» (arriba), para una X sin pedido: elegí «Factura X», el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y su bonificación, poné la «Bonificación general %» si hay, y tocá «Emitir y descontar stock». Sale de Berna.';
 const CARGAR_PDF =

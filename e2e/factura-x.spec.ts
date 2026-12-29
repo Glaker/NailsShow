@@ -264,6 +264,13 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
     const nombre = url.pathname.split('/').pop()!;
     const una = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
     if (nombre === 'renglones_por_facturar') return route.fulfill({ json: porFacturar });
+    if (nombre === 'descuentos_de_pedido')
+      return route.fulfill({
+        json: [
+          { producto_id: 'p1', general_pct: 0, precio_lista: 1210, bonificacion_pct: 0 },
+          { producto_id: 'p2', general_pct: 0, precio_lista: 2000, bonificacion_pct: 10 },
+        ],
+      });
     if (/^conciliaciones_/.test(nombre) && route.request().method() === 'POST') {
       enviado.conciliacion = route.request().postDataJSON();
       return route.fulfill({ status: 201, json: null });
@@ -357,6 +364,29 @@ test('X de un pedido: propone lo que falta', async ({ page }) => {
   await expect(modal.getByText('Factura X 00101-00000007')).toBeVisible();
   expect(enviado.x).toEqual({ p_pedido_id: 'v1', p_cantidades: { p1: 6 } });
 });
+
+for (const ancho of [390, 1280])
+  test(`X de un pedido con otros descuentos a ${ancho} px`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    const enviado = await abrir(page, '/pedidos/v1');
+    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+    await modal.getByRole('button', { name: /Factura X/ }).click();
+    await expect(modal.getByLabel('Bonificación de 102')).toHaveValue('10');
+    await modal.getByLabel('Bonificación de 101').fill('5');
+    await modal.getByLabel('Bonificación general %').fill('40');
+    // (6 × 1210 × 0,95 + 5 × 2000 × 0,90) × 0,60
+    await expect(modal.getByText('Total con IVA: $ 9.538,20')).toBeVisible();
+    await captura(page, `x-descuentos-${ancho}`);
+    await modal.getByRole('button', { name: 'Emitir y descontar stock' }).click();
+    await expect(modal.getByText('Factura X 00101-00000007')).toBeVisible();
+    expect(enviado.x).toEqual({
+      p_pedido_id: 'v1',
+      p_cantidades: { p1: 6, p2: 5 },
+      p_bonificacion_general: 40,
+      p_bonificaciones: { p1: 5, p2: 10 },
+    });
+  });
 
 test('hoja de la X: no válida como factura, sin CAE', async ({ page }) => {
   await abrir(page, '/facturas-x/x1/imprimir').catch(() => undefined);

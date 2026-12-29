@@ -14,6 +14,8 @@ const base: MovimientoPtRow = {
   orden_id: 'o1',
   documento_tipo: null,
   documento_id: null,
+  despacho_id: null,
+  anula_a_movimiento_id: null,
 };
 const nombre = (id: string) => ({ PTF: 'Fábrica', C5: 'Calle 5' })[id] ?? id;
 const refs = {

@@ -23,6 +23,7 @@ import { useTieneRol } from '@/features/auth/sesion';
 import { mensajeError, useProductos } from '@/lib/consultas';
 import { ROLES_FACTURAN, useClientes } from '@/lib/consultasFacturacion';
 import {
+  useDescuentosDePedido,
   useEmitirFacturaX,
   useRenglonesPorFacturar,
   type Canal,
@@ -31,8 +32,14 @@ import {
 } from '@/lib/consultasDespacho';
 import { FORMAS_PAGO, useListaMayorista } from '@/lib/consultasVentas';
 import { numero } from '@/lib/formato';
-import { CantidadesPedido, elegidas, type Cantidades } from './CantidadesPedido';
+import {
+  CantidadesPedido,
+  elegidas,
+  type Cantidades,
+  type DescuentosX,
+} from './CantidadesPedido';
 import { ConteoNegativos } from './ConteoNegativos';
+import { SalidasAMano } from './SalidasAMano';
 
 type Tipo = 'ARCA' | 'X';
 export interface DestinoFactura {
@@ -205,18 +212,21 @@ const pendiente = (r: RenglonPorFacturar) => Math.max(r.pedido - r.facturado, 0)
 
 function DesdePedido({ pedidoId, enviando, enviar }: Envio & { pedidoId: string }) {
   const renglones = useRenglonesPorFacturar(pedidoId);
+  const propuestos = useDescuentosDePedido(pedidoId);
   const [cambios, setCambios] = useState<Cantidades | null>(null);
-  if (renglones.isLoading) return <Skeleton h={200} />;
-  if (renglones.isError)
+  const [otros, setOtros] = useState<DescuentosX | null>(null);
+  if (renglones.isLoading || propuestos.isLoading) return <Skeleton h={200} />;
+  if (renglones.isError || propuestos.isError)
     return (
       <Alert color="red" variant="light">
-        No se pudo leer el pedido: {mensajeError(renglones.error)}
+        No se pudo leer el pedido: {mensajeError(renglones.error ?? propuestos.error)}
       </Alert>
     );
   const lista = renglones.data ?? [];
   const cantidades =
     cambios ?? Object.fromEntries(lista.map((r) => [r.producto_id, pendiente(r)]));
   const van = elegidas(cantidades);
+  const descuentos = otros ?? propuestos.data!;
   return (
     <Stack gap="md">
       <CantidadesPedido
@@ -224,7 +234,19 @@ function DesdePedido({ pedidoId, enviando, enviar }: Envio & { pedidoId: string 
         cantidades={cantidades}
         tope={pendiente}
         alCambiar={setCambios}
+        descuentos={descuentos}
+        cambiados={otros !== null}
+        alCambiarDescuentos={setOtros}
       />
+      <SalidasAMano
+        productos={Object.keys(van)}
+        codigoDe={(id) => lista.find((r) => r.producto_id === id)?.codigo ?? ''}
+      />
+      <Text size="sm" c="dimmed">
+        {otros
+          ? 'Va con los descuentos que pusiste. El pedido queda como está.'
+          : 'Los descuentos vienen del pedido. Si cambiaron, corregilos acá.'}
+      </Text>
       <BotonEmitir
         enviando={enviando}
         falta={
@@ -236,7 +258,25 @@ function DesdePedido({ pedidoId, enviando, enviar }: Envio & { pedidoId: string 
                 ? 'Poné la cantidad de al menos un producto.'
                 : null
         }
-        alTocar={() => enviar({ pedidoId, cantidades: van })}
+        alTocar={() =>
+          enviar({
+            pedidoId,
+            cantidades: van,
+            ...(otros
+              ? {
+                  descuentos: {
+                    general: Number(otros.general) || 0,
+                    porProducto: Object.fromEntries(
+                      Object.keys(van).map((id) => [
+                        id,
+                        Number(otros.porProducto[id]?.bonificacion) || 0,
+                      ]),
+                    ),
+                  },
+                }
+              : {}),
+          })
+        }
       />
     </Stack>
   );

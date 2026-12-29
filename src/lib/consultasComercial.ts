@@ -175,6 +175,8 @@ export interface StockPuntoVentaRow {
 }
 
 export interface MovimientoPtRow {
+  despacho_id: string | null;
+  anula_a_movimiento_id: string | null;
   id: string;
   producto_id: string;
   deposito_id: string;
@@ -1285,6 +1287,8 @@ export function useRegistrarMovimientoPt() {
       tipo: string;
       motivo: string | null;
       renglones: { productoId: string; cantidad: number; loteTexto: string | null }[];
+      /** Lo que se avisa al guardar: cómo quedó el stock. */
+      aviso?: string;
     }) => {
       const sale = m.tipo.startsWith('SALIDA');
       const { error } = await tablaComercial<MovimientoPtRow>('movimientos_pt').insert(
@@ -1299,11 +1303,120 @@ export function useRegistrarMovimientoPt() {
       );
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_d, m) => {
       invalidarStockPt(qc);
-      avisarExito('Movimiento registrado.');
+      avisarExito(m.aviso ?? 'Movimiento registrado.');
     },
     onError: avisarError,
+  });
+}
+
+/** Lo que alguien movió a mano: sin pedido, orden, factura, conteo ni anulación. */
+type MovimientoPt = Database['comercial']['Tables']['movimientos_pt']['Row'];
+
+export function esMovimientoAMano(m: Omit<MovimientoPtRow, 'despacho'> | MovimientoPt) {
+  return (
+    !m.documento_tipo &&
+    !m.documento_id &&
+    !m.despacho_id &&
+    !m.anula_a_movimiento_id &&
+    [
+      'ENTRADA_DEVOLUCION',
+      'ENTRADA_AJUSTE',
+      'SALIDA_VENTA',
+      'SALIDA_AJUSTE',
+      'SALIDA_DESCARTE',
+    ].includes(m.tipo)
+  );
+}
+
+/**
+ * Si lo mismo ya se registró a mano hace minutos (caso del 2026-12-29: una
+ * entrada cargada dos veces porque la lista no mostraba el producto). Mira lo de
+ * cualquier usuario y lo guardado en la base, no lo que hay en pantalla.
+ */
+export async function movimientoRepetido(m: {
+  depositoId: string;
+  tipo: string;
+  renglones: { productoId: string; cantidad: number }[];
+}): Promise<MovimientoPt | null> {
+  const { data, error } = await comercial()
+    .from('movimientos_pt')
+    .select('*')
+    .eq('deposito_id', m.depositoId)
+    .eq('tipo', m.tipo as MovimientoPt['tipo'])
+    .in(
+      'producto_id',
+      m.renglones.map((r) => r.productoId),
+    )
+    .gte('ocurrido_en', new Date(Date.now() - 30 * 60_000).toISOString())
+    .order('ocurrido_en', { ascending: false });
+  if (error) throw error;
+  return (
+    (data ?? []).find(
+      (x) =>
+        esMovimientoAMano(x) &&
+        m.renglones.some(
+          (r) =>
+            r.productoId === x.producto_id && r.cantidad === Math.abs(Number(x.cantidad)),
+        ),
+    ) ?? null
+  );
+}
+
+/** Deshace un movimiento cargado a mano con su opuesto: el original queda (RN-54). */
+export function useAnularMovimientoPt() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      m,
+      motivo,
+    }: {
+      m: Omit<MovimientoPtRow, 'despacho'> | MovimientoPt;
+      motivo: string;
+    }) => {
+      const entra = Number(m.cantidad) > 0;
+      const { error } = await tablaComercial<MovimientoPtRow>('movimientos_pt').insert({
+        producto_id: m.producto_id,
+        deposito_id: m.deposito_id,
+        tipo: entra ? 'SALIDA_AJUSTE' : 'ENTRADA_AJUSTE',
+        cantidad: -Number(m.cantidad),
+        lote_texto: m.lote_texto,
+        motivo,
+        anula_a_movimiento_id: m.id,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      invalidarStockPt(qc);
+      avisarExito('Movimiento anulado: el stock volvió a como estaba antes de cargarlo.');
+    },
+    onError: avisarError,
+  });
+}
+
+/**
+ * Salidas por venta cargadas a mano en el último mes, de estos productos. Si son
+ * de la misma mercadería que se factura, el stock bajaría dos veces.
+ */
+export function useSalidasAMano(productos: string[]) {
+  const ids = [...productos].sort();
+  return useQuery({
+    queryKey: ['movimientos-pt', 'salidas-a-mano', ids],
+    enabled: ids.length > 0,
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('movimientos_pt')
+        .select('*')
+        .in('producto_id', ids)
+        .gte('ocurrido_en', new Date(Date.now() - 30 * 86_400_000).toISOString())
+        .order('ocurrido_en', { ascending: false });
+      if (error) throw error;
+      const anulados = new Set((data ?? []).map((m) => m.anula_a_movimiento_id));
+      return (data ?? []).filter(
+        (m) => m.tipo === 'SALIDA_VENTA' && esMovimientoAMano(m) && !anulados.has(m.id),
+      );
+    },
   });
 }
 

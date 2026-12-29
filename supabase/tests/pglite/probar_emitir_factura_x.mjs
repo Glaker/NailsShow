@@ -287,6 +287,84 @@ await prueba(
     );
   },
 );
+await prueba('con pedido: propone lo suyo y acepta otros descuentos', async () => {
+  const v = await pedidoCon(35, [
+    [a, 4, 8500, 5249, 5],
+    [b, 10, 3000, 1872.4, 5, 8],
+  ]);
+  igual(
+    (
+      await q(
+        `select general_pct::float g, precio_lista::float l, bonificacion_pct::float b from comercial.descuentos_de_pedido($1) order by precio_lista desc`,
+        [v],
+      )
+    ).map((x) => [x.g, x.l, x.b]),
+    [
+      [35, 8500, 5],
+      [35, 3000, 4],
+    ],
+  );
+  const x = (
+    await uno(
+      `select comercial.emitir_factura_x(p_pedido_id=>$1, p_cantidades=>$2::jsonb, p_bonificacion_general=>40, p_bonificaciones=>$3::jsonb) j`,
+      [v, JSON.stringify({ [a]: 4, [b]: 10 }), JSON.stringify({ [a]: 0, [b]: 5 })],
+    )
+  ).j;
+  const i = await impreso(x.factura_id);
+  igual(
+    [i.g, i.total, i.r],
+    [
+      40,
+      4 * 8500 * 0.6 + 10 * 3000 * 0.95 * 0.6,
+      [
+        ['101', 4, 8500, 0, 34000],
+        ['102', 10, 3000, 5, 28500],
+      ],
+    ],
+  );
+  const r = await q(
+    `select bonificacion_pct::float b from comercial.facturas_x_renglones where factura_id=$1 order by orden`,
+    [x.factura_id],
+  );
+  igual(
+    r.map((y) => y.b),
+    [40, 43],
+  );
+});
+{
+  const v = await pedido();
+  await rechaza(
+    'descuento de más de 100 en un producto',
+    `select comercial.emitir_factura_x(p_pedido_id=>$1, p_cantidades=>$2::jsonb, p_bonificaciones=>$3::jsonb)`,
+    /de 0 a 100/,
+    [v, JSON.stringify({ [a]: 1 }), JSON.stringify({ [a]: 101 })],
+  );
+  for (const [que, bonif] of [
+    ['de un producto ajeno al pedido', { '00000000-0000-0000-0000-000000000001': 5 }],
+    ['vacía', { [a]: null }],
+    ['escrita', { [a]: 'abc' }],
+    ['negativa', { [a]: -5 }],
+  ])
+    await rechaza(
+      `una bonificación ${que} no pasa`,
+      `select comercial.emitir_factura_x(p_pedido_id=>$1, p_cantidades=>$2::jsonb, p_bonificaciones=>$3::jsonb)`,
+      /no es un número|0 a 100/,
+      [v, JSON.stringify({ [a]: 1 }), JSON.stringify(bonif)],
+    );
+  await rechaza(
+    'la general sola también se controla con pedido',
+    `select comercial.emitir_factura_x(p_pedido_id=>$1, p_cantidades=>$2::jsonb, p_bonificacion_general=>150)`,
+    /0 a 100/,
+    [v, JSON.stringify({ [a]: 1 })],
+  );
+}
+await como('cc@x');
+await rechaza(
+  'Calidad no ve los descuentos',
+  `select * from comercial.descuentos_de_pedido($1)`,
+  /quien emite/,
+  [p1],
+);
 await como('gg@x');
 await prueba('sin pedido: general aparte y el precio final en lo guardado', async () => {
   const x = (

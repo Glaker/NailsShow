@@ -10805,9 +10805,19 @@ export type Database = {
         Args: { p_id: string; p_justificacion?: string }
         Returns: number
       }
+      descuentos_de_pedido: {
+        Args: { p_pedido_id: string }
+        Returns: {
+          bonificacion_pct: number
+          general_pct: number
+          precio_lista: number
+          producto_id: string
+        }[]
+      }
       emitir_factura_x: {
         Args: {
           p_bonificacion_general?: number
+          p_bonificaciones?: Json
           p_canal?: string
           p_cantidades?: Json
           p_cliente?: string
