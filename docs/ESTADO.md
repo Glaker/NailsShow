@@ -2215,6 +2215,13 @@ la función (`supabase functions deploy giorgio --use-api`).
 **Fases:** 1 (base) y 2 (interfaz) hechas; 3 (guía, glosario,
 `explicar_numero`) y 4 (evaluación Haiku contra Sonnet) pendientes.
 
+## Avisos de poco stock en Berna (2026-12-29) — `20261229100000`
+
+Campanita «Avisos» para Ventas, Gerencia de Producción y Despacho: qué queda poco
+en Berna de lo más vendido y si hay en fábrica o hay que producir. Los revisa la
+sesión del usuario al abrir y cada 15 minutos. D-avisos-stock-1. Prueba:
+`probar_avisos_stock.mjs`.
+
 ## Factura X como la de Holistor (2026-12-28) — `20261228150000`
 
 Depósito y datos fiscales en la hoja; la bonificación general al pie y la de cada
