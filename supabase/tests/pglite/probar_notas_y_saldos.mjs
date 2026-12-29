@@ -543,6 +543,56 @@ await rechaza(
   /anterior al saldo inicial/,
   [px],
 );
+await prueba(
+  'salvo que el saldo inicial no lo tuviera: baja la deuda con su fecha',
+  async () => {
+    const antes = await saldos();
+    await como('adm@x');
+    const r = (
+      await uno(
+        `select comercial.registrar_recibo($1,5,comercial.hoy()-13,null,true) j`,
+        [px],
+      )
+    ).j;
+    const despues = await saldos();
+    igual([despues[1], despues[2]], [antes[1] - 5, antes[2] - 5]);
+    await como('adm@x');
+    igual(
+      await uno(
+        `select fuera_del_saldo f, fecha = comercial.hoy()-13 d from comercial.cobros_cliente where id=$1`,
+        [r.recibo_id],
+      ),
+      { f: true, d: true },
+    );
+    // Un saldo cargado después ya lo tiene en cuenta: el recibo deja de restar.
+    await db.exec('savepoint z');
+    await db.exec('reset role');
+    await db.exec('set session_replication_role = replica');
+    await q(
+      `update comercial.cobros_cliente set registrado_en = registrado_en - interval '1 hour' where id=$1`,
+      [r.recibo_id],
+    );
+    await db.exec('set session_replication_role = origin');
+    igual(await saldos(), antes);
+    await db.exec('rollback to savepoint z');
+    await como('adm@x');
+    await q(`select comercial.anular_cobro_cliente($1,'prueba')`, [r.recibo_id]);
+    igual(await saldos(), antes);
+    await como('adm@x');
+    const hoy = (
+      await uno(`select comercial.registrar_recibo($1,5,null,null,true) j`, [px])
+    ).j;
+    igual(
+      (
+        await uno(`select fuera_del_saldo f from comercial.cobros_cliente where id=$1`, [
+          hoy.recibo_id,
+        ])
+      ).f,
+      false,
+    );
+    await q(`select comercial.anular_cobro_cliente($1,'prueba')`, [hoy.recibo_id]);
+  },
+);
 await rechaza(
   'el saldo inicial no se edita',
   `update comercial.saldos_iniciales set importe=1 where cliente_id=$1 and anulado_en is null`,

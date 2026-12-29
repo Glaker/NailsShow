@@ -599,6 +599,8 @@ export function useEmitirFactura() {
       emisorId,
       cantidades,
       fecha,
+      importe,
+      otroPago,
     }: {
       pedidoId: string;
       emisorId?: string | null;
@@ -606,12 +608,18 @@ export function useEmitirFactura() {
       cantidades?: Record<string, number>;
       /** AAAA-MM-DD. La base la acepta hasta 5 días atrás. */
       fecha?: string;
+      /** Lo que pagó el cliente, si la empresa factura por concepto. */
+      importe?: number;
+      /** Confirmado: es otro pago, por el mismo importe que uno ya facturado. */
+      otroPago?: boolean;
     }) =>
       emitir({
         pedido_id: pedidoId,
         ...(emisorId && { emisor_id: emisorId }),
         ...(cantidades && { cantidades }),
         ...(fecha && { fecha }),
+        ...(importe && { importe }),
+        ...(otroPago && { otro_pago: true }),
       }),
     onSuccess: (r) => {
       if (r.estado === 'AUTORIZADA')

@@ -57,7 +57,10 @@ export function FacturaImpresa({
   const tipoDoc = f.receptor_doc_tipo === 99 ? 'SIN_IDENTIFICAR' : r.tipo_documento;
   // Athene factura por concepto: los productos quedan en la base, no en la hoja.
   // Una nota por importe conserva el suyo («Ajuste de precio», «Flete»…).
-  const concepto = f.renglones.length > 0 ? f.concepto_impreso : null;
+  const concepto =
+    f.por_importe || f.renglones.length > 0 || f.concepto === 'ANULACION'
+      ? f.concepto_impreso
+      : null;
   const hojas = repartirEnHojas(concepto ? [] : f.renglones);
 
   return (

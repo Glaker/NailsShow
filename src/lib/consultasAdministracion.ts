@@ -487,6 +487,23 @@ export const useSaldosClientes = () =>
     ),
   );
 
+/** Desde qué día cuenta la cuenta del cliente (AAAA-MM-DD); null si no tiene saldo inicial. */
+export function useArranqueCuenta(clienteId: string | null) {
+  return useQuery({
+    queryKey: ['arranque-cuenta', clienteId],
+    enabled: Boolean(clienteId),
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('v_arranque_cuenta')
+        .select('fecha')
+        .eq('cliente_id', clienteId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data?.fecha ?? null;
+    },
+  });
+}
+
 export function useFacturasPendientes(clienteId: string | null) {
   return useQuery({
     queryKey: ['facturas-pendientes', clienteId],
@@ -664,12 +681,15 @@ export function useRegistrarRecibo() {
       importe: number;
       fecha: string;
       detalle: string;
+      /** Anterior al saldo inicial, que no lo tenía descontado. */
+      fueraDelSaldo?: boolean;
     }) => {
       const { data, error } = await comercial().rpc('registrar_recibo', {
         p_pedido_id: r.pedidoId,
         p_importe: r.importe,
         p_fecha: r.fecha,
         ...(r.detalle.trim() && { p_observacion: r.detalle.trim() }),
+        ...(r.fueraDelSaldo && { p_fuera_del_saldo: true }),
       });
       if (error) throw error;
       return data as unknown as { recibo_id: string; cliente_id: string; saldo: number };
