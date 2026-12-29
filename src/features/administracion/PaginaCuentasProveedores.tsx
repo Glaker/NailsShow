@@ -17,7 +17,10 @@ import {
 } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import {
+  IconArrowDown,
+  IconArrowUp,
   IconCash,
+  IconCreditCard,
   IconFileInvoice,
   IconFlag,
   IconPlus,
@@ -33,8 +36,10 @@ import {
   discriminaIva,
   numeroComprobante,
   sugerirComprobante,
+  textoResumen,
   useComprobantesProveedor,
   useRegistrarComprobanteProveedor,
+  type RenglonResumen,
   type TipoComprobanteProveedor,
 } from '@/lib/consultasCompras';
 import {
@@ -42,10 +47,12 @@ import {
   periodoCuenta,
   saldoCorrido,
   saldoTexto,
+  useAnularAjusteProveedor,
   useAnularComprobante,
   useAnularPagoProveedor,
   useCuentaCorrienteProveedor,
   useSaldosProveedores,
+  type TipoAjuste,
 } from '@/lib/consultasAdministracion';
 import { useTieneRol } from '@/features/auth/sesion';
 import {
@@ -64,6 +71,7 @@ import { EstadoConciliacion, ModalConciliar } from './Conciliar';
 import { DesgloseSaldo, ModalSaldoInicial } from './SaldoInicial';
 import { LADOS_PROVEEDOR, SaldoPorEmpresa, useColumnasSaldo } from './SaldosEmpresa';
 import { AdjuntarComprobante, ModalDocumento } from './DocumentoComprobante';
+import { ModalAjuste, ModalResumenBancario, SelectorProveedor } from './AjustesProveedor';
 import { leerDocumento, type DocumentoLeido } from '@/lib/comprobanteCompra';
 
 /**
@@ -83,6 +91,8 @@ export function PaginaCuentasProveedores() {
   };
   const [nuevo, setNuevo] = useState(false);
   const [cargar, setCargar] = useState(false);
+  const [otro, setOtro] = useState<'RESUMEN' | TipoAjuste | null>(null);
+  const administra = useTieneRol('ADMINISTRACION', 'GERENCIA');
   const filas = saldos.data ?? [];
   const columnas = useColumnasSaldo(filas, LADOS_PROVEEDOR);
   const nombre = (id: string | null) =>
@@ -100,6 +110,18 @@ export function PaginaCuentasProveedores() {
             >
               Cargar factura
             </Button>
+            {administra ? (
+              <>
+                <Button
+                  variant="default"
+                  leftSection={<IconCreditCard size={18} />}
+                  onClick={() => setOtro('RESUMEN')}
+                >
+                  Resumen bancario
+                </Button>
+                <BotonesAjuste onElegir={setOtro} />
+              </>
+            ) : null}
             <Button
               variant="default"
               leftSection={<IconPlus size={18} />}
@@ -121,6 +143,11 @@ export function PaginaCuentasProveedores() {
         }
       />
       <ModalComprobante abierto={cargar} onCerrar={() => setCargar(false)} />
+      {otro === 'RESUMEN' ? (
+        <ModalResumenBancario onCerrar={() => setOtro(null)} />
+      ) : otro ? (
+        <ModalAjuste tipo={otro} onCerrar={() => setOtro(null)} />
+      ) : null}
       {/* Alta de proveedor: queda sin dictamen hasta que Dirección Técnica lo apruebe. */}
       <Modal
         opened={nuevo}
@@ -227,6 +254,27 @@ export function PaginaCuentasProveedores() {
   );
 }
 
+function BotonesAjuste({ onElegir }: { onElegir: (tipo: TipoAjuste) => void }) {
+  return (
+    <>
+      <Button
+        variant="default"
+        leftSection={<IconArrowUp size={18} />}
+        onClick={() => onElegir('ACREEDOR')}
+      >
+        Ajuste acreedor
+      </Button>
+      <Button
+        variant="default"
+        leftSection={<IconArrowDown size={18} />}
+        onClick={() => onElegir('DEUDOR')}
+      >
+        Ajuste deudor
+      </Button>
+    </>
+  );
+}
+
 function FichaProveedor({
   proveedorId,
   nombre,
@@ -240,7 +288,7 @@ function FichaProveedor({
   const [empresa, setEmpresa] = useState(empresaInicial);
   const cc = useCuentaCorrienteProveedor(proveedorId);
   const [modal, setModal] = useState<
-    'pago' | 'comprobante' | 'conciliar' | 'inicial' | null
+    'pago' | 'comprobante' | 'conciliar' | 'inicial' | TipoAjuste | null
   >(null);
   const puedeAnular = useTieneRol('ADMINISTRACION', 'GERENCIA');
   const veHistorial = useTieneRol(
@@ -254,12 +302,18 @@ function FichaProveedor({
       c.adjunto_ruta ? [[c.id, c.adjunto_ruta] as const] : [],
     ),
   );
+  const resumenes = new Map(
+    (comprobantes.data ?? []).flatMap((c) =>
+      c.detalle ? [[c.id, textoResumen(c.detalle as RenglonResumen[])] as const] : [],
+    ),
+  );
   const [documento, setDocumento] = useState<{ ruta: string; ref: string } | null>(null);
   const [historial, setHistorial] = useState<{ id: string; ref: string } | null>(null);
   const anularPago = useAnularPagoProveedor();
   const anularComp = useAnularComprobante();
+  const anularAjuste = useAnularAjusteProveedor();
   const [anulando, setAnulando] = useState<{
-    tipo: 'pago' | 'comprobante';
+    tipo: 'pago' | 'comprobante' | 'ajuste';
     id: string;
     ref: string;
   } | null>(null);
@@ -284,6 +338,7 @@ function FichaProveedor({
         >
           Cargar comprobante
         </Button>
+        {puedeAnular ? <BotonesAjuste onElegir={setModal} /> : null}
         <Button
           variant="default"
           leftSection={<IconScale size={18} />}
@@ -302,6 +357,14 @@ function FichaProveedor({
           </Button>
         ) : null}
       </Group>
+      {modal === 'ACREEDOR' || modal === 'DEUDOR' ? (
+        <ModalAjuste
+          tipo={modal}
+          proveedorId={proveedorId}
+          nombre={nombre}
+          onCerrar={() => setModal(null)}
+        />
+      ) : null}
       {modal === 'inicial' ? (
         <ModalSaldoInicial
           quien={{ proveedorId }}
@@ -374,6 +437,11 @@ function FichaProveedor({
                       {empresas.nombre(m.empresa)}
                       {m.referencia ? ` · ${m.referencia}` : ''}
                     </Text>
+                    {m.comprobante_id && resumenes.has(m.comprobante_id) ? (
+                      <Text size="xs" c="dimmed">
+                        {resumenes.get(m.comprobante_id)}
+                      </Text>
+                    ) : null}
                     {m.comprobante_id && adjuntos.has(m.comprobante_id) ? (
                       <Anchor
                         size="sm"
@@ -389,13 +457,13 @@ function FichaProveedor({
                         Ver documento
                       </Anchor>
                     ) : null}
-                    {veHistorial && (m.pago_id ?? m.comprobante_id) ? (
+                    {veHistorial && (m.pago_id ?? m.comprobante_id ?? m.ajuste_id) ? (
                       <Anchor
                         size="xs"
                         component="button"
                         onClick={() =>
                           setHistorial({
-                            id: m.pago_id ?? m.comprobante_id ?? '',
+                            id: m.pago_id ?? m.comprobante_id ?? m.ajuste_id ?? '',
                             ref: m.referencia ?? '',
                           })
                         }
@@ -416,21 +484,21 @@ function FichaProveedor({
                   </Table.Td>
                   {puedeAnular ? (
                     <Table.Td>
-                      {m.pago_id || m.comprobante_id ? (
+                      {m.pago_id || m.comprobante_id || m.ajuste_id ? (
                         <Button
                           size="compact-xs"
                           variant="subtle"
                           color="gray"
                           onClick={() =>
-                            setAnulando(
-                              m.pago_id
-                                ? { tipo: 'pago', id: m.pago_id, ref: m.referencia ?? '' }
-                                : {
-                                    tipo: 'comprobante',
-                                    id: m.comprobante_id ?? '',
-                                    ref: m.referencia ?? '',
-                                  },
-                            )
+                            setAnulando({
+                              tipo: m.pago_id
+                                ? 'pago'
+                                : m.ajuste_id
+                                  ? 'ajuste'
+                                  : 'comprobante',
+                              id: m.pago_id ?? m.ajuste_id ?? m.comprobante_id ?? '',
+                              ref: m.referencia ?? '',
+                            })
                           }
                         >
                           Anular
@@ -457,23 +525,23 @@ function FichaProveedor({
       {anulando === null ? null : (
         <ModalAnular
           abierto
-          titulo={
-            anulando.tipo === 'pago'
-              ? `Anular el pago ${anulando.ref}`
-              : `Anular el comprobante ${anulando.ref}`
-          }
+          titulo={`Anular el ${anulando.tipo} ${anulando.ref}`}
           explicacion={
-            anulando.tipo === 'pago'
-              ? 'Se revierte el egreso de la caja o el banco y la deuda vuelve a la cuenta corriente.'
-              : 'Si tiene pagos o notas de crédito vigentes, anulalos primero.'
+            {
+              pago: 'Se revierte el egreso de la caja o el banco y la deuda vuelve a la cuenta corriente.',
+              comprobante:
+                'Si tiene pagos, notas de crédito o ajustes vigentes, anulalos primero.',
+              ajuste: 'El saldo vuelve a como estaba antes del ajuste.',
+            }[anulando.tipo]
           }
-          cargando={anularPago.isPending || anularComp.isPending}
+          cargando={
+            anularPago.isPending || anularComp.isPending || anularAjuste.isPending
+          }
           onCerrar={() => setAnulando(null)}
           onAnular={(motivo) =>
-            (anulando.tipo === 'pago' ? anularPago : anularComp).mutate(
-              { id: anulando.id, motivo },
-              { onSuccess: () => setAnulando(null) },
-            )
+            ({ pago: anularPago, comprobante: anularComp, ajuste: anularAjuste })[
+              anulando.tipo
+            ].mutate({ id: anulando.id, motivo }, { onSuccess: () => setAnulando(null) })
           }
         />
       )}
@@ -532,7 +600,6 @@ export function ModalComprobante({
 }) {
   const registrar = useRegistrarComprobanteProveedor();
   const [elegido, setElegido] = useState<string | null>(null);
-  const [alta, setAlta] = useState(false);
   const prov = proveedorId ?? elegido ?? '';
   const comprobantes = useComprobantesProveedor({ proveedorId: prov });
   const sugerido = prov ? sugerirComprobante(comprobantes.data ?? []) : null;
@@ -652,36 +719,8 @@ export function ModalComprobante({
       centered
     >
       <Stack gap="md">
-        {proveedorId ? null : alta ? (
-          <FormularioProveedor
-            onListo={(creado) => {
-              if (creado) elegirProveedor(creado.id);
-              setAlta(false);
-            }}
-          />
-        ) : (
-          <Group gap="sm" align="flex-end">
-            <Select
-              label="Proveedor"
-              withAsterisk
-              searchable
-              size="md"
-              style={{ flex: 1, minWidth: 220 }}
-              data={(proveedores.data ?? [])
-                .filter((p) => p.activo)
-                .map((p) => ({ value: p.id, label: p.razon_social }))}
-              value={elegido}
-              onChange={elegirProveedor}
-            />
-            <Button
-              size="md"
-              variant="default"
-              leftSection={<IconPlus size={18} />}
-              onClick={() => setAlta(true)}
-            >
-              Nuevo proveedor
-            </Button>
-          </Group>
+        {proveedorId ? null : (
+          <SelectorProveedor value={elegido} onChange={elegirProveedor} />
         )}
         {sugerido ? (
           <Text size="sm" c="dimmed" role="status">

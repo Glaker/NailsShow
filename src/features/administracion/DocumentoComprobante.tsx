@@ -44,6 +44,7 @@ export function AdjuntarComprobante({
   leido,
   error,
   proveedorCuit,
+  resumen = false,
   onArchivo,
 }: {
   archivo: File | null;
@@ -51,6 +52,8 @@ export function AdjuntarComprobante({
   leido: DocumentoLeido | null;
   error: string | null;
   proveedorCuit: string | null;
+  /** Un resumen bancario no lleva QR de ARCA: solo se guarda y se ve. */
+  resumen?: boolean;
   onArchivo: (archivo: File | null) => void;
 }) {
   const qr = leido?.qr ?? null;
@@ -71,7 +74,9 @@ export function AdjuntarComprobante({
               loading={leyendo}
               leftSection={<IconPaperclip size={18} />}
             >
-              {archivo ? 'Cambiar documento' : 'Adjuntar factura (PDF o foto)'}
+              {archivo
+                ? 'Cambiar documento'
+                : `Adjuntar ${resumen ? 'resumen' : 'factura'} (PDF o foto)`}
             </Button>
           )}
         </FileButton>
@@ -86,7 +91,7 @@ export function AdjuntarComprobante({
           {error}
         </Alert>
       ) : null}
-      {leido && !qr ? (
+      {leido && !qr && !resumen ? (
         <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={18} />}>
           No se pudo leer el QR de ARCA. Completá los datos a mano o probá con una foto
           más nítida.

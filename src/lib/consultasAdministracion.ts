@@ -314,6 +314,43 @@ export const useAnularComprobante = () =>
     'Comprobante anulado. Cargá el correcto si corresponde.',
   );
 
+/** Ajuste de la cuenta: el acreedor sube lo que le debemos, el deudor lo baja. */
+export type TipoAjuste = 'ACREEDOR' | 'DEUDOR';
+
+export const useRegistrarAjusteProveedor = () =>
+  useMutacion(
+    (
+      a: Pick<
+        Tablas['ajustes_proveedor']['Insert'],
+        'proveedor_id' | 'empresa' | 'fecha' | 'importe' | 'motivo'
+      > & {
+        tipo: TipoAjuste;
+        /** El pago (acreedor) o el comprobante (deudor) que corrige. */
+        corrige: string | null;
+      },
+    ) => {
+      const { corrige, ...fila } = a;
+      return avisarSiFalla(
+        comercial()
+          .from('ajustes_proveedor')
+          .insert({
+            ...fila,
+            [a.tipo === 'ACREEDOR' ? 'pago_id' : 'comprobante_id']: corrige,
+          }),
+      );
+    },
+    'Ajuste cargado.',
+  );
+
+export const useAnularAjusteProveedor = () =>
+  useMutacion(
+    (a: { id: string; motivo: string }) =>
+      avisarSiFalla(
+        comercial().rpc('anular_ajuste_proveedor', { p_id: a.id, p_motivo: a.motivo }),
+      ),
+    'Ajuste anulado: el saldo volvió a como estaba.',
+  );
+
 export const useConciliarFondos = () =>
   useMutacion(
     (c: {
@@ -546,6 +583,8 @@ const ORIGEN: Record<string, string> = {
   PASO_A_ARCA: 'Facturas X que pasaron a ARCA',
   COBRO: 'Cobros',
   PAGO: 'Pagos',
+  AJUSTE_ACREEDOR: 'Ajustes acreedores',
+  AJUSTE_DEUDOR: 'Ajustes deudores',
 };
 
 /** Un saldo sin signo negativo: «$ 100», o «$ 100 a favor». */
