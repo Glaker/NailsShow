@@ -281,7 +281,7 @@ export const TUTORIAL_GERENCIA: TutorialDef = {
       pasos: [
         'Elegí un proveedor para ver su detalle; podés filtrar por período.',
         'Tocá «Registrar pago». Elegí la cuenta de la que sale la plata, el importe y qué comprobantes cancela.',
-        '«Cargar comprobante» anota una factura del proveedor.',
+        '«Cargar factura», arriba, anota una factura del proveedor que elijas y sugiere los datos de la última.',
         '«Anular» deshace un pago o comprobante, con un motivo.',
         '«Nuevo proveedor» da de alta uno. Queda «sin dictamen» hasta que Dirección Técnica lo apruebe.',
       ],

@@ -405,7 +405,8 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ADMINISTRACION: [
         'Tocá un proveedor, o usá «Ir a un proveedor», para ver su cuenta; filtrá por período con «Desde» y «Hasta».',
         '«Nuevo proveedor» da de alta uno. Queda «sin dictamen» hasta que Dirección Técnica lo apruebe, pero igual podés pagarle y cargarle comprobantes.',
-        '«Cargar comprobante»: elegí el tipo (Factura A, B o C, nota de crédito A, B o C, o «Sin factura») y a nombre de quién está (Nail Show, Athene o Virginia), completá punto de venta, número, fecha, «Vence el pago» e importes (neto, IVA y otros en facturas A; total en el resto) y tocá «Cargar». Una nota de crédito pide la factura que corrige («Corrige la factura»). «Adjuntar factura (PDF o foto)» lee el QR de ARCA y completa tipo, empresa, punto de venta, número, fecha y total (en un PDF también intenta el neto y el IVA): revisá los datos antes de cargar. Después se ve en la cuenta con «Ver documento».',
+        '«Cargar factura», arriba (también en el inicio de Administración), carga la de cualquier proveedor: elegilo, o dalo de alta con «Nuevo proveedor». Al elegirlo se sugieren tipo, punto de venta, empresa, concepto, vencimiento y alícuota de su última factura: revisalos. El número y los importes van siempre a mano o desde el QR.',
+        '«Cargar comprobante», dentro de la cuenta de un proveedor: elegí el tipo (Factura A, B o C, nota de crédito A, B o C, o «Sin factura») y a nombre de quién está (Nail Show, Athene o Virginia), completá punto de venta, número, fecha, «Vence el pago», «Concepto / observación» e importes (neto, alícuota, IVA y otros en facturas A; total en el resto) y tocá «Cargar». Una nota de crédito pide la factura que corrige («Corrige la factura»). «Adjuntar factura (PDF o foto)» lee el QR de ARCA y completa tipo, empresa, punto de venta, número, fecha y total (en un PDF también intenta el neto y el IVA): revisá los datos antes de cargar. Después se ve en la cuenta con «Ver documento».',
         '«Registrar pago»: elegí de quién es la deuda (Nail Show, Athene o Virginia), de qué cuenta sale («Sale de»), el medio, el importe y la referencia, y en «¿Qué cancela?» a qué comprobantes se imputa, sin pasarte de lo que debe cada uno ni del importe del pago. Lo que no imputás queda a cuenta.',
         'Tocá un saldo para ver cuánto es de cada empresa y de dónde sale. Tocá una empresa para ver solo lo suyo. «Saldo inicial» es lo que se le debía al empezar un día y reemplaza a todo lo anterior.',
         '«Conciliar» compara el saldo de la app con el que informa el proveedor, empresa por empresa: elegí el día, escribí cada saldo informado (o tocá «Coincide»), mirá el total, explicá la diferencia si hay (obligatorio) y tocá «Registrar». La empresa que dejes vacía no se concilia.',
@@ -413,6 +414,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ],
       GERENCIA: [
         'Elegí un proveedor para ver su cuenta; filtrá por período con «Desde» y «Hasta».',
+        '«Cargar factura», arriba, carga la factura del proveedor que elijas y sugiere los datos de su última factura.',
         'Podés usar «Registrar pago», «Cargar comprobante», «Conciliar» y «Saldo inicial». Tocá el saldo para ver de dónde sale.',
         '«Anular» deja sin efecto un pago o comprobante, con un motivo (mínimo 3 letras).',
         '«Historial» muestra quién cambió cada movimiento y cuándo.',

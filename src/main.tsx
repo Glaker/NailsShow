@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Button } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
 
 /*
  * Hojas de estilo de Mantine. El orden importa: `@mantine/core` primero, porque
@@ -15,6 +17,9 @@ import '@mantine/notifications/styles.css';
 import './app/global.css';
 
 import { App } from './app/App';
+
+// Sin esto, un DateInput lee «10/12/2026» escrito a mano como 12 de octubre.
+dayjs.extend(customParseFormat);
 
 /*
  * Después de un deploy, una pestaña abierta pide pedazos de la versión anterior

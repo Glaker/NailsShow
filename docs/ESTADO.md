@@ -2238,3 +2238,10 @@ Notas de crédito por una parte y de débito, A/B/C por ARCA y X por la app;
 «Corregir» factura; remito desde el pedido; cuentas de clientes (A/B y X) y de
 proveedores con saldo inicial por empresa y su desglose. Criterios en
 D-notas-y-saldos-1. Prueba: `probar_notas_y_saldos.mjs`.
+
+## Cargar factura de proveedores (2026-12-29)
+
+«Cargar factura» en Cuentas de proveedores y en el inicio de Administración: se
+elige el proveedor (o se da de alta) y se sugieren tipo, punto de venta,
+empresa, concepto, plazo de vencimiento y alícuota de su última factura. Número
+e importes nunca. Sin migración.
