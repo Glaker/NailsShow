@@ -32,6 +32,7 @@ import { fecha, fechaISO, desdeCalendario } from '@/lib/formato';
 import {
   discriminaIva,
   numeroComprobante,
+  sugerirComprobante,
   useComprobantesProveedor,
   useRegistrarComprobanteProveedor,
   type TipoComprobanteProveedor,
@@ -81,6 +82,7 @@ export function PaginaCuentasProveedores() {
     setElegido(id);
   };
   const [nuevo, setNuevo] = useState(false);
+  const [cargar, setCargar] = useState(false);
   const filas = saldos.data ?? [];
   const columnas = useColumnasSaldo(filas, LADOS_PROVEEDOR);
   const nombre = (id: string | null) =>
@@ -92,7 +94,17 @@ export function PaginaCuentasProveedores() {
         titulo="Cuentas corrientes de proveedores"
         acciones={
           <Group gap="sm" wrap="wrap">
-            <Button leftSection={<IconPlus size={18} />} onClick={() => setNuevo(true)}>
+            <Button
+              leftSection={<IconFileInvoice size={18} />}
+              onClick={() => setCargar(true)}
+            >
+              Cargar factura
+            </Button>
+            <Button
+              variant="default"
+              leftSection={<IconPlus size={18} />}
+              onClick={() => setNuevo(true)}
+            >
               Nuevo proveedor
             </Button>
             <Select
@@ -108,6 +120,7 @@ export function PaginaCuentasProveedores() {
           </Group>
         }
       />
+      <ModalComprobante abierto={cargar} onCerrar={() => setCargar(false)} />
       {/* Alta de proveedor: queda sin dictamen hasta que Dirección Técnica lo apruebe. */}
       <Modal
         opened={nuevo}
@@ -132,7 +145,7 @@ export function PaginaCuentasProveedores() {
             <Vacio
               icono={IconUsersGroup}
               titulo="Sin movimientos con proveedores"
-              descripcion="Elegí un proveedor arriba para cargar una factura."
+              descripcion="Tocá «Cargar factura» para cargar la primera."
             />
           </Paper>
         ) : (
@@ -501,6 +514,10 @@ const TIPOS: { value: TipoComprobanteProveedor; label: string }[] = [
 /**
  * Comprobante que llega aparte de la recepción: servicio, factura tardía, NC.
  * Con `recepcionId` queda vinculado a esa recepción («Facturas por cargar»).
+ * Sin `proveedorId` se elige acá («Cargar factura»).
+ *
+ * Los campos en `null` (o `undefined`) no se tocaron: muestran lo sugerido
+ * según la última factura del proveedor, y cambian solos si cambia de proveedor.
  */
 export function ModalComprobante({
   proveedorId,
@@ -508,25 +525,30 @@ export function ModalComprobante({
   abierto,
   onCerrar,
 }: {
-  proveedorId: string;
+  proveedorId?: string;
   recepcionId?: string | null;
   abierto: boolean;
   onCerrar: () => void;
 }) {
   const registrar = useRegistrarComprobanteProveedor();
-  const comprobantes = useComprobantesProveedor({ proveedorId });
-  const [tipo, setTipo] = useState<TipoComprobanteProveedor>('FACTURA_A');
-  const [pv, setPv] = useState<number | string>('');
+  const [elegido, setElegido] = useState<string | null>(null);
+  const [alta, setAlta] = useState(false);
+  const prov = proveedorId ?? elegido ?? '';
+  const comprobantes = useComprobantesProveedor({ proveedorId: prov });
+  const sugerido = prov ? sugerirComprobante(comprobantes.data ?? []) : null;
+  const [tipoPuesto, setTipo] = useState<TipoComprobanteProveedor | null>(null);
+  const [pvPuesto, setPv] = useState<number | string | null>(null);
   const [num, setNum] = useState<number | string>('');
   const [dia, setDia] = useState<Date | null>(new Date());
-  const [vence, setVence] = useState<Date | null>(null);
+  const [vencePuesto, setVence] = useState<Date | null | undefined>(undefined);
   const [neto, setNeto] = useState<number | string>('');
-  const [iva, setIva] = useState<number | string>('');
+  const [ivaPuesto, setIva] = useState<number | string | null>(null);
+  const [alicuotaPuesta, setAlicuota] = useState<string | null>(null);
   const [otros, setOtros] = useState<number | string>('');
   const [total, setTotal] = useState<number | string>('');
   const [asociada, setAsociada] = useState<string | null>(null);
-  const [obs, setObs] = useState('');
-  const [empresa, setEmpresa] = useState<string | null>(null);
+  const [obsPuesta, setObs] = useState<string | null>(null);
+  const [empresaPuesta, setEmpresa] = useState<string | null>(null);
   const empresas = useEmpresas();
   const [archivo, setArchivo] = useState<File | null>(null);
   const [leyendo, setLeyendo] = useState(false);
@@ -535,7 +557,34 @@ export function ModalComprobante({
   // Si se cambia el archivo mientras se lee, vale solo la última lectura.
   const lectura = useRef(0);
   const proveedores = useProveedores();
-  const cuit = proveedores.data?.find((p) => p.id === proveedorId)?.cuit ?? null;
+  const cuit = proveedores.data?.find((p) => p.id === prov)?.cuit ?? null;
+  const elegirProveedor = (id: string | null) => {
+    setElegido(id);
+    setAsociada(null);
+  };
+
+  const tipo = tipoPuesto ?? sugerido?.tipo ?? 'FACTURA_A';
+  const pv = pvPuesto ?? sugerido?.punto_venta ?? '';
+  const empresa =
+    empresaPuesta ?? empresas.ids.find((id) => id === sugerido?.empresa) ?? null;
+  const obs = obsPuesta ?? sugerido?.observacion ?? '';
+  const plazo = sugerido?.plazo ?? null;
+  const vence =
+    vencePuesto !== undefined
+      ? vencePuesto
+      : dia && plazo !== null
+        ? new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + plazo)
+        : null;
+  // Con el IVA escrito (o leído del documento) la alícuota es «a mano».
+  const alicuota =
+    ivaPuesto !== null
+      ? 'mano'
+      : (alicuotaPuesta ?? String(sugerido?.alicuota ?? 'mano'));
+  const iva =
+    ivaPuesto ??
+    (alicuota === 'mano' || neto === ''
+      ? ''
+      : r2((aNumero(neto) * Number(alicuota)) / 100));
 
   const adjuntar = async (nuevo: File | null) => {
     const turno = ++lectura.current;
@@ -550,6 +599,10 @@ export function ModalComprobante({
       setArchivo(nuevo);
       setLeido(doc);
       const q = doc.qr;
+      const delQr = proveedores.data?.find(
+        (p) => p.activo && p.cuit?.replace(/\D/g, '') === q?.cuit,
+      );
+      if (!proveedorId && delQr) setElegido((antes) => antes ?? delQr.id);
       if (!q?.tipo) return;
       setTipo(q.tipo);
       setAsociada(null);
@@ -560,7 +613,7 @@ export function ModalComprobante({
       // Lo que no se leyó queda vacío: nunca un importe de otra factura.
       setTotal(q.enPesos && !discriminaIva(q.tipo) ? q.total : '');
       setNeto(q.enPesos ? (doc.importes?.neto ?? '') : '');
-      setIva(q.enPesos ? (doc.importes?.iva ?? '') : '');
+      setIva(q.enPesos ? (doc.importes?.iva ?? null) : null);
       setOtros(q.enPesos ? doc.importes?.otros || '' : '');
     } catch (e) {
       if (turno !== lectura.current) return;
@@ -583,6 +636,7 @@ export function ModalComprobante({
   const totalQr = leido?.qr?.enPesos ? leido.qr.total : null;
   const noCierra = totalQr !== null && importe > 0 && Math.abs(importe - totalQr) >= 0.01;
   const valido =
+    prov !== '' &&
     !leyendo &&
     (esNc || empresa !== null) &&
     (sinFactura || (aNumero(pv) > 0 && aNumero(num) > 0 && importe > 0)) &&
@@ -593,11 +647,47 @@ export function ModalComprobante({
     <Modal
       opened={abierto}
       onClose={onCerrar}
-      title="Cargar comprobante"
+      title={proveedorId ? 'Cargar comprobante' : 'Cargar factura'}
       size="lg"
       centered
     >
       <Stack gap="md">
+        {proveedorId ? null : alta ? (
+          <FormularioProveedor
+            onListo={(creado) => {
+              if (creado) elegirProveedor(creado.id);
+              setAlta(false);
+            }}
+          />
+        ) : (
+          <Group gap="sm" align="flex-end">
+            <Select
+              label="Proveedor"
+              withAsterisk
+              searchable
+              size="md"
+              style={{ flex: 1, minWidth: 220 }}
+              data={(proveedores.data ?? [])
+                .filter((p) => p.activo)
+                .map((p) => ({ value: p.id, label: p.razon_social }))}
+              value={elegido}
+              onChange={elegirProveedor}
+            />
+            <Button
+              size="md"
+              variant="default"
+              leftSection={<IconPlus size={18} />}
+              onClick={() => setAlta(true)}
+            >
+              Nuevo proveedor
+            </Button>
+          </Group>
+        )}
+        {sugerido ? (
+          <Text size="sm" c="dimmed" role="status">
+            Sugerido según la última factura: revisalo.
+          </Text>
+        ) : null}
         <AdjuntarComprobante
           archivo={archivo}
           leyendo={leyendo}
@@ -657,12 +747,28 @@ export function ModalComprobante({
           />
         </Group>
         {conIva ? (
-          <Group grow>
+          <Group grow align="flex-end">
             <NumberInput
               label="Neto gravado"
               {...MONEDA}
               value={neto}
               onChange={setNeto}
+            />
+            <Select
+              label="Alícuota"
+              allowDeselect={false}
+              data={[
+                { value: '21', label: '21 %' },
+                { value: '10.5', label: '10,5 %' },
+                { value: '27', label: '27 %' },
+                { value: 'mano', label: 'A mano' },
+              ]}
+              value={alicuota}
+              onChange={(v) => {
+                setAlicuota(v);
+                // «A mano» arranca con lo que se ve.
+                setIva(v === 'mano' ? iva : null);
+              }}
             />
             <NumberInput label="IVA" {...MONEDA} value={iva} onChange={setIva} />
             <NumberInput label="Otros" {...MONEDA} value={otros} onChange={setOtros} />
@@ -683,7 +789,7 @@ export function ModalComprobante({
           />
         ) : null}
         <TextInput
-          label="Observación"
+          label="Concepto / observación"
           value={obs}
           onChange={(e) => setObs(e.currentTarget.value)}
         />
@@ -703,7 +809,7 @@ export function ModalComprobante({
               const v = fechaISO(vence);
               registrar.mutate(
                 {
-                  proveedor_id: proveedorId,
+                  proveedor_id: prov,
                   recepcion_id: recepcionId,
                   tipo,
                   // La nota de crédito toma la empresa de la factura que corrige.
@@ -725,16 +831,19 @@ export function ModalComprobante({
                     void adjuntar(null);
                     // El modal queda montado: sin limpiar, el próximo comprobante
                     // arranca con los datos de este.
-                    setPv('');
+                    setElegido(null);
+                    setTipo(null);
+                    setPv(null);
                     setNum('');
                     setNeto('');
-                    setIva('');
+                    setIva(null);
+                    setAlicuota(null);
                     setOtros('');
                     setTotal('');
-                    setVence(null);
+                    setVence(undefined);
                     setAsociada(null);
                     setEmpresa(null);
-                    setObs('');
+                    setObs(null);
                     onCerrar();
                   },
                 },

@@ -55,6 +55,7 @@ export function PaginaAdministracion() {
   const iva = useIvaMensual();
   const proyectado = useCashFlowProyectado();
   const sinComprobante = useRecepcionesSinComprobante();
+  const [cargar, setCargar] = useState(false);
 
   const cargando = [
     proveedores,
@@ -112,7 +113,16 @@ export function PaginaAdministracion() {
       <EncabezadoPagina
         titulo="Administración"
         descripcion="Lo que hay que resolver hoy."
+        acciones={
+          <Button
+            leftSection={<IconFileInvoice size={18} />}
+            onClick={() => setCargar(true)}
+          >
+            Cargar factura
+          </Button>
+        }
       />
+      <ModalComprobante abierto={cargar} onCerrar={() => setCargar(false)} />
       <Stack gap="lg">
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }}>
           <TarjetaIndicador
