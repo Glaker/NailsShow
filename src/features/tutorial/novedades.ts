@@ -74,7 +74,7 @@ export const TUTORIAL_FACTURAR: TutorialDef = {
 };
 
 export const TUTORIAL_STOCK: TutorialDef = {
-  id: 'novedades-stock-2026-12-29',
+  id: 'novedades-stock-2026-12-29-reservado',
   titulo: 'Lo nuevo en el stock por depósito',
   roles: ['GERENCIA_PRODUCCION', 'GERENCIA', 'ADMINISTRACION', 'VENTAS'],
   abrirEn: '/stock',
@@ -94,6 +94,8 @@ export const TUTORIAL_STOCK: TutorialDef = {
       titulo: 'Cargar una entrada o salida',
       resumen: 'Al guardar, un aviso dice cuánto quedó de cada producto.',
       pasos: [
+        'Al elegir un producto ves si tiene unidades reservadas, para qué pedido y cuántas quedan libres.',
+        'Si uno no alcanza, sale «No alcanza» en rojo debajo de ese producto: bajá la cantidad o quitalo.',
         'Si lo mismo se cargó hace un rato, te pregunta antes de guardarlo otra vez.',
         'Si es la misma mercadería, tocá «Cancelar»: ya está guardada.',
       ],

@@ -59,7 +59,7 @@ import {
 } from '@/lib/consultasComercial';
 import { useRegistrarConteoPt } from '@/lib/consultasStockSeguridad';
 import { useListaMayorista } from '@/lib/consultasVentas';
-import { type DepositoPt, useTransferirPt } from '@/lib/consultasCalle5';
+import { type DepositoPt, useReservasPt, useTransferirPt } from '@/lib/consultasCalle5';
 import { ModalRemito, ModalRemitosEmitidos } from './Remito';
 import { useTieneRol } from '@/features/auth/sesion';
 import { CorregirReparto } from '@/features/produccion/Hermanos';
@@ -252,6 +252,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
   const productos = useProductos();
   const registrar = useRegistrarMovimientoPt();
   const contar = useRegistrarConteoPt();
+  const reservas = useReservasPt();
   const [contando, setContando] = useState(false);
   const [conteoProducto, setConteoProducto] = useState<string | null>(null);
   const [conteoCantidad, setConteoCantidad] = useState<number | string>('');
@@ -362,6 +363,44 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
   const retenidoDe = (id: string | null) =>
     Number(stock.data.find((f) => f.producto_id === id)?.retenido ?? 0);
 
+  /* Lo apartado para pedidos se dice al elegir el producto, no recién cuando la
+     base rechaza (pedido del 2026-12-29). La base decide igual. */
+  const reservasDe = (id: string | null) =>
+    (reservas.data ?? []).filter(
+      (r) => r.producto_id === id && r.deposito_id === deposito?.id,
+    );
+  const reservadoDe = (id: string | null) =>
+    reservasDe(id).reduce((a, r) => a + Number(r.cantidad) - Number(r.consumido), 0);
+  /** Una venta o un envío no toca lo reservado; un ajuste o un descarte, sí. */
+  const noAlcanza = (f: RenglonPt, respeta: boolean) =>
+    Boolean(f.productoId) &&
+    typeof f.cantidad === 'number' &&
+    f.cantidad > saldoDe(f.productoId) - (respeta ? reservadoDe(f.productoId) : 0);
+  function notaDe(f: RenglonPt, sale: boolean, respeta: boolean): NotaRenglon | null {
+    if (!f.productoId) return null;
+    const saldo = saldoDe(f.productoId);
+    const reservado = reservadoDe(f.productoId);
+    const mal = sale && noAlcanza(f, respeta);
+    if (!reservado && !mal) return null;
+    const para = reservasDe(f.productoId)
+      .map(
+        (r) =>
+          `${r.pedido?.numero ?? 'sin pedido'}: ${numero(Number(r.cantidad) - Number(r.consumido), 0)}`,
+      )
+      .join(', ');
+    return {
+      mal,
+      texto: [
+        `${codigoDe.get(f.productoId) ?? ''}: hay ${numero(saldo, 0)}`,
+        reservado
+          ? `${numero(reservado, 0)} reservadas (${para}), quedan libres ${numero(Math.max(saldo - reservado, 0), 0)}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
   function abrir(s: 'entra' | 'sale', t?: string) {
     setSentido(s);
     setTipo(t ?? (s === 'entra' ? 'ENTRADA_DEVOLUCION' : 'SALIDA_VENTA'));
@@ -411,7 +450,10 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           loteTexto: r.lote.trim() || null,
         })),
         aviso: `Movimiento registrado. Quedan: ${[...quedan]
-          .map(([id, n]) => `${codigoDe.get(id) ?? 'producto'}, ${numero(n, 0)}`)
+          .map(
+            ([id, n]) =>
+              `${codigoDe.get(id) ?? 'producto'}, ${numero(n, 0)}${reservadoDe(id) ? ` (${numero(reservadoDe(id), 0)} reservadas)` : ''}`,
+          )
           .join(' · ')}.`,
       },
       {
@@ -436,8 +478,9 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
   const envioListo = completos(envio);
   const envioExcede = envio.some(
     (f) =>
-      typeof f.cantidad === 'number' &&
-      f.cantidad > saldoDe(f.productoId) - retenidoDe(f.productoId),
+      noAlcanza(f, true) ||
+      (typeof f.cantidad === 'number' &&
+        f.cantidad > saldoDe(f.productoId) - retenidoDe(f.productoId)),
   );
   function enviar() {
     if (!envioListo) return;
@@ -880,10 +923,11 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
               .filter((f) => Number(f.saldo) > 0)
               .map((f) => ({
                 value: f.producto_id,
-                // Fuera de la fábrica va solo lo liberado o sin lote (R-09).
-                label: `${codigoDe.get(f.producto_id) ?? ''} · ${f.producto} · ${numero(Number(f.saldo) - Number(f.retenido), 0)} para enviar`,
+                // Va solo lo liberado o sin lote (R-09), y lo reservado se queda.
+                label: `${codigoDe.get(f.producto_id) ?? ''} · ${f.producto} · ${numero(Math.max(Number(f.saldo) - Math.max(Number(f.retenido), reservadoDe(f.producto_id)), 0), 0)} para enviar`,
               }))}
             maximo={(id) => saldoDe(id) - retenidoDe(id)}
+            nota={(f) => notaDe(f, true, true)}
           />
           <Text size="sm" c="dimmed">
             Al enviar se abre el remito.
@@ -946,6 +990,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
               label: `${x.codigo_interno} · ${x.nombre}`,
             }))}
             conLote
+            nota={(f) => notaDe(f, sentido === 'sale', tipo === 'SALIDA_VENTA')}
           />
           <Text size="sm" c="dimmed">
             El lote es el del envase: permite ubicar la mercadería en un retiro.
@@ -974,7 +1019,12 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
             <Button
               onClick={() => void guardar()}
               loading={registrar.isPending || revisando}
-              disabled={!completos(renglones) || (exigeMotivo && !motivo.trim())}
+              disabled={
+                !completos(renglones) ||
+                (exigeMotivo && !motivo.trim()) ||
+                (sentido === 'sale' &&
+                  renglones.some((f) => noAlcanza(f, tipo === 'SALIDA_VENTA')))
+              }
             >
               {repetido ? 'Es otra: registrar igual' : 'Registrar'}
             </Button>
@@ -1017,6 +1067,12 @@ interface RenglonPt {
   lote: string;
 }
 
+interface NotaRenglon {
+  texto: string;
+  /** Lo pedido no alcanza: ese renglón es el que frena. */
+  mal: boolean;
+}
+
 function renglonVacio(): RenglonPt {
   return { clave: crypto.randomUUID(), productoId: null, cantidad: '', lote: '' };
 }
@@ -1039,6 +1095,7 @@ function RenglonesPt({
   sinOpciones,
   maximo,
   conLote = false,
+  nota,
 }: {
   filas: RenglonPt[];
   onChange: (f: RenglonPt[]) => void;
@@ -1046,60 +1103,73 @@ function RenglonesPt({
   sinOpciones: string;
   maximo?: (productoId: string | null) => number;
   conLote?: boolean;
+  nota: (f: RenglonPt) => NotaRenglon | null;
 }) {
   const cambiar = (clave: string, c: Partial<RenglonPt>) =>
     onChange(filas.map((f) => (f.clave === clave ? { ...f, ...c } : f)));
   return (
     <Stack gap="xs">
-      {filas.map((f, i) => (
-        <Group key={f.clave} align="flex-end" gap="xs" wrap="nowrap">
-          <Select
-            style={{ flex: 1 }}
-            label={i === 0 ? 'Producto' : null}
-            aria-label="Producto"
-            searchable
-            limit={60}
-            nothingFoundMessage={sinOpciones}
-            // Un producto va una sola vez: los ya elegidos no se ofrecen en otro renglón.
-            data={opciones.filter(
-              (o) =>
-                o.value === f.productoId || !filas.some((x) => x.productoId === o.value),
-            )}
-            value={f.productoId}
-            onChange={(v) => cambiar(f.clave, { productoId: v })}
-          />
-          <NumberInput
-            w={110}
-            label={i === 0 ? 'Unidades' : null}
-            aria-label="Unidades"
-            min={1}
-            {...(maximo ? { max: maximo(f.productoId) } : {})}
-            allowDecimal={false}
-            hideControls
-            value={f.cantidad}
-            onChange={(v) => cambiar(f.clave, { cantidad: v })}
-          />
-          {conLote ? (
-            <TextInput
-              w={110}
-              label={i === 0 ? 'Lote' : null}
-              aria-label="Lote"
-              value={f.lote}
-              onChange={(e) => cambiar(f.clave, { lote: e.currentTarget.value })}
-            />
-          ) : null}
-          <ActionIcon
-            size="input-sm"
-            variant="subtle"
-            color="gray"
-            aria-label="Quitar producto"
-            disabled={filas.length === 1}
-            onClick={() => onChange(filas.filter((x) => x.clave !== f.clave))}
-          >
-            <IconTrash size={18} />
-          </ActionIcon>
-        </Group>
-      ))}
+      {filas.map((f, i) => {
+        const n = nota(f);
+        return (
+          <Stack key={f.clave} gap={4}>
+            <Group align="flex-end" gap="xs" wrap="nowrap">
+              <Select
+                style={{ flex: 1 }}
+                label={i === 0 ? 'Producto' : null}
+                aria-label="Producto"
+                searchable
+                limit={60}
+                nothingFoundMessage={sinOpciones}
+                // Un producto va una sola vez: los ya elegidos no se ofrecen en otro renglón.
+                data={opciones.filter(
+                  (o) =>
+                    o.value === f.productoId ||
+                    !filas.some((x) => x.productoId === o.value),
+                )}
+                value={f.productoId}
+                onChange={(v) => cambiar(f.clave, { productoId: v })}
+              />
+              <NumberInput
+                w={110}
+                label={i === 0 ? 'Unidades' : null}
+                aria-label="Unidades"
+                min={1}
+                {...(maximo ? { max: maximo(f.productoId) } : {})}
+                allowDecimal={false}
+                hideControls
+                value={f.cantidad}
+                onChange={(v) => cambiar(f.clave, { cantidad: v })}
+              />
+              {conLote ? (
+                <TextInput
+                  w={110}
+                  label={i === 0 ? 'Lote' : null}
+                  aria-label="Lote"
+                  value={f.lote}
+                  onChange={(e) => cambiar(f.clave, { lote: e.currentTarget.value })}
+                />
+              ) : null}
+              <ActionIcon
+                size="input-sm"
+                variant="subtle"
+                color="gray"
+                aria-label="Quitar producto"
+                disabled={filas.length === 1}
+                onClick={() => onChange(filas.filter((x) => x.clave !== f.clave))}
+              >
+                <IconTrash size={18} />
+              </ActionIcon>
+            </Group>
+            {n ? (
+              <Text size="sm" c={n.mal ? 'red' : 'dimmed'} fw={n.mal ? 600 : 400}>
+                {n.mal ? 'No alcanza. ' : ''}
+                {n.texto}
+              </Text>
+            ) : null}
+          </Stack>
+        );
+      })}
       <Button
         variant="subtle"
         leftSection={<IconPlus size={18} />}
