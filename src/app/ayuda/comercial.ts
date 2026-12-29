@@ -6,11 +6,11 @@ const NADA_SE_BORRA =
 const EMITIR_X_PEDIDO =
   '«Emitir factura», en la fila del pedido: elegí «Factura A o B» (va a ARCA) o «Factura X» (interna). Si algo no sale o sale menos, cambiá la cantidad en «Facturar». El stock baja por lo facturado y el pedido queda despachado.';
 const EMITIR_X_SIN_PEDIDO =
-  '«Emitir factura» (arriba), para una X sin pedido: elegí «Factura X», el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y bonificación, y tocá «Emitir y descontar stock». Sale de Berna.';
+  '«Emitir factura» (arriba), para una X sin pedido: elegí «Factura X», el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y su bonificación, poné la «Bonificación general %» si hay, y tocá «Emitir y descontar stock». Sale de Berna.';
 const CARGAR_PDF =
   'Si la factura ya está hecha afuera: «Cargar factura» (arriba) o «Cargar PDF» en la fila del pedido. Elegí el PDF y el canal.';
 const VER_Y_ANULAR =
-  'En «Facturas cargadas»: «Ver / imprimir» abre las X hechas en la app y «Anular» deshace una factura.';
+  'En «Facturas cargadas»: «Ver / imprimir» abre las X hechas en la app: dicen de qué depósito salió, y el descuento del pedido va al pie, aparte del de cada producto. «Anular» deshace una factura.';
 const EMITIR_DESDE_PEDIDO =
   'En el pedido, sección «Factura», «Emitir factura»: elegí «Factura A o B» (va a ARCA) o «Factura X» (interna), y corregí las cantidades si algo no sale. Si ya hay una X, la A o B lleva esas mismas cantidades.';
 

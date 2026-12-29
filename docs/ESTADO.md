@@ -2215,6 +2215,11 @@ la función (`supabase functions deploy giorgio --use-api`).
 **Fases:** 1 (base) y 2 (interfaz) hechas; 3 (guía, glosario,
 `explicar_numero`) y 4 (evaluación Haiku contra Sonnet) pendientes.
 
+## Factura X como la de Holistor (2026-12-28) — `20261228150000`
+
+Depósito y datos fiscales en la hoja; la bonificación general al pie y la de cada
+producto en su renglón. D-factura-x-impresa-1. Prueba: `probar_emitir_factura_x.mjs`.
+
 ## Conciliar cuentas de clientes (2026-12-28) — `20261228120000`
 
 Conciliación por empresa con clientes (solo Administración) y con proveedores.

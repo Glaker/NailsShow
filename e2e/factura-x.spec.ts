@@ -63,9 +63,41 @@ const FACTURA_X = {
       subtotal: 2420,
     },
   ],
+  deposito_id: 'd1',
+  pedido: { numero: 'V-0200' },
   emitida: {
     factura_id: null,
     condicion_venta: 'Efectivo',
+    emisor_datos: {
+      razon_social: 'EMISOR DE LA X',
+      cuit: '20409378472',
+      condicion_iva: 'MONOTRIBUTO',
+      domicilio: 'Calle Falsa 123',
+      localidad: 'La Plata',
+      codigo_postal: 'B1900',
+      iibb: '20409378472',
+    },
+    bonificacion_general_pct: 40,
+    renglones_impresos: [
+      {
+        producto_id: 'p1',
+        codigo: '101',
+        descripcion: 'Monómero 1 L',
+        cantidad: 1,
+        precio_unitario: 2000,
+        bonificacion_pct: 0,
+        subtotal: 2000,
+      },
+      {
+        producto_id: 'p2',
+        codigo: '102',
+        descripcion: 'Polímero 500 g',
+        cantidad: 1,
+        precio_unitario: 2140.35,
+        bonificacion_pct: 5,
+        subtotal: 2033.33,
+      },
+    ],
     receptor_datos: {
       razon_social: 'Comercio de prueba',
       condicion_iva: 'RESPONSABLE_INSCRIPTO',
@@ -123,6 +155,8 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
         domicilio: 'Av. 7 N° 1234',
       },
     ],
+    depositos: [{ id: 'd1', numero: 'BER', nombre: 'Berna', activo: true }],
+    depositos_holistor: [{ numero: 6, deposito_id: 'd1', cuit_emisor: null }],
     configuracion_fiscal: [
       {
         id: 'e1',
@@ -290,6 +324,8 @@ for (const ancho of [820, 1280])
     await modal.getByLabel('Cantidad de 101').fill('2');
     await expect(modal.getByText('Total: $ 2.420,00')).toBeVisible();
     await captura(page, `x-sin-pedido-${ancho}`);
+    await modal.getByLabel('Bonificación general %').fill('40');
+    await expect(modal.getByText('Total: $ 1.452,00')).toBeVisible();
     await emitir.click();
     await expect(modal.getByText('Factura X 00101-00000007')).toBeVisible();
     await expect(modal.getByRole('link', { name: 'Ver / imprimir' })).toHaveAttribute(
@@ -301,6 +337,7 @@ for (const ancho of [820, 1280])
       p_cliente_id: 'c1',
       p_cliente: 'Comercio de prueba',
       p_condicion_venta: '',
+      p_bonificacion_general: 40,
       p_renglones: [{ producto_id: 'p1', cantidad: 2, precio: 1210, bonificacion: 0 }],
     });
   });
@@ -327,6 +364,14 @@ test('hoja de la X: no válida como factura, sin CAE', async ({ page }) => {
   await expect(hoja).toContainText('DOCUMENTO NO VÁLIDO COMO FACTURA');
   await expect(hoja).toContainText('00101-00000007');
   await expect(hoja).toContainText('$ 2.420,00');
+  // Como la de Holistor: emisor, depósito y la bonificación general al pie.
+  await expect(hoja).toContainText('EMISOR DE LA X');
+  await expect(hoja).toContainText('20-40937847-2');
+  await expect(hoja).toContainText('Depósito: 6 · Berna');
+  await expect(hoja.getByRole('row', { name: /Monómero/ })).toContainText('0,00 %');
+  await expect(hoja.getByRole('row', { name: /Polímero/ })).toContainText('5,00 %');
+  await expect(hoja).toContainText('Bonificación general 40,00 %');
+  await expect(hoja).toContainText('- $ 1.613,33');
   await expect(hoja).not.toContainText('CAE');
   if (process.env.CAPTURAS) await page.waitForTimeout(5000);
   if (process.env.CAPTURAS) await hoja.screenshot({ path: 'test-results/x-hoja.png' });

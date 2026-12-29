@@ -535,6 +535,17 @@ textarea {
   object-fit: contain;
 }
 
+/* La X: los datos fiscales van debajo del logo. */
+.factura-emisor-x {
+  flex-direction: column;
+  gap: 1mm;
+}
+
+.factura-emisor-x img {
+  width: 18mm;
+  height: 18mm;
+}
+
 .factura-emisor h1 {
   font-size: 12pt;
   line-height: 1.2;

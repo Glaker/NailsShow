@@ -3421,26 +3421,35 @@ export type Database = {
       }
       facturas_x_emitidas: {
         Row: {
+          bonificacion_general_pct: number | null
           condicion_venta: string | null
+          emisor_datos: Json | null
           emitida_en: string
           factura_id: string | null
           factura_x_id: string
           receptor_datos: NonNullable<Json>
+          renglones_impresos: Json | null
         }
         ComputedFields: never
         Insert: {
+          bonificacion_general_pct?: number | null
           condicion_venta?: string | null
+          emisor_datos?: Json | null
           emitida_en?: string
           factura_id?: string | null
           factura_x_id: string
           receptor_datos?: NonNullable<Json>
+          renglones_impresos?: Json | null
         }
         Update: {
+          bonificacion_general_pct?: number | null
           condicion_venta?: string | null
+          emisor_datos?: Json | null
           emitida_en?: string
           factura_id?: string | null
           factura_x_id?: string
           receptor_datos?: NonNullable<Json>
+          renglones_impresos?: Json | null
         }
         Relationships: [
           {
@@ -10798,6 +10807,7 @@ export type Database = {
       }
       emitir_factura_x: {
         Args: {
+          p_bonificacion_general?: number
           p_canal?: string
           p_cantidades?: Json
           p_cliente?: string

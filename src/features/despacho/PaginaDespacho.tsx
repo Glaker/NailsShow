@@ -43,6 +43,7 @@ import { useTieneRol } from '@/features/auth/sesion';
 import { ModalNota, type DestinoNota } from '@/features/comercial/ModalNota';
 import { RemitoDePedido } from '@/features/comercial/RemitoDePedido';
 import { textoConcepto } from '@/lib/consultasNotas';
+import { hojaFacturaX } from '@/lib/facturaXImpresa';
 
 type Vista = 'despachar' | 'historial' | 'facturas';
 const CANAL = {
@@ -380,7 +381,8 @@ function TablaFacturas({
       const p = previa.data;
       if (anulando.pedido_id)
         alCorregir({ pedidoId: anulando.pedido_id, titulo, tipos: ['X'] });
-      else if (p)
+      else if (p) {
+        const hoja = hojaFacturaX(p);
         alCorregir({
           pedidoId: null,
           titulo,
@@ -389,7 +391,8 @@ function TablaFacturas({
             canal: anulando.canal,
             cliente: anulando.cliente ?? '',
             condicion: p.emitida.condicion_venta,
-            lineas: p.renglones.flatMap((r) =>
+            general: hoja.generalPct,
+            lineas: hoja.renglones.flatMap((r) =>
               r.producto_id
                 ? [
                     {
@@ -403,6 +406,7 @@ function TablaFacturas({
             ),
           },
         });
+      }
     }
     setAnulando(null);
   }

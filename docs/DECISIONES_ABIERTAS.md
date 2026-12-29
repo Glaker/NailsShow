@@ -2587,6 +2587,26 @@ electrónica en curso o sin descontar, no se emite una X (`20261223190000`).
 `EmitirFactura.tsx` (un solo botón para A, B y X), `FacturaArca.tsx`,
 `probar_emitir_factura_x.mjs`.
 
+### D-factura-x-impresa-1 · La X impresa como la de Holistor — adoptada 2026-12-28
+
+**Pedido del codirector técnico.** La X que emite la app sale como la de
+Holistor: datos fiscales debajo del logo, datos del cliente, depósito del que
+salió y la bonificación general al pie, separada de la de cada producto (caja
+cerrada o precio especial).
+**Cómo.** `facturas_x_renglones` sigue guardando el precio final exacto, del que
+salen las notas de crédito. Lo que se imprime se guarda aparte al emitir
+(`renglones_impresos`, `bonificacion_general_pct`, `emisor_datos` en
+`facturas_x_emitidas`). La general es la diferencia entre el subtotal y el total,
+que absorbe el redondeo a pesos del pedido. Una caja mixta facturada entera va
+en dos renglones; en parte, en uno con el promedio. Sin pedido se escribe la
+«Bonificación general %».
+**Emisor.** El mismo CUIT que en Holistor, cargado en `configuracion_fiscal` sin
+activar. Sigue diciendo «Documento no válido como factura».
+**Límite.** El padrón no tiene número de cliente ni teléfono: no se imprimen. Las
+A y B no cambian.
+**Dónde está.** `20261228150000`, `20261228160000`, `PaginaFacturaXImprimir.tsx`,
+`facturaXImpresa.ts`, `probar_emitir_factura_x.mjs`.
+
 ### D-factura-x-2 · Tres salidas de Berna y «Despachado» sin stock — decidida 2026-11-18
 
 **Decidido por el codirector técnico.** De Berna (Casiopea) hay una entrada (lo
