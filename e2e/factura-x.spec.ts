@@ -294,6 +294,18 @@ async function abrir(
       despacho_id: null,
       anula_a_movimiento_id: null,
     })),
+    reservas_pt: [
+      {
+        id: 'res1',
+        producto_id: 'p1',
+        deposito_id: 'd1',
+        cantidad: 12,
+        consumido: 0,
+        liberada: false,
+        pedido_id: 'v1',
+        pedido: { numero: 'V-0200' },
+      },
+    ],
     usuarios: [
       {
         id,
@@ -667,6 +679,28 @@ test('nota de crédito X por mercadería fallada', async ({ page }) => {
     });
 });
 
+test('la salida dice qué producto no alcanza y para quién está reservado', async ({
+  page,
+}) => {
+  const enviado = await abrir(page, '/stock?vista=depositos&dep=BER');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Salió', exact: true }).click();
+  const dialogo = page.getByRole('dialog');
+  await dialogo.getByLabel('Producto').first().click();
+  await page.getByRole('option', { name: /101/ }).click();
+  await dialogo.getByLabel('Unidades').first().fill('5');
+  await expect(
+    dialogo.getByText(
+      'No alcanza. 101: hay -11 · 12 reservadas (V-0200: 12), quedan libres 0',
+    ),
+  ).toBeVisible();
+  await expect(
+    dialogo.getByRole('button', { name: 'Registrar', exact: true }),
+  ).toBeDisabled();
+  await captura(page, 'stock-reservado');
+  expect(enviado.movimiento).toBeUndefined();
+});
+
 test('stock en negativo a la vista, carga repetida y anular lo cargado a mano', async ({
   page,
 }) => {
@@ -687,7 +721,7 @@ test('stock en negativo a la vista, carga repetida y anular lo cargado a mano', 
   expect(enviado.movimiento).toBeUndefined();
   await captura(page, 'stock-repetido');
   await dialogo.getByRole('button', { name: 'Es otra: registrar igual' }).click();
-  await expect(page.getByText('Quedan: 101, 1.')).toBeVisible();
+  await expect(page.getByText('Quedan: 101, 1 (12 reservadas).')).toBeVisible();
   expect(enviado.movimiento).toMatchObject([{ producto_id: 'p1', cantidad: 12 }]);
 
   await page.getByRole('button', { name: 'Movimientos', exact: true }).first().click();

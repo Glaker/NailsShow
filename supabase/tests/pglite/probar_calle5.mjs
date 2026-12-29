@@ -91,7 +91,7 @@ await prueba(
 await rechaza(
   'no se reserva más de lo libre',
   `insert into comercial.reservas_pt (producto_id, deposito_id, cliente_id, cantidad) values ('${duo}','${c5}','${cA}',11)`,
-  /no se puede reservar más/,
+  /DUO01 .+: en .+ hay 100 unidades y con esta reserva quedarían 101 reservadas \(.+\)\. No se puede reservar más/,
 );
 await rechaza(
   'reserva para el pedido de otro cliente',
@@ -102,6 +102,11 @@ await rechaza(
   'Ana no se lleva lo reservado para otros',
   `select comercial.despachar_pedido('${pA}', '[{"producto_id":"${duo}","cantidad":11}]', 'C5', true)`,
   /reservado para otro/,
+);
+await rechaza(
+  'el envío dice qué producto frena, dónde y para qué pedido está reservado',
+  `select comercial.transferir_pt('${duo}', 11, 'C5', 'BER')`,
+  /DUO01 .+: en .+ hay 90 reservadas \([^)]+: 60, sin pedido: 30\) y con esta salida quedarían 89\./,
 );
 await rechaza(
   '«completo» con pendientes',

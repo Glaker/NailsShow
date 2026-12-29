@@ -138,7 +138,7 @@ export function useReservasPt() {
     queryFn: async () => {
       const { data, error } = await comercial()
         .from('reservas_pt')
-        .select('*')
+        .select('*, pedido:pedidos!reservas_pt_pedido_id_fkey(numero)')
         .eq('liberada', false)
         .order('creado_en', { ascending: false });
       if (error) throw error;

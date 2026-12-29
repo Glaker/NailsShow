@@ -190,7 +190,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
         'Al llegar mercadería, en «Recepciones» tocá «Nueva recepción» (proveedor, remito opcional y un renglón por lote con «Agregar lote»). En las que figuran «Pendiente», tocá «Cargar a stock» y confirmá: entra cada lote en su depósito asignado. Podés anotar la estiba (letra-número, por ejemplo B-12); no sale en el rótulo.',
         'En «Stock de seguridad» ves por producto (SKU) qué hay en fábrica y qué falta producir o comprar. Tildá productos y tocá «Producir para stock» para mandar el pedido a producción; el lápiz de «SS (meta)» fija la meta.',
         'En «Conteo» imprimís la planilla, contás y cargás lo contado: el saldo pasa a ser ese.',
-        'En «Depósitos» ves el producto terminado de Fábrica, Calle 5 y Berna; ahí contás, registrás entradas y salidas y movés entre depósitos.',
+        'En «Depósitos» ves el producto terminado de Fábrica, Calle 5 y Berna; ahí contás, registrás entradas y salidas y movés entre depósitos. Al elegir un producto dice si está reservado, para qué pedido y cuánto queda libre; si no alcanza, lo marca en rojo.',
       ],
       DIRECCION_TECNICA: [
         'En «Recepciones» mirás lo que llegó para aprobar calidad y cantidad. Podés usar «Nueva recepción» y, en las «Pendiente», «Cargar a stock».',
