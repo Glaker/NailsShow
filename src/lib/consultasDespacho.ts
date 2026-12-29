@@ -6,6 +6,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { avisarError, avisarExito } from './consultas';
 import { comercial, gmp } from './supabase';
+import type { CondicionIva } from './consultasFacturacion';
 import type { FacturaX } from './facturaX';
 import type { Json } from './database.types';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -434,6 +435,8 @@ export type EmisionFacturaX =
       clienteId: string | null;
       cliente: string;
       condicionVenta: string;
+      /** De toda la factura, aparte de la de cada producto. */
+      bonificacionGeneral: number;
       renglones: RenglonFacturaX[];
     };
 
@@ -451,6 +454,7 @@ export function useEmitirFacturaX() {
               ...(a.clienteId ? { p_cliente_id: a.clienteId } : {}),
               p_cliente: a.cliente,
               p_condicion_venta: a.condicionVenta,
+              p_bonificacion_general: a.bonificacionGeneral,
               p_renglones: a.renglones as unknown as Json,
             },
       );
@@ -501,6 +505,21 @@ export function useFacturasVentaDePedido(pedidoId: string) {
   });
 }
 
+/** CUIT con el que salen las facturas X, como en Holistor. */
+const CUIT_X = '27309580597';
+
+export interface EmisorX {
+  razon_social: string | null;
+  cuit: string;
+  condicion_iva: CondicionIva;
+  domicilio?: string | null;
+  localidad?: string | null;
+  codigo_postal?: string | null;
+  provincia?: string | null;
+  iibb?: string | null;
+  inicio_actividades?: string | null;
+}
+
 /** Una X emitida por la app, con lo que va en la hoja. */
 export function useFacturaXParaImprimir(id: string | undefined) {
   return useQuery({
@@ -510,14 +529,39 @@ export function useFacturaXParaImprimir(id: string | undefined) {
       const { data, error } = await comercial()
         .from('facturas_x')
         .select(
-          'id, tipo, numero, fecha, total, canal, comprobante, concepto, motivo, anulada_en, asociada:factura_x_asociada_id(tipo, numero, fecha, comprobante), renglones:facturas_x_renglones(*), emitida:facturas_x_emitidas!inner(factura_id, receptor_datos, condicion_venta)',
+          'id, tipo, numero, fecha, total, canal, comprobante, deposito_id, pedido:pedido_id(numero), concepto, motivo, anulada_en, asociada:factura_x_asociada_id(tipo, numero, fecha, comprobante), renglones:facturas_x_renglones(*), emitida:facturas_x_emitidas!inner(factura_id, receptor_datos, condicion_venta, emisor_datos, bonificacion_general_pct, renglones_impresos)',
         )
         .eq('id', id!)
         .maybeSingle();
       if (error) throw error;
-      data?.renglones.sort((a, b) => a.orden - b.orden);
-      // La relación consigo misma sale mal tipada: es una sola fila.
-      return data;
+      if (!data) return null;
+      data.renglones.sort((a, b) => a.orden - b.orden);
+      const [dep, holistor, actual] = await Promise.all([
+        gmp().from('depositos').select('nombre').eq('id', data.deposito_id).maybeSingle(),
+        // El número con el que lo conocen de Holistor: 6 Berna, 7 Calle 5, 3 fábrica.
+        comercial()
+          .from('depositos_holistor')
+          .select('numero')
+          .eq('deposito_id', data.deposito_id)
+          .is('cuit_emisor', null)
+          .limit(1),
+        comercial()
+          .from('configuracion_fiscal')
+          .select('*')
+          .eq('cuit_emisor', CUIT_X)
+          .order('creado_en', { ascending: false })
+          .limit(1),
+      ]);
+      const falla = dep.error ?? holistor.error ?? actual.error;
+      if (falla) throw falla;
+      const c = actual.data?.[0];
+      // Las anteriores al 2026-12-28 no guardaron el emisor: va el de hoy.
+      const emisor = (data.emitida.emisor_datos ??
+        (c ? { ...c, cuit: c.cuit_emisor } : null)) as unknown as EmisorX | null;
+      const deposito = [holistor.data?.[0]?.numero, dep.data?.nombre]
+        .filter((x) => x !== undefined)
+        .join(' · ');
+      return { ...data, emisor, deposito: deposito || null };
     },
   });
 }

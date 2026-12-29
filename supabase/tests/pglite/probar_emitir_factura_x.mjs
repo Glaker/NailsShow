@@ -162,6 +162,173 @@ await rechaza(
   sin([{ producto_id: a, cantidad: 2 }], `, p_cliente => 'x'`),
   /Revisá los productos/,
 );
+/** Lo impreso de una X: [código, cantidad, lista, bonif. propia, subtotal]. */
+const impreso = async (id) => {
+  const e = await uno(
+    `select e.bonificacion_general_pct::float g, e.renglones_impresos r, e.emisor_datos->>'cuit' cuit, f.total::float total
+       from comercial.facturas_x_emitidas e join comercial.facturas_x f on f.id=e.factura_x_id where f.id=$1`,
+    [id],
+  );
+  return {
+    ...e,
+    r: e.r.map((x) => [
+      x.codigo,
+      Number(x.cantidad),
+      Number(x.precio_unitario),
+      Number(x.bonificacion_pct),
+      Number(x.subtotal),
+    ]),
+  };
+};
+/** Pedido con descuento general y renglones [producto, cantidad, base, final, % caja, en caja, manual]. */
+const pedidoCon = async (descuento, renglones) => {
+  const v = await pedido();
+  await db.exec('reset role');
+  await db.exec('set session_replication_role = replica');
+  await q(`update comercial.pedidos set descuento_pct=$2 where id=$1`, [v, descuento]);
+  for (const [p, c, base, final, caja = null, enCaja = null, manual = false] of renglones)
+    await q(
+      `update comercial.pedido_renglones set cantidad=$3, precio_base=$4, precio_final=$5::numeric,
+              precio_unitario=round($5::numeric/1.21,4), descuento_caja_pct=$6, cantidad_caja=$7, precio_manual=$8
+        where pedido_id=$1 and producto_id=$2`,
+      [v, p, c, base, final, caja, enCaja, manual],
+    );
+  await db.exec('set session_replication_role = origin');
+  await como('mati@x');
+  return v;
+};
+await db.exec('reset role');
+await q(
+  `insert into comercial.configuracion_fiscal (ambiente, cuit_emisor, razon_social, condicion_iva, vigente)
+   values ('PRODUCCION','27309580597','Emisor X','MONOTRIBUTO',false)`,
+);
+await prueba('impresa: 40 % general al pie y 0 % en cada producto', async () => {
+  const v = await pedidoCon(40, [
+    [a, 4, 8500, 5100],
+    [b, 2, 18600, 11160],
+  ]);
+  const i = await impreso((await emitir(v, { [a]: 4, [b]: 2 })).factura_id);
+  igual(
+    [i.g, i.cuit, i.total, i.r],
+    [
+      40,
+      '27309580597',
+      42720,
+      [
+        ['101', 4, 8500, 0, 34000],
+        ['102', 2, 18600, 0, 37200],
+      ],
+    ],
+  );
+});
+await prueba(
+  'impresa: la caja va en su producto; la mixta, en dos renglones',
+  async () => {
+    // 8500 × 0,65 × 0,95 = 5248,75 → 5249; mixta: (8 × 1853 + 2 × 1950) / 10.
+    const v = await pedidoCon(35, [
+      [a, 4, 8500, 5249, 5],
+      [b, 10, 3000, 1872.4, 5, 8],
+    ]);
+    const i = await impreso((await emitir(v, { [a]: 4, [b]: 10 })).factura_id);
+    igual(i.r, [
+      ['101', 4, 8500, 5, 32300],
+      ['102', 2, 3000, 0, 6000],
+      ['102', 8, 3000, 5, 22800],
+    ]);
+    igual(i.total, 4 * 5249 + 18724);
+  },
+);
+await prueba('impresa: mixta en parte, regalo y precio especial', async () => {
+  const v = await pedidoCon(35, [
+    [a, 4, 2500, 0, null, null, true],
+    [b, 10, 3000, 1872.4, 5, 8],
+  ]);
+  igual((await impreso((await emitir(v, { [a]: 4, [b]: 5 })).factura_id)).r, [
+    ['101', 4, 2500, 100, 0],
+    ['102', 5, 3000, 4, 14400],
+  ]);
+  const w = await pedidoCon(30, [
+    [a, 4, 2500, 1575, null, null, true],
+    [b, 2, 3000, 2800, null, null, true],
+  ]);
+  igual((await impreso((await emitir(w, { [a]: 4, [b]: 2 })).factura_id)).r, [
+    ['101', 4, 2500, 10, 9000],
+    ['102', 2, 4000, 0, 8000],
+  ]);
+});
+await prueba(
+  'impresa: la general es la aprobada; caja sin descuento, un renglón',
+  async () => {
+    const v = await pedidoCon(30, [
+      [a, 4, 8500, 5950],
+      [b, 10, 3000, 2100, 0, 8],
+    ]);
+    await db.exec('reset role');
+    await db.exec('set session_replication_role = replica');
+    // Aprobado al 30 %; después cambió el descuento.
+    await q(
+      `insert into comercial.fotos_pedido (pedido_id, propuesta_id, fecha_pedido_cliente, fecha_comprometida, descuento_aplicado, vendedor_id, aprobada_por)
+     select $1, gen_random_uuid(), current_date, current_date, 30, u.id, u.id from core.usuarios u limit 1`,
+      [v],
+    );
+    await q(`update comercial.pedidos set descuento_pct=20 where id=$1`, [v]);
+    await db.exec('set session_replication_role = origin');
+    await como('mati@x');
+    const i = await impreso((await emitir(v, { [a]: 4, [b]: 10 })).factura_id);
+    igual(
+      [i.g, i.r],
+      [
+        30,
+        [
+          ['101', 4, 8500, 0, 34000],
+          ['102', 10, 3000, 0, 30000],
+        ],
+      ],
+    );
+  },
+);
+await como('gg@x');
+await prueba('sin pedido: general aparte y el precio final en lo guardado', async () => {
+  const x = (
+    await uno(
+      sin(
+        [
+          { producto_id: a, cantidad: 2, precio: 1000, bonificacion: 5 },
+          { producto_id: b, cantidad: 1, precio: 1000 },
+        ],
+        `, p_cliente => 'Mostrador', p_bonificacion_general => 40`,
+      ),
+    )
+  ).j;
+  const i = await impreso(x.factura_id);
+  igual(
+    [i.g, i.total, i.r],
+    [
+      40,
+      1740,
+      [
+        ['101', 2, 1000, 5, 1900],
+        ['102', 1, 1000, 0, 1000],
+      ],
+    ],
+  );
+  const r = await q(
+    `select bonificacion_pct::float b, subtotal::float s from comercial.facturas_x_renglones where factura_id=$1 order by orden`,
+    [x.factura_id],
+  );
+  igual(r, [
+    { b: 43, s: 1140 },
+    { b: 40, s: 600 },
+  ]);
+});
+await rechaza(
+  'bonificación general de más de 100',
+  sin(
+    [{ producto_id: a, cantidad: 1, precio: 1 }],
+    `, p_cliente => 'x', p_bonificacion_general => 101`,
+  ),
+  /de 0 a 100/,
+);
 await como('cc@x');
 await rechaza(
   'Calidad no emite',

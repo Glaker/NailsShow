@@ -42,7 +42,13 @@ export interface DestinoFactura {
   /** Con uno solo no se pregunta. */
   tipos?: Tipo[];
   /** Sin pedido, al corregir una X: lo que tenía la anterior. */
-  inicial?: { canal: Canal; cliente: string; condicion: string | null; lineas: Linea[] };
+  inicial?: {
+    canal: Canal;
+    cliente: string;
+    condicion: string | null;
+    general?: number;
+    lineas: Linea[];
+  };
 }
 
 /**
@@ -254,6 +260,7 @@ function SinPedido({
   const [canal, setCanal] = useState<Canal>(inicial?.canal ?? 'MAYORISTA');
   const [cliente, setCliente] = useState(inicial?.cliente ?? '');
   const [condicion, setCondicion] = useState<string | null>(inicial?.condicion ?? null);
+  const [general, setGeneral] = useState<number | string>(inicial?.general ?? 0);
   const [lineas, setLineas] = useState<Linea[]>(inicial?.lineas ?? []);
 
   // Los productos de un tercero no los vende Nail Show.
@@ -266,6 +273,22 @@ function SinPedido({
     Math.round(
       Number(l.cantidad) * Number(l.precio) * (1 - Number(l.bonificacion) / 100) * 100,
     ) / 100;
+  // Como la base: cada producto se redondea con las dos bonificaciones.
+  const queda = 1 - (Number(general) || 0) / 100;
+  const suma = lineas.reduce((a, l) => a + subtotal(l), 0);
+  const total = lineas.reduce(
+    (a, l) =>
+      a +
+      Math.round(
+        Number(l.cantidad) *
+          Number(l.precio) *
+          (1 - Number(l.bonificacion) / 100) *
+          queda *
+          100,
+      ) /
+        100,
+    0,
+  );
   const incompleta = lineas.some((l) => !(Number(l.cantidad) > 0) || l.precio === '');
 
   function agregar(id: string | null) {
@@ -421,13 +444,30 @@ function SinPedido({
         </Table.ScrollContainer>
       ) : null}
       {lineas.length ? (
-        <Text ta="right" fw={600}>
-          Total: ${' '}
-          {numero(
-            lineas.reduce((a, l) => a + subtotal(l), 0),
-            2,
-          )}
-        </Text>
+        <Group justify="space-between" align="flex-end">
+          <NumberInput
+            size="md"
+            w={220}
+            label="Bonificación general %"
+            description="De toda la factura, va al pie"
+            min={0}
+            max={100}
+            clampBehavior="strict"
+            decimalScale={2}
+            allowNegative={false}
+            hideControls
+            value={general}
+            onChange={setGeneral}
+          />
+          <Stack gap={0} align="flex-end">
+            {Number(general) ? (
+              <Text size="sm" c="dimmed">
+                Subtotal $ {numero(suma, 2)} · Bonificación $ {numero(suma - total, 2)}
+              </Text>
+            ) : null}
+            <Text fw={600}>Total: $ {numero(total, 2)}</Text>
+          </Stack>
+        </Group>
       ) : null}
       <BotonEmitir
         enviando={enviando}
@@ -450,6 +490,7 @@ function SinPedido({
             clienteId: homonimos.length === 1 ? homonimos[0]!.id : null,
             cliente: cliente.trim(),
             condicionVenta: condicion ?? '',
+            bonificacionGeneral: Number(general) || 0,
             renglones: lineas.map((l) => ({
               producto_id: l.producto_id,
               cantidad: Number(l.cantidad),
