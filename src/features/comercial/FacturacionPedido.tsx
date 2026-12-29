@@ -343,7 +343,11 @@ export function SeccionFactura({
   const anulada = (f: Factura) =>
     notasDe(f, 'AUTORIZADA').some((n) => n.concepto === 'ANULACION');
   const autorizada = lista.find(
-    (f) => f.comprobante === 'FACTURA' && f.estado === 'AUTORIZADA' && !anulada(f),
+    (f) =>
+      f.comprobante === 'FACTURA' &&
+      f.estado === 'AUTORIZADA' &&
+      !f.por_importe &&
+      !anulada(f),
   );
   const pendiente = lista.find(
     (f) => f.comprobante === 'FACTURA' && f.estado === 'PENDIENTE',
@@ -399,7 +403,7 @@ export function SeccionFactura({
                 {pendiente
                   ? 'Reintentar emisión'
                   : autorizada && !puedeX
-                    ? 'Cargar recibo'
+                    ? 'Cargar otro pago'
                     : 'Emitir factura'}
               </Button>
             ) : null}
@@ -649,12 +653,14 @@ export function SeccionFactura({
                                     origen: 'ARCA',
                                     id: f.id,
                                     titulo: `${nombreComprobante(f)} ${numeroComprobante(f)}`,
-                                    deDebito: f.comprobante === 'NOTA_DEBITO',
+                                    // Sin productos, solo se corrige el importe.
+                                    deDebito:
+                                      f.comprobante === 'NOTA_DEBITO' || f.por_importe,
                                     esPago: f.es_pago,
                                   })
                                 }
                               >
-                                {f.comprobante === 'NOTA_DEBITO'
+                                {f.comprobante === 'NOTA_DEBITO' || f.por_importe
                                   ? 'Nota de crédito'
                                   : 'Nota de crédito o débito'}
                               </Button>

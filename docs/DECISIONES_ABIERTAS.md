@@ -2938,3 +2938,34 @@ recibe. La vista de Calle 5 (`v_calle5`) sigue midiendo la demanda por lo pedido
 
 Migración `20261229170000`, `sugerirCambio.ts`, `CambioProductos.tsx`,
 `probar_cambio_cliente.mjs`.
+
+## Rama concepto-importe (número definitivo al integrar en main)
+
+### D-factura-por-importe-1 · La A o B de Athene va por lo que pagó el cliente — adoptada 2026-12-29
+
+**Pedido del codirector técnico.** La factura de Athene lleva un solo concepto, así que no
+tiene sentido elegir productos: se escribe el importe del pago.
+
+- Sin renglones de producto (`facturas.por_importe`). IVA 21 % incluido en el importe.
+- Puede haber una por cada pago del pedido, además de la de productos de otra empresa. Si
+  la suma pasa el total del pedido, la pantalla avisa y no frena.
+- Dos por el mismo importe en un pedido, solo confirmando que son dos pagos.
+- No entra en la comparación con lo entregado, porque no dice productos.
+- **Pendiente.** `v_ventas_producto_mes` (y con ella `v_resultado_gestion`) suma los
+  renglones de las A y B y no lee la X: desde D-deuda-por-x-1 la venta es la X, así que hay
+  que pasarla a la X. Las que van por importe no figuran ahí.
+- Se corrige anulando o con nota de crédito por importe.
+
+Reemplaza, para Athene, la parte de D-factura-concepto-1 que guardaba los productos.
+**A confirmar con el estudio contable.** El mismo punto de D-deuda-por-x-1: si un pago sin
+entrega se factura con ese concepto o como «Anticipo a cuenta».
+
+### D-recibo-fuera-del-saldo-1 · Recibo anterior al saldo inicial — adoptada 2026-12-29
+
+Los saldos iniciales son al 24/12/2026 y hay pagos anteriores que no los tenían
+descontados. El recibo se carga con su fecha real solo si quien lo carga confirma que el
+saldo no lo tenía (`cobros_cliente.fuera_del_saldo`): el saldo inicial no se toca y queda
+quién lo confirmó. El riesgo es bajar dos veces el mismo pago. Si después se carga otro
+saldo inicial, el recibo deja de restar: ese saldo ya lo incluye.
+
+Migración `20261229180000`.

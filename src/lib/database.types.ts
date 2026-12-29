@@ -1077,6 +1077,7 @@ export type Database = {
           deuda: string
           empresa: string | null
           fecha: string
+          fuera_del_saldo: boolean
           id: string
           importe: number
           medio: Database["comercial"]["Enums"]["medio_pago_enum"]
@@ -1096,6 +1097,7 @@ export type Database = {
           deuda?: string
           empresa?: string | null
           fecha?: string
+          fuera_del_saldo?: boolean
           id?: string
           importe: number
           medio: Database["comercial"]["Enums"]["medio_pago_enum"]
@@ -1114,6 +1116,7 @@ export type Database = {
           deuda?: string
           empresa?: string | null
           fecha?: string
+          fuera_del_saldo?: boolean
           id?: string
           importe?: number
           medio?: Database["comercial"]["Enums"]["medio_pago_enum"]
@@ -3444,6 +3447,7 @@ export type Database = {
           motivo_rechazo: string | null
           numero: number | null
           pedido_id: string | null
+          por_importe: boolean
           punto_venta: number
           receptor_condicion_iva: number
           receptor_datos: NonNullable<Json>
@@ -3484,6 +3488,7 @@ export type Database = {
           motivo_rechazo?: string | null
           numero?: number | null
           pedido_id?: string | null
+          por_importe?: boolean
           punto_venta: number
           receptor_condicion_iva: number
           receptor_datos: NonNullable<Json>
@@ -3523,6 +3528,7 @@ export type Database = {
           motivo_rechazo?: string | null
           numero?: number | null
           pedido_id?: string | null
+          por_importe?: boolean
           punto_venta?: number
           receptor_condicion_iva?: number
           receptor_datos?: NonNullable<Json>
@@ -11779,6 +11785,8 @@ export type Database = {
           p_cantidades: Json
           p_emisor_id: string
           p_fecha?: string
+          p_importe?: number
+          p_otro_pago?: boolean
           p_pedido_id: string
         }
         Returns: Json
@@ -11893,6 +11901,7 @@ export type Database = {
       registrar_recibo: {
         Args: {
           p_fecha?: string
+          p_fuera_del_saldo?: boolean
           p_importe: number
           p_observacion?: string
           p_pedido_id: string

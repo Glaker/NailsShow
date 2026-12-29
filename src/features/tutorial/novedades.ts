@@ -7,7 +7,7 @@ import type { TutorialDef } from './tipos';
  * vuelve a ver quien ya había visto el anterior.
  */
 export const TUTORIAL_FACTURAR: TutorialDef = {
-  id: 'novedades-facturar-2026-12-29-recibo',
+  id: 'novedades-facturar-2026-12-29-importe',
   titulo: 'Lo nuevo al facturar',
   roles: ['DESPACHO', 'VENTAS', 'ADMINISTRACION', 'GERENCIA', 'GERENCIA_PRODUCCION'],
   abrirEn: '/despacho',
@@ -30,6 +30,7 @@ export const TUTORIAL_FACTURAR: TutorialDef = {
         'En la fila del pedido tocá «Emitir factura» y elegí «Factura A, B o recibo».',
         'Al lado de Nail Show y Athene, tocá «Recibo».',
         'Poné cuánto pagó: ves cuánto debía y cuánto queda. Tocá «Cargar recibo».',
+        'Si el pago es de antes del saldo inicial, la app te pide confirmar que ese saldo no lo tenía descontado.',
         'Por un mismo pago va una sola cosa: recibo, cobro, o factura A o B.',
         'Si te equivocaste, Administración o Ventas lo anula en la cuenta del cliente.',
       ],
@@ -67,7 +68,8 @@ export const TUTORIAL_FACTURAR: TutorialDef = {
       pasos: [
         'Elegí «Factura A, B o recibo» y después Athene.',
         'Elegí la fecha: hoy o hasta 5 días atrás.',
-        'El importe es el total de los productos y cantidades que elijas.',
+        'Escribí cuánto pagó el cliente, con IVA: ese es el total. No se eligen productos.',
+        'Si después paga otra parte, hacé otra igual por ese importe.',
       ],
     },
   ],

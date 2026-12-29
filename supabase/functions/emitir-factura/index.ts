@@ -3,7 +3,7 @@
  * pedido a través de Afip SDK.
  *
  * POST { "pedido_id": "<uuid>", "emisor_id"?: "<uuid>", "cantidades"?: { … },
- *        "fecha"?: "AAAA-MM-DD" }                               factura
+ *        "fecha"?: "AAAA-MM-DD", "importe"?: 500000 }                               factura
  * POST { "nota_credito_de": "<factura uuid>", "motivo": "…" }   nota de crédito
  * POST { "nota_credito_externa": { … }, "motivo": "…" }         nota de crédito
  *      sobre una factura de Holistor: se consulta la original en ARCA antes de
@@ -141,6 +141,10 @@ async function manejar(req: Request): Promise<Response> {
     cantidades?: unknown;
     /** Fecha de la factura (AAAA-MM-DD); sin ella, hoy. El rango lo valida la base. */
     fecha?: string;
+    /** Lo que pagó el cliente, si la empresa factura por concepto. */
+    importe?: unknown;
+    /** Confirma que es otro pago por el mismo importe. */
+    otro_pago?: unknown;
     nota_credito_de?: string;
     nota_credito_externa?: unknown;
     nota?: unknown;
@@ -178,6 +182,12 @@ async function manejar(req: Request): Promise<Response> {
     (entrada.fecha !== undefined &&
       !(
         typeof entrada.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entrada.fecha)
+      )) ||
+    (entrada.importe !== undefined &&
+      !(
+        typeof entrada.importe === 'number' &&
+        Number.isFinite(entrada.importe) &&
+        entrada.importe > 0
       )) ||
     (entrada.motivo !== undefined &&
       (typeof entrada.motivo !== 'string' || entrada.motivo.length > 500))
@@ -267,12 +277,18 @@ async function manejar(req: Request): Promise<Response> {
               p_factura_id: entrada.nota_credito_de,
               p_motivo: entrada.motivo ?? '',
             })
-          : entrada.cantidades !== undefined || entrada.fecha !== undefined
+          : entrada.cantidades !== undefined ||
+              entrada.fecha !== undefined ||
+              entrada.importe !== undefined
             ? await db.rpc('preparar_factura_venta', {
                 p_pedido_id: entrada.pedido_id,
                 p_emisor_id: entrada.emisor_id ?? null,
                 p_cantidades: entrada.cantidades ?? null,
                 ...(entrada.fecha && { p_fecha: entrada.fecha }),
+                ...(entrada.importe !== undefined && {
+                  p_importe: entrada.importe,
+                  p_otro_pago: entrada.otro_pago === true,
+                }),
               })
             : await db.rpc('preparar_factura', {
                 p_pedido_id: entrada.pedido_id,

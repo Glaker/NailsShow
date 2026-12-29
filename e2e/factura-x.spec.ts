@@ -161,6 +161,7 @@ async function abrir(
   );
   const tablas: Record<string, unknown[]> = {
     v_ventas: [PEDIDO],
+    v_arranque_cuenta: [{ cliente_id: 'c1', fecha: dia(-5) }],
     pedidos: [PEDIDO],
     facturas_x: [FACTURA_X],
     clientes: [
@@ -531,37 +532,69 @@ for (const [ruta, donde] of [
     });
   });
 
-test('Athene: avisa que va un solo concepto y manda la fecha elegida', async ({
-  page,
-}) => {
-  const enviado = await abrir(
+for (const ancho of [390, 1280])
+  test(`Athene: va por el importe que pagó, sin productos, a ${ancho} px`, async ({
     page,
-    '/pedidos/v1',
-    POR_FACTURAR.map((r) => ({ ...r, facturado: 0 })),
-    '30717978575',
-  );
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    const enviado = await abrir(
+      page,
+      '/pedidos/v1',
+      POR_FACTURAR.map((r) => ({ ...r, facturado: 0 })),
+      '30717978575',
+    );
+    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+    await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
+    await expect(
+      modal.getByText('un solo concepto, PRODUCTOS DE BELLEZA PARA UÑAS'),
+    ).toBeVisible();
+    await expect(modal.getByLabel('Facturar de 101')).toHaveCount(0);
+    await expect(modal.getByText('Pedido: $ 21.100,00')).toBeVisible();
+    const importe = modal.getByLabel('¿Cuánto pagó el cliente?');
+    const fecha = modal.getByLabel('Fecha de la factura');
+    await expect(fecha).toHaveValue(dia(0));
+    const emitir = modal.getByRole('button', { name: 'Emitir factura A', exact: true });
+    await expect(emitir).toBeDisabled();
+    await importe.fill('500000');
+    await expect(modal.getByText(/Es más que el total del pedido/)).toBeVisible();
+    await importe.fill('5000');
+    await expect(modal.getByText(/Es más que el total del pedido/)).toHaveCount(0);
+    await fecha.fill(dia(-6));
+    await expect(emitir).toBeDisabled();
+    await fecha.fill(dia(-2));
+    await captura(page, `arca-athene-${ancho}`);
+    await emitir.click();
+    await page.getByRole('button', { name: 'Sí, emitir' }).click();
+    await expect(modal.getByText('ARCA rechazó el comprobante')).toBeVisible();
+    expect(enviado.arca).toEqual({
+      pedido_id: 'v1',
+      emisor_id: 'e1',
+      importe: 5000,
+      fecha: dia(-2),
+    });
+  });
+
+test('recibo anterior al saldo inicial: pide confirmarlo', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  const enviado = await abrir(page, '/despacho');
   await page.getByRole('button', { name: 'Emitir factura' }).last().click();
   const modal = page.getByRole('dialog', { name: /Emitir factura/ });
   await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
-  await expect(
-    modal.getByText('un solo concepto: PRODUCTOS DE BELLEZA PARA UÑAS'),
-  ).toBeVisible();
-  await expect(modal.getByText('Total con IVA: $ 21.100,00')).toBeVisible();
-  const fecha = modal.getByLabel('Fecha de la factura');
-  await expect(fecha).toHaveValue(dia(0));
-  const emitir = modal.getByRole('button', { name: 'Emitir factura A', exact: true });
-  await fecha.fill(dia(-6));
-  await expect(emitir).toBeDisabled();
-  await fecha.fill(dia(-2));
-  await captura(page, 'arca-athene');
-  await emitir.click();
-  await page.getByRole('button', { name: 'Sí, emitir' }).click();
-  await expect(modal.getByText('ARCA rechazó el comprobante')).toBeVisible();
-  expect(enviado.arca).toEqual({
-    pedido_id: 'v1',
-    emisor_id: 'e1',
-    cantidades: { p1: 10, p2: 5 },
-    fecha: dia(-2),
+  await modal.getByRole('button', { name: 'Recibo', exact: true }).click();
+  await modal.getByLabel('¿Cuánto pagó el cliente?').fill('500');
+  await modal.getByLabel('Fecha del pago').fill(dia(-13));
+  const cargar = modal.getByRole('button', { name: 'Cargar recibo' });
+  await expect(cargar).toBeDisabled();
+  await modal.getByLabel('El saldo inicial no tenía descontado este pago').check();
+  await captura(page, 'recibo-anterior');
+  await cargar.click();
+  await expect(modal.getByText('Recibo cargado', { exact: true })).toBeVisible();
+  expect(enviado.recibo).toEqual({
+    p_pedido_id: 'v1',
+    p_importe: 500,
+    p_fecha: dia(-13),
+    p_fuera_del_saldo: true,
   });
 });
 

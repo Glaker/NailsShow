@@ -5,6 +5,7 @@ import {
   Anchor,
   Button,
   Group,
+  NumberInput,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -75,6 +76,7 @@ export function FacturaArca({
   const resolver = useResolverCambio();
   const [emisorElegido, setEmisorElegido] = useState<string | null>(null);
   const [cambios, setCambios] = useState<Cantidades | null>(null);
+  const [importe, setImporte] = useState<number | string>('');
   const [fechaElegida, setFechaElegida] = useState<string | null>(null);
 
   // Con uno solo no se pregunta. Sugerencia, no decisión: se puede cambiar (D-37).
@@ -142,26 +144,30 @@ export function FacturaArca({
     );
 
   const lista = facturas.data;
-  const autorizada = lista.find(
-    (f) =>
-      f.comprobante === 'FACTURA' &&
-      f.estado === 'AUTORIZADA' &&
-      !lista.some(
-        (n) =>
-          n.factura_asociada_id === f.id &&
-          n.estado === 'AUTORIZADA' &&
-          // Una nota por una parte no la anula.
-          n.concepto === 'ANULACION',
-      ),
+  const vale = (f: (typeof lista)[number]) =>
+    f.comprobante === 'FACTURA' &&
+    f.estado === 'AUTORIZADA' &&
+    !lista.some(
+      (n) =>
+        n.factura_asociada_id === f.id &&
+        n.estado === 'AUTORIZADA' &&
+        // Una nota por una parte no la anula.
+        n.concepto === 'ANULACION',
+    );
+  // Las que van por importe son una por pago: no frenan a otra.
+  const yaPagadas = lista.filter((f) => vale(f) && f.por_importe);
+  const autorizada = lista.find((f) => vale(f) && !f.por_importe);
+  const enCurso = lista.some(
+    (f) => f.comprobante === 'FACTURA' && f.estado === 'PENDIENTE',
   );
-  if (autorizada)
+  const athene = vigentes.find((e) => e.cuit_emisor === CUIT_ATHENE);
+  if (autorizada && !enCurso && !(deVenta && athene))
     return (
       <Stack gap="md">
         <Alert color="blue" variant="light">
           El pedido ya tiene la {nombreComprobante(autorizada)}{' '}
           {numeroComprobante(autorizada)}. Para hacer otra, primero anulala con nota de
           crédito desde el pedido.
-          {deVenta ? ' Si el cliente hizo otro pago, cargá un recibo.' : ''}
         </Alert>
         {deVenta ? <Recibo pedido={pedido} alTerminar={alTerminar} /> : null}
       </Stack>
@@ -171,7 +177,12 @@ export function FacturaArca({
     (f) => f.comprobante === 'FACTURA' && f.estado === 'PENDIENTE',
   );
   const cliente = clientes.data.find((c) => c.id === pedido.cliente_id);
-  const datos = pendiente ? undefined : cambio.data;
+  // Con la de productos ya hecha, otro pago va por importe o con recibo.
+  const elegibles = autorizada ? vigentes.filter((e) => e === athene) : vigentes;
+  // Athene no lleva productos: solo el concepto y lo que pagó el cliente.
+  const porImporte = deVenta && !pendiente && emisor?.cuit_emisor === CUIT_ATHENE;
+  const pago = Number(importe) || 0;
+  const datos = pendiente || porImporte ? undefined : cambio.data;
   const esperaCliente = datos ? faltaCliente(datos) : false;
   const confirmado = datos ? confirmadoParaFacturar(datos) : undefined;
 
@@ -209,9 +220,10 @@ export function FacturaArca({
     if (renglones.data.some((x) => x.precio_unitario === null))
       faltas.push('hay productos sin precio');
     if (!emisor) faltas.push('elegí a nombre de quién');
-    if (deVenta && emisor && !datos) faltas.push('leyendo los productos');
+    if (porImporte && pago <= 0) faltas.push('poné cuánto pagó el cliente');
+    if (deVenta && emisor && !porImporte && !datos) faltas.push('leyendo los productos');
     if (esperaCliente) faltas.push('falta que el cliente confirme los productos');
-    else if (deVenta && Object.keys(van).length === 0)
+    else if (deVenta && !porImporte && Object.keys(van).length === 0)
       faltas.push('poné la cantidad de al menos un producto');
     if (fecha < desde || fecha > hoy)
       faltas.push(`la fecha va del ${textoFecha(desde)} a hoy`);
@@ -232,12 +244,19 @@ export function FacturaArca({
       pedidoId,
       // La pendiente ya tiene su emisor y sus cantidades.
       emisorId: pendiente ? null : (emisor?.id ?? null),
-      ...(deVenta && !pendiente && { cantidades: van }),
+      ...(porImporte
+        ? { importe: pago, ...(repetido && { otroPago: true }) }
+        : deVenta && !pendiente && { cantidades: van }),
       ...(!pendiente && { fecha }),
     });
-  const total = deVenta
-    ? lineas.reduce((t, x) => t + (van[x.producto_id] ?? 0) * x.precio_iva, 0)
-    : (({ neto, iva }) => neto + iva)(totalesConIva(renglones.data));
+  const delPedido = lineas.reduce((t, x) => t + x.pedido * x.precio_iva, 0);
+  const pagado = yaPagadas.reduce((t, f) => t + Number(f.importe_total), 0);
+  const repetido = porImporte && yaPagadas.some((f) => Number(f.importe_total) === pago);
+  const total = porImporte
+    ? pago
+    : deVenta
+      ? lineas.reduce((t, x) => t + (van[x.producto_id] ?? 0) * x.precio_iva, 0)
+      : (({ neto, iva }) => neto + iva)(totalesConIva(renglones.data));
   // Última pregunta: autorizada por ARCA ya no se borra.
   const confirmar = () =>
     modals.openConfirmModal({
@@ -248,6 +267,9 @@ export function FacturaArca({
           , a nombre de{' '}
           <b>{emisor?.razon_social ?? formatearCuit(emisor?.cuit_emisor ?? '')}</b>, con
           fecha {textoFecha(fecha)}.
+          {repetido ? (
+            <b> Ya hay una factura por ese mismo importe: seguí solo si es otro pago.</b>
+          ) : null}
           {real ? ' Es real: después solo se corrige con nota de crédito.' : ''}
         </Text>
       ),
@@ -259,7 +281,7 @@ export function FacturaArca({
   const pestanias = [
     ...(pendiente
       ? [{ id: '', nombre: 'Factura en curso' }]
-      : vigentes.map((e) => ({
+      : elegibles.map((e) => ({
           id: e.id,
           nombre: e.razon_social ?? formatearCuit(e.cuit_emisor),
         }))),
@@ -294,6 +316,17 @@ export function FacturaArca({
       <Stack gap="md">
         {elegir}
         <Recibo pedido={pedido} alTerminar={alTerminar} />
+      </Stack>
+    );
+  if (autorizada && !pendiente && !porImporte)
+    return (
+      <Stack gap="md">
+        <Alert color="blue" variant="light">
+          El pedido ya tiene la {nombreComprobante(autorizada)}{' '}
+          {numeroComprobante(autorizada)}. Si el cliente hizo otro pago, elegí cómo
+          cargarlo.
+        </Alert>
+        {elegir}
       </Stack>
     );
 
@@ -345,13 +378,46 @@ export function FacturaArca({
             value={fecha}
             onChange={(e) => setFechaElegida(e.currentTarget.value)}
           />
-          {emisor?.cuit_emisor === CUIT_ATHENE ? (
-            <Alert color="blue" variant="light" radius="md">
-              En la factura va un solo concepto: PRODUCTOS DE BELLEZA PARA UÑAS. Los
-              productos de abajo definen el importe.
-            </Alert>
-          ) : null}
-          {deVenta && emisor && datos && esperaCliente ? (
+          {porImporte ? (
+            <>
+              <NumberInput
+                size="lg"
+                label="¿Cuánto pagó el cliente?"
+                description="Con IVA. Es el total de la factura."
+                withAsterisk
+                min={0}
+                decimalScale={2}
+                thousandSeparator="."
+                decimalSeparator=","
+                prefix="$ "
+                hideControls
+                allowNegative={false}
+                disabled={emitir.isPending}
+                value={importe}
+                onChange={setImporte}
+              />
+              <Text size="sm">
+                Pedido: <b>$ {numero(delPedido, 2)}</b>
+                {pagado > 0 ? (
+                  <>
+                    {' '}
+                    · ya facturado por importe: <b>$ {numero(pagado, 2)}</b>
+                  </>
+                ) : null}
+              </Text>
+              {pago + pagado > delPedido + 0.01 ? (
+                <Text size="sm" c="estadoEnAnalisis">
+                  Es más que el total del pedido. Si el pago cubre otra deuda, seguí; si
+                  no, revisá el importe.
+                </Text>
+              ) : null}
+              <Text size="sm" c="dimmed">
+                La factura lleva un solo concepto, PRODUCTOS DE BELLEZA PARA UÑAS, sin
+                productos. Al autorizarla ARCA, baja la deuda del cliente por ese importe
+                y no mueve stock. Por el mismo pago no cargues además un recibo.
+              </Text>
+            </>
+          ) : deVenta && emisor && datos && esperaCliente ? (
             <CambioProductos
               datos={datos}
               pedidoId={pedidoId}

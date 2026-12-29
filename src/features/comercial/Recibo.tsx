@@ -1,10 +1,21 @@
 import { useState } from 'react';
-import { Alert, Button, Group, NumberInput, Stack, Text, TextInput } from '@mantine/core';
-import { fechaISO } from '@/lib/formato';
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Group,
+  NumberInput,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core';
+import { fechaISO, fecha as textoFecha } from '@/lib/formato';
+import { mensajeError } from '@/lib/consultas';
 import type { PedidoRow } from '@/lib/consultasComercial';
 import {
   pesos,
   saldoTexto,
+  useArranqueCuenta,
   useRegistrarRecibo,
   useSaldosClientes,
 } from '@/lib/consultasAdministracion';
@@ -21,11 +32,13 @@ export function Recibo({
   alTerminar: () => void;
 }) {
   const saldos = useSaldosClientes();
+  const arranque = useArranqueCuenta(pedido.cliente_id);
   const registrar = useRegistrarRecibo();
   const hoy = fechaISO(new Date())!;
   const [importe, setImporte] = useState<number | string>('');
   const [fecha, setFecha] = useState(hoy);
   const [detalle, setDetalle] = useState('');
+  const [noEstaba, setNoEstaba] = useState(false);
 
   if (registrar.data)
     return (
@@ -48,12 +61,18 @@ export function Recibo({
     : undefined;
   const debe = Number(saldo?.saldo_x ?? 0);
   const van = Number(importe) || 0;
+  // Quien no puede leer el saldo inicial se entera por el rechazo de la base.
+  const antes =
+    Boolean(arranque.data && fecha && fecha < arranque.data) ||
+    (registrar.isError && mensajeError(registrar.error).includes('saldo inicial'));
   const falta =
     van <= 0
       ? 'Poné cuánto pagó el cliente.'
       : !fecha || fecha > hoy
         ? 'La fecha no puede ser futura.'
-        : null;
+        : antes && !noEstaba
+          ? 'Confirmá que el saldo inicial no lo tenía descontado.'
+          : null;
   return (
     <Stack gap="md">
       <NumberInput
@@ -98,6 +117,23 @@ export function Recibo({
           onChange={(e) => setDetalle(e.currentTarget.value)}
         />
       </Group>
+      {antes ? (
+        <Alert color="yellow" variant="light" radius="md">
+          <Stack gap="sm">
+            <Text size="sm">
+              Este pago es anterior al saldo inicial del cliente
+              {arranque.data ? ` (${textoFecha(`${arranque.data}T12:00:00`)})` : ''}. Si
+              ese saldo ya lo tenía descontado, no lo cargues: bajaría dos veces.
+            </Text>
+            <Checkbox
+              size="md"
+              label="El saldo inicial no tenía descontado este pago"
+              checked={noEstaba}
+              onChange={(e) => setNoEstaba(e.currentTarget.checked)}
+            />
+          </Stack>
+        </Alert>
+      ) : null}
       <Text size="sm" c="dimmed">
         Solo baja la deuda: no sale PDF, no va a ARCA y no mueve stock ni Tesorería. Si
         ese pago ya está como cobro o como factura A o B, no lo cargues de nuevo.
@@ -111,7 +147,13 @@ export function Recibo({
           loading={registrar.isPending}
           disabled={falta !== null}
           onClick={() =>
-            registrar.mutate({ pedidoId: pedido.id, importe: van, fecha, detalle })
+            registrar.mutate({
+              pedidoId: pedido.id,
+              importe: van,
+              fecha,
+              detalle,
+              fueraDelSaldo: antes && noEstaba,
+            })
           }
         >
           Cargar recibo

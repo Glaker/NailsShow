@@ -16,7 +16,7 @@ const VER_Y_ANULAR =
 const EMITIR_DESDE_PEDIDO =
   'En el pedido, sección «Factura», «Emitir factura»: elegí «Factura X» si sale mercadería, o «Factura A, B o recibo» si el cliente pagó, y corregí las cantidades.';
 const RECIBO =
-  'Recibo: en «Factura A, B o recibo» tocá la pestaña «Recibo», poné cuánto pagó el cliente y tocá «Cargar recibo». Solo baja la deuda: no sale PDF ni mueve stock o Tesorería. No cargues un recibo y además una A o B (o un cobro) por el mismo pago.';
+  'Recibo: en «Factura A, B o recibo» tocá la pestaña «Recibo», poné cuánto pagó el cliente y tocá «Cargar recibo». Si el pago es anterior al saldo inicial, marcá que ese saldo no lo tenía descontado. Solo baja la deuda: no sale PDF ni mueve stock o Tesorería. No cargues un recibo y además una A o B (o un cobro) por el mismo pago.';
 
 const NOTAS =
   '«Nota de crédito o débito»: elegí por qué. Crédito: devolvió mercadería útil (vuelve al stock), fallada (no vuelve) o ajuste de precio. Débito: intereses, diferencia de precio, cheque rechazado o gastos, o flete.';
@@ -282,7 +282,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       '«Emisores»: los datos que se imprimen, el punto de venta de cada canal y el tope del monotributo. Los cambia Gerencia o el Administrador del sistema. Un emisor nuevo queda «Sin activar» hasta que se lo active; en producción, recién cuando su certificado está cargado.',
       '«A nombre de» se elige en cada factura. Si el cliente ya pagó, se sugiere el emisor de la cuenta donde entró la plata (se define en Tesorería, al editar la cuenta). Si elegís otro, avisa pero no lo impide.',
       '«Fecha de la factura»: es la de hoy y se puede elegir hasta 5 días atrás, pero no antes que la última factura del mismo tipo y punto de venta.',
-      'A nombre de Athene, la hoja lleva un solo concepto, «PRODUCTOS DE BELLEZA PARA UÑAS», por el total. Los productos y cantidades que elegís definen ese importe.',
+      'A nombre de Athene, la hoja lleva un solo concepto, «PRODUCTOS DE BELLEZA PARA UÑAS», por el total. El importe lo escribís vos: es lo que pagó el cliente. No se eligen productos, y se puede hacer una por cada pago.',
       '«Ver / imprimir» abre la hoja con el QR de ARCA para imprimirla o guardarla como PDF. Solo en las autorizadas, con los datos del día en que se emitió.',
       'Antes de emitir, completá domicilio, localidad y provincia en «Clientes», y la forma de pago del pedido: después no se pueden agregar.',
       'La nota de crédito sobre una factura de Holistor se verifica en ARCA: si la factura no existe, no está autorizada, es de otro cliente o el importe la supera, no se emite. Resta en la cuenta del cliente si la factura es anterior al saldo inicial o está cargada en la app. Si quedó «En curso», tocá «Reintentar» en su fila.',
@@ -478,7 +478,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
     aTener: [
       'Un cobro no se borra ni se edita: se anula con motivo.',
       'Las facturas de prueba (homologación) no cuentan en los saldos.',
-      'Un comprobante con fecha anterior al saldo inicial no suma: ya está adentro. Si no lo estaba, corregí el saldo inicial.',
+      'Un comprobante con fecha anterior al saldo inicial no suma: ya está adentro. Si no lo estaba, corregí el saldo inicial; un pago suelto se carga como recibo, marcando que el saldo no lo tenía.',
       'Las X de «Cliente ocasional» no van a la cuenta de nadie.',
     ],
   },

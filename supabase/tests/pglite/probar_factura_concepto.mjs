@@ -209,6 +209,108 @@ await prueba('y la anulación también', async () => {
   const nc = (await uno(`select comercial.preparar_nota_credito($1,'x') j`, [hoy])).j;
   igual((await hoja(nc.factura_id)).c, CONCEPTO);
 });
+
+// Por importe (D-factura-por-importe-1). Primero se cierra lo que quedó en curso.
+for (const f of await q(`select id from comercial.facturas where estado='PENDIENTE'`))
+  await autorizar(f.id);
+const IMPORTE = `select comercial.preparar_factura_venta($1,$2,null,null,$3) j`;
+const debe = async () =>
+  Number(
+    (
+      await uno(
+        `select coalesce(sum(debe-haber),0) s from comercial.v_cuenta_corriente_clientes where cliente_id=$1`,
+        [cli],
+      )
+    ).s,
+  );
+const porImporte = async (p, i) => (await uno(IMPORTE, [p, athene, i])).j;
+const pi = await pedido();
+let pago1;
+await prueba(
+  'por importe: solo el concepto, el IVA cierra y baja la deuda por lo que pagó',
+  async () => {
+    const [s, d] = [await saldo(), await debe()];
+    const j = await porImporte(pi, 5000.01);
+    pago1 = j.factura_id;
+    igual(
+      [Number(j.importe_neto), Number(j.importe_iva), Number(j.importe_total)],
+      [4132.24, 867.77, 5000.01],
+    );
+    igual(j.alicuotas, [{ Id: 5, BaseImp: 4132.24, Importe: 867.77, alicuota: 21 }]);
+    igual(await hoja(pago1), { c: CONCEPTO, d: await dia(0), t: 5000.01, r: null });
+    igual((await porImporte(pi, 5000.01)).factura_id, pago1);
+    await db.exec('savepoint y');
+    let e;
+    await porImporte(pi, 6000).catch((x) => (e = x.message));
+    await db.exec('rollback to savepoint y');
+    if (!/en curso con otro importe/.test(e ?? '')) throw new Error('otro importe: ' + e);
+    await autorizar(pago1);
+    igual([await saldo(), Math.round((d - (await debe())) * 100) / 100], [s, 5000.01]);
+  },
+);
+await rechaza(
+  'el mismo importe dos veces no, sin confirmarlo',
+  IMPORTE,
+  /ya tiene una factura por ese importe/,
+  [pi, athene, 5000.01],
+);
+await prueba('confirmado que es otro pago, sí', async () => {
+  await db.exec('savepoint y');
+  await q(`select comercial.preparar_factura_venta($1,$2,null,null,$3,true)`, [
+    pi,
+    athene,
+    5000.01,
+  ]);
+  await db.exec('rollback to savepoint y');
+});
+await prueba('otro pago del mismo pedido: otra factura', async () => {
+  const f = (await porImporte(pi, 300)).factura_id;
+  await autorizar(f);
+  igual((await hoja(f)).t, 300);
+});
+await prueba(
+  'las de por importe no traban la de productos ni figuran como diferencia',
+  async () => {
+    await db.exec('savepoint y');
+    igual((await hoja(await preparar(pi, nailshow, 2))).t, 2420);
+    await db.exec('rollback to savepoint y');
+    igual(await q(`select * from comercial.diferencias_factura($1)`, [pi]), []);
+    await db.exec('reset role');
+    await q(`select comercial.fn_exigir_pedido_sin_factura($1)`, [pi]);
+    await como('mati@x');
+  },
+);
+await prueba('se corrige con nota por importe', async () => {
+  const j = (
+    await uno(`select comercial.preparar_nota($1,$2::jsonb) j`, [
+      pago1,
+      JSON.stringify({
+        comprobante: 'NOTA_CREDITO',
+        concepto: 'AJUSTE_PRECIO',
+        importe: 100,
+        motivo: 'pagó menos',
+      }),
+    ])
+  ).j;
+  igual(Number(j.importe_total), 100);
+});
+await rechaza('Nail Show no factura por importe', IMPORTE, /factura por productos/, [
+  await pedido(),
+  nailshow,
+  100,
+]);
+await rechaza('importe con más de dos decimales', IMPORTE, /cuánto pagó/, [
+  await pedido(),
+  athene,
+  1.005,
+]);
+await rechaza('importe cero', IMPORTE, /cuánto pagó/, [await pedido(), athene, 0]);
+await rechaza(
+  'importe y productos a la vez',
+  `select comercial.preparar_factura_venta($1,$2,$3::jsonb,null,100)`,
+  /por importe o por productos/,
+  [await pedido(), athene, cant(1)],
+);
 await db.exec('reset role');
 await rechaza(
   'el concepto guardado no se cambia',
