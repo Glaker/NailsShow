@@ -327,5 +327,147 @@ await prueba('y sigue cargando la factura de una recepción', async () => {
     [prov],
   );
 });
+
+/* ------------------- Correcciones de la revisión (150000) ------------------- */
+const NC = `insert into comercial.comprobantes_proveedor
+  (proveedor_id, tipo, punto_venta, numero, importe_total, comprobante_asociado_id) values ($1,'NOTA_CREDITO_B',3,$2,$3,$4)`;
+await como('adm@x');
+const f3 = await factura(3, 1000);
+const f4 = await factura(4, 1000);
+await ajustar('DEUDOR', 300, { comp: f3 });
+await como('op@x');
+await rechaza(
+  'NC que no entra tras el ajuste, aunque el rol no lo lea',
+  NC,
+  /anulá primero el ajuste/,
+  [prov, 50, 701, f3],
+);
+await prueba('NC que entra, y NC sin ajustes como antes', async () => {
+  await q(NC, [prov, 51, 700, f3]);
+  await q(NC, [prov, 52, 600, f4]);
+  await q(NC, [prov, 53, 600, f4]);
+});
+await rechaza('y la siguiente ya no', NC, /anulá primero el ajuste/, [prov, 54, 1, f3]);
+
+const A = `${'a'.repeat(64)}.pdf`;
+const B = `${'b'.repeat(64)}.pdf`;
+const RESUMEN_PDF = `insert into comercial.comprobantes_proveedor
+  (proveedor_id, tipo, empresa, fecha, referencia, detalle, adjunto_ruta)
+  values ($1,'RESUMEN_BANCARIO',$2,'2026-08-11','9999',$3::jsonb,$4) returning id`;
+await como('adm@x');
+await q(
+  `insert into storage.objects (bucket_id, name) values ('comprobantes-proveedor',$1), ('comprobantes-proveedor',$2)`,
+  [A, B],
+);
+const reservado = (await uno(RESUMEN_PDF, [banca, NS, JSON.stringify(otros), A])).id;
+await q(
+  `insert into comercial.comprobantes_proveedor (proveedor_id, tipo, punto_venta, numero, importe_total, adjunto_ruta)
+   values ($1,'FACTURA_B',3,60,10,$2)`,
+  [prov, B],
+);
+const lee = async () => [
+  (
+    await q(
+      `select 1 from comercial.comprobantes_proveedor where tipo::text='RESUMEN_BANCARIO'`,
+    )
+  ).length > 0,
+  (await q(`select name from storage.objects order by 1`)).map((o) => o.name[0]).join(''),
+];
+await prueba(
+  'el resumen y su PDF: Administración sí, el resto solo lo demás',
+  async () => {
+    igual(await lee(), [true, 'ab']);
+    for (const quien of ['gp@x', 'op@x']) {
+      await como(quien);
+      igual(await lee(), [false, 'b']);
+      // Las vistas responden igual.
+      for (const v of [
+        'v_iva_mensual',
+        'v_resultado_mensual',
+        'v_saldos_proveedores',
+        'v_cash_flow_proyectado',
+        'v_compras_trazadas',
+      ])
+        await q(`select * from comercial.${v}`);
+    }
+  },
+);
+await como('gp@x');
+await rechaza(
+  'Gerencia de Producción no anula el resumen',
+  ANULAR_COMP,
+  /no existe o tu rol/,
+  [reservado],
+);
+await prueba('ni con un UPDATE sin condición; una factura sí la anula', async () => {
+  await db.exec('reset role');
+  const p = await uno(
+    `select qual from pg_policies where policyname='comprobantes_proveedor_update_administracion'`,
+  );
+  if (!/RESUMEN_BANCARIO/.test(p.qual)) throw new Error(p.qual);
+  await como('gp@x');
+  const id = (
+    await uno(`select id from comercial.comprobantes_proveedor where numero=60`)
+  ).id;
+  await q(ANULAR_COMP, [id]);
+});
+await como('adm@x');
+const conIva = (iva) =>
+  resumen([{ concepto: 'MANTENIMIENTO', importe: 10000, alicuota: 21, iva }], {
+    ref: 'iva',
+  });
+await rechaza(
+  'IVA lejos de la alícuota',
+  RESUMEN,
+  /no coincide con su alícuota/,
+  conIva(2101.01),
+);
+await prueba('IVA a $1 por redondeo', async () => {
+  await q(RESUMEN, conIva(2101));
+});
+const viejo = (
+  await uno(
+    `insert into comercial.comprobantes_proveedor (proveedor_id, tipo, punto_venta, numero, importe_total) values ($1,'FACTURA_B',3,70,10) returning id`,
+    [prov],
+  )
+).id;
+await rechaza(
+  'factura sin empresa',
+  AJUSTE,
+  /no dice de qué empresa/,
+  datos('DEUDOR', 1, { comp: viejo }),
+);
+const pagoViejo = (
+  await uno(`select comercial.registrar_pago_proveedor($1,$2,10,'EFECTIVO') id`, [
+    prov,
+    caja,
+  ])
+).id;
+await rechaza(
+  'pago sin empresa',
+  AJUSTE,
+  /no dice de qué empresa/,
+  datos('ACREEDOR', 1, { pago: pagoViejo }),
+);
+const f5 = await factura(5, 100);
+const pago5 = await pagar(prov, 100, f5);
+for (const [tipo, col, id] of [
+  ['DEUDOR', 'comprobante_id', f5],
+  ['ACREEDOR', 'pago_id', pago5],
+])
+  await rechaza(
+    `${tipo}: antes de lo que corrige`,
+    `insert into comercial.ajustes_proveedor (proveedor_id, tipo, empresa, importe, motivo, fecha, ${col})
+     values ($1,$2,$3,1,'prueba', comercial.hoy() - 1, $4)`,
+    /no puede ser anterior/,
+    [prov, tipo, NS, id],
+  );
+await prueba('las vistas cuentan el resumen las veces justas', async () => {
+  const r = await uno(
+    `select (select count(*)::int from regexp_matches(pg_get_viewdef('comercial.v_iva_mensual'::regclass),'RESUMEN_BANCARIO','g')) i,
+            (select count(*)::int from regexp_matches(pg_get_viewdef('comercial.v_resultado_mensual'::regclass),'RESUMEN_BANCARIO','g')) r`,
+  );
+  igual([r.i, r.r], [2, 1]);
+});
 await invariantes();
 fin();

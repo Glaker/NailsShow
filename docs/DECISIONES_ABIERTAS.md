@@ -2852,12 +2852,20 @@ la tarjeta corporativa y sus impuestos».
   pendiente y lo vencido de esa factura.
 - No mueven caja, stock ni IVA. Decir qué corrigen es opcional. Los cargan
   Administración y Gerencia; se anulan con motivo.
-- El pago o el comprobante con un ajuste vigente no se anula: primero el ajuste.
+- El pago o el comprobante con un ajuste vigente no se anula: primero el ajuste. El
+  ajuste no puede ser anterior a lo que corrige.
+- Una nota de crédito sobre una factura con ajuste solo entra por lo que queda.
 - El resumen es un comprobante de compra del banco. Su IVA suma al crédito fiscal
-  como el de una factura A, y el resto entra en compras del mes.
+  como el de una factura A, y el resto entra en compras del mes. El IVA de cada
+  renglón puede diferir hasta $ 1 de su alícuota.
+- El resumen y su PDF los leen solo Administración, Gerencia y Administrador del
+  sistema. Gerencia de Producción no lo anula.
 
 **Queda abierto.**
 
+- Si el proveedor manda después la nota de crédito de lo mismo que se ajustó y entra
+  en lo que queda de la factura, la base no puede saber que es la misma corrección:
+  hay que anular el ajuste.
 - El ajuste acreedor no reabre la factura que ese pago había cancelado: la deuda sube,
   pero sin vencimiento, y el pago que la salde queda a cuenta.
 - Las percepciones de IVA e Ingresos Brutos se guardan en su renglón y suman a
@@ -2869,4 +2877,4 @@ la tarjeta corporativa y sus impuestos».
 - Los consumos se cargan con la factura de cada proveedor. Falta definir cómo se
   registra el pago al banco de esos consumos, para que no queden dos veces.
 
-Migración `20261229140000`.
+Migraciones `20261229140000` y `20261229150000`.

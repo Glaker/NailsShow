@@ -2260,11 +2260,11 @@ elige el proveedor (o se da de alta) y se sugieren tipo, punto de venta,
 empresa, concepto, plazo de vencimiento y alícuota de su última factura. Número
 e importes nunca. Sin migración.
 
-## Ajustes de proveedores y resumen bancario (2026-12-29) — `20261229140000`
+## Ajustes de proveedores y resumen bancario (2026-12-29) — `20261229140000` y `20261229150000`
 
 En Cuentas de proveedores: «Ajuste acreedor» (sube la deuda, corrige un pago),
 «Ajuste deudor» (la baja, corrige una factura) y «Resumen bancario» (lo que cobra
-el banco por la tarjeta corporativa, renglón por renglón). Falta aplicar la
-migración; va antes que el front. `database.types.ts` se completó a mano según la
+el banco por la tarjeta corporativa, renglón por renglón). Faltan aplicar las dos
+migraciones, juntas y antes que el front. `database.types.ts` se completó a mano según la
 migración: regenerarlo con `npm run db:types` después de aplicarla.
 D-ajustes-proveedores-1. Prueba: `probar_ajustes_proveedor.mjs`.
