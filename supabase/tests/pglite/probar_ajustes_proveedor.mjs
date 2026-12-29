@@ -399,18 +399,21 @@ await rechaza(
   /no existe o tu rol/,
   [reservado],
 );
-await prueba('ni con un UPDATE sin condición; una factura sí la anula', async () => {
-  await db.exec('reset role');
-  const p = await uno(
-    `select qual from pg_policies where policyname='comprobantes_proveedor_update_administracion'`,
-  );
-  if (!/RESUMEN_BANCARIO/.test(p.qual)) throw new Error(p.qual);
-  await como('gp@x');
-  const id = (
-    await uno(`select id from comercial.comprobantes_proveedor where numero=60`)
-  ).id;
-  await q(ANULAR_COMP, [id]);
-});
+await prueba(
+  'la política de UPDATE también lo excluye; una factura sí la anula',
+  async () => {
+    await db.exec('reset role');
+    const p = await uno(
+      `select qual from pg_policies where policyname='comprobantes_proveedor_update_administracion'`,
+    );
+    if (!/RESUMEN_BANCARIO/.test(p.qual)) throw new Error(p.qual);
+    await como('gp@x');
+    const id = (
+      await uno(`select id from comercial.comprobantes_proveedor where numero=60`)
+    ).id;
+    await q(ANULAR_COMP, [id]);
+  },
+);
 await como('adm@x');
 const conIva = (iva) =>
   resumen([{ concepto: 'MANTENIMIENTO', importe: 10000, alicuota: 21, iva }], {
