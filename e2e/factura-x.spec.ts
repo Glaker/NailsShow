@@ -458,7 +458,11 @@ for (const ancho of [390, 1280])
   test(`X de un pedido con otros descuentos a ${ancho} px`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     const enviado = await abrir(page, '/pedidos/v1');
-    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    await page
+      .getByRole('table')
+      .getByRole('button', { name: 'Emitir factura' })
+      .last()
+      .click();
     const modal = page.getByRole('dialog', { name: /Emitir factura/ });
     await modal.getByRole('button', { name: /Factura X/ }).click();
     await expect(modal.getByLabel('Bonificación de 102')).toHaveValue('10');
@@ -506,7 +510,11 @@ for (const [ruta, donde] of [
       ruta,
       POR_FACTURAR.map((r) => ({ ...r, facturado: 0 })),
     );
-    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    await page
+      .getByRole('table')
+      .getByRole('button', { name: 'Emitir factura' })
+      .last()
+      .click();
     const modal = page.getByRole('dialog', { name: /Emitir factura/ });
     // Nada elegido de entrada: no se emite una real por costumbre.
     await expect(modal.getByLabel('Facturar de 101')).toHaveCount(0);
@@ -544,7 +552,11 @@ for (const ancho of [390, 1280])
       POR_FACTURAR.map((r) => ({ ...r, facturado: 0 })),
       '30717978575',
     );
-    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    await page
+      .getByRole('table')
+      .getByRole('button', { name: 'Emitir factura' })
+      .last()
+      .click();
     const modal = page.getByRole('dialog', { name: /Emitir factura/ });
     await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
     await expect(
@@ -579,7 +591,11 @@ for (const ancho of [390, 1280])
 test('recibo anterior al saldo inicial: pide confirmarlo', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   const enviado = await abrir(page, '/despacho');
-  await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+  await page
+    .getByRole('table')
+    .getByRole('button', { name: 'Emitir factura' })
+    .last()
+    .click();
   const modal = page.getByRole('dialog', { name: /Emitir factura/ });
   await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
   await modal.getByRole('button', { name: 'Recibo', exact: true }).click();
@@ -615,7 +631,11 @@ for (const ancho of [390, 1280])
   }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     const enviado = await abrir(page, '/despacho');
-    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    await page
+      .getByRole('table')
+      .getByRole('button', { name: 'Emitir factura' })
+      .last()
+      .click();
     const modal = page.getByRole('dialog', { name: /Emitir factura/ });
     await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
     await captura(page, `pestanias-${ancho}`);
@@ -796,7 +816,11 @@ test('stock en negativo a la vista, carga repetida y anular lo cargado a mano', 
 
 test('la X avisa lo que ya salió a mano', async ({ page }) => {
   await abrir(page, '/despacho');
-  await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+  await page
+    .getByRole('table')
+    .getByRole('button', { name: 'Emitir factura' })
+    .last()
+    .click();
   const dialogo = page.getByRole('dialog');
   await dialogo.getByRole('button', { name: /Factura X/ }).click();
   await expect(
@@ -888,7 +912,11 @@ for (const ancho of [390, 1280])
         });
       },
     });
-    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    await page
+      .getByRole('table')
+      .getByRole('button', { name: 'Emitir factura' })
+      .last()
+      .click();
     const modal = page.getByRole('dialog', { name: /Emitir factura/ });
     await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
     const emitir = modal.getByRole('button', { name: /^Emitir factura/ });
@@ -927,7 +955,11 @@ for (const ancho of [390, 1280])
   }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     const enviado = await abrir(page, '/pedidos/v1');
-    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    await page
+      .getByRole('table')
+      .getByRole('button', { name: 'Emitir factura' })
+      .last()
+      .click();
     const modal = page.getByRole('dialog', { name: /Emitir factura/ });
     await modal.getByRole('button', { name: /Factura X/ }).click();
     await modal.getByRole('button', { name: /Agregar, cambiar o regalar/ }).click();
