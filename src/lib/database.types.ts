@@ -73,11 +73,32 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "ajustes_proveedor_comprobante_id_fkey"
+            columns: ["comprobante_id"]
+            isOneToOne: false
+            referencedRelation: "v_comprobantes_proveedor_pendientes"
+            referencedColumns: ["comprobante_id"]
+          },
+          {
             foreignKeyName: "ajustes_proveedor_pago_id_fkey"
             columns: ["pago_id"]
             isOneToOne: false
             referencedRelation: "pagos_proveedor"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ajustes_proveedor_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "v_proveedores_por_insumo"
+            referencedColumns: ["proveedor_id"]
+          },
+          {
+            foreignKeyName: "ajustes_proveedor_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_proveedores"
+            referencedColumns: ["proveedor_id"]
           },
         ]
       }
@@ -10590,11 +10611,11 @@ export type Database = {
       }
       alicuota_iva_arca: { Args: { p_alicuota: number }; Returns: number }
       alta_producto_de_sku: { Args: { p_sku_id: string }; Returns: string }
-      anular_cobro_cliente: {
+      anular_ajuste_proveedor: {
         Args: { p_id: string; p_motivo: string }
         Returns: undefined
       }
-      anular_ajuste_proveedor: {
+      anular_cobro_cliente: {
         Args: { p_id: string; p_motivo: string }
         Returns: undefined
       }
