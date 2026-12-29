@@ -5,6 +5,7 @@
  * Capturas: CAPTURAS=1 npx playwright test factura-impresa → test-results/.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { sinTutoriales } from './sin-tutoriales';
 
 const EMISOR = {
   razon_social: 'EMISOR DE PRUEBA S.R.L.',
@@ -128,6 +129,7 @@ async function abrir(page: Page, factura: unknown, ruta: string) {
     expires_at: exp,
     user: { id, aud: 'authenticated', role: 'authenticated', email: 'demo@x.test' },
   };
+  await sinTutoriales(page);
   await page.addInitScript(
     (s) => localStorage.setItem('sb-falso-auth-token', s),
     JSON.stringify(sesion),

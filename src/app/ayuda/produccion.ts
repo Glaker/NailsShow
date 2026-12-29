@@ -222,6 +222,7 @@ export const AYUDA_PRODUCCION: MapaAyuda = {
       '«Rótulos», arriba a la derecha (Encargada de stock, Recepción, Gerencia de Producción y Dirección Técnica), arma la hoja de rótulos. «Producto» trae las órdenes del día elegido: podés cambiar código, producto, lote, cantidad y cliente, y elegir el estado (Etiquetado, Aprobado, Por reprocesar) o escribir otro. «Insumos» trae los de cuarentena, en análisis, aprobado o rechazado de los lotes que elijas. «Imprimir» saca todo junto, 6 por hoja A4 apaisada.',
       'Un movimiento de stock no se edita ni se borra: se anula con un movimiento inverso, con motivo.',
       '«Cargar a stock» y «Dar de baja todo el stock» no se deshacen: se corrigen con un ajuste.',
+      'La campanita «Avisos», en el menú (Ventas, Gerencia de Producción y Despacho), guarda los avisos de poco stock en Casiopea de lo que más se vende: dice cuánto queda, para cuántos días y si hay en fábrica para mandar o hay que producir. Se cierran solos cuando se repone.',
     ],
   },
 

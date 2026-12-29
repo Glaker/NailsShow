@@ -3,6 +3,7 @@
  * un PDF y de una foto torcida, se completan los datos y se guarda el archivo.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { sinTutoriales } from './sin-tutoriales';
 import QRCode from 'qrcode';
 
 // Leer un PDF carga pdf.js entero: con la máquina ocupada tarda mucho más que el resto.
@@ -62,6 +63,7 @@ async function abrir(page: Page, anteriores: object[] = [], desdeFicha = true) {
   const exp = Math.floor(Date.now() / 1000) + 86400;
   const id = '00000000-0000-4000-8000-000000000001';
   const claims = { sub: id, exp, role: 'authenticated', rol: 'ADMINISTRACION' };
+  await sinTutoriales(page);
   await page.addInitScript(
     (s) => localStorage.setItem('sb-falso-auth-token', s),
     JSON.stringify({

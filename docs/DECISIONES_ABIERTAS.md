@@ -2810,3 +2810,28 @@ las facturas X ni lo que se debía de antes. Decidido por el usuario el 2026-12-
 **Datos.** Los saldos de clientes y proveedores no van en migraciones: el
 repositorio es público. Se cargan con `comercial.cargar_saldo_inicial`.
 Migración `20261224150000`.
+
+### D-avisos-stock-1 · Avisos de poco stock en Berna — adoptada 2026-12-29
+
+**Contexto.** Pedido del 2026-12-29: una campanita que guarde los avisos de «quedan
+pocas unidades en el depósito de Casiopea», para mandar de fábrica o producir, por
+lo menos de los productos con más movimiento.
+
+**Decidido.**
+
+- Los ven Ventas, Gerencia de Producción y Despacho; cada uno marca lo que leyó.
+- Un aviso abierto por producto y depósito. Se cierra solo y no se edita ni se borra.
+- Sin tarea programada (D-47): lo revisa la sesión de quien entra, al abrir la app y
+  cada 15 minutos.
+
+**Criterios aplicados, a confirmar por Ventas.** Están juntos en
+`comercial.actualizar_avisos_stock`:
+
+- Se miran los 30 productos propios que más salieron por venta de Berna en 60 días.
+- Avisa si lo libre (sin lo reservado ni lo retenido) alcanza para menos de 15 días;
+  se cierra al llegar a 20, o si el producto deja de estar entre los 30.
+- La venta se cuenta neta de las devoluciones con documento. Las devoluciones sin
+  documento no se restan: son cargas de stock a mano y taparían la venta.
+- Si no hay en fábrica, el aviso dice «producir»; en lo de reventa, «comprar».
+
+Migración `20261229100000`.

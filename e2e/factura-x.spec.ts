@@ -4,6 +4,7 @@
  * Capturas: CAPTURAS=1 npx playwright test factura-x → test-results/.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { sinTutoriales } from './sin-tutoriales';
 
 const PEDIDO = {
   id: 'v1',
@@ -123,6 +124,7 @@ interface Enviado {
   arca?: unknown;
   nota?: unknown;
   conciliacion?: unknown;
+  movimiento?: unknown;
 }
 
 /** Fecha local corrida en días, AAAA-MM-DD: la misma cuenta que hace el formulario. */
@@ -137,6 +139,7 @@ async function abrir(
   ruta: string,
   porFacturar = POR_FACTURAR,
   cuitEmisor = '20409378472',
+  tutoriales = false,
 ) {
   const enviado: Enviado = {};
   const exp = Math.floor(Date.now() / 1000) + 86400;
@@ -149,6 +152,7 @@ async function abrir(
     expires_at: exp,
     user: { id, aud: 'authenticated', role: 'authenticated', email: 'demo@x.test' },
   };
+  if (!tutoriales) await sinTutoriales(page);
   await page.addInitScript(
     (s) => localStorage.setItem('sb-falso-auth-token', s),
     JSON.stringify(sesion),
@@ -261,6 +265,34 @@ async function abrir(
       detalle_tipo: movimiento === 'COBRO' ? 'EFECTIVO' : 'B',
       referencia: '',
     })),
+    v_stock_pt: [
+      {
+        producto_id: 'p1',
+        producto: 'Monómero 1 L',
+        deposito_id: 'd1',
+        deposito: 'Berna',
+        saldo: -11,
+        retenido: 0,
+      },
+    ],
+    movimientos_pt: [
+      ['m1', 'ENTRADA_DEVOLUCION', 12],
+      ['m2', 'SALIDA_VENTA', -4],
+    ].map(([mov, tipo, cantidad]) => ({
+      id: mov,
+      producto_id: 'p1',
+      deposito_id: 'd1',
+      tipo,
+      cantidad,
+      motivo: 'cargado a mano',
+      ocurrido_en: new Date().toISOString(),
+      registrado_por: id,
+      orden_id: null,
+      documento_tipo: null,
+      documento_id: null,
+      despacho_id: null,
+      anula_a_movimiento_id: null,
+    })),
     usuarios: [
       {
         id,
@@ -285,6 +317,10 @@ async function abrir(
       });
     if (/^conciliaciones_/.test(nombre) && route.request().method() === 'POST') {
       enviado.conciliacion = route.request().postDataJSON();
+      return route.fulfill({ status: 201, json: null });
+    }
+    if (nombre === 'movimientos_pt' && route.request().method() === 'POST') {
+      enviado.movimiento = route.request().postDataJSON();
       return route.fulfill({ status: 201, json: null });
     }
     if (nombre === 'emitir_factura_x') {
@@ -598,4 +634,59 @@ test('nota de crédito X por mercadería fallada', async ({ page }) => {
         cantidades: { p1: 1 },
       },
     });
+});
+
+test('stock en negativo a la vista, carga repetida y anular lo cargado a mano', async ({
+  page,
+}) => {
+  const enviado = await abrir(page, '/stock?vista=depositos&dep=BER');
+  await expect(page.getByRole('table').getByText('-11', { exact: true })).toBeVisible();
+  await captura(page, 'stock-negativo');
+
+  await page.getByRole('button', { name: /^(Entró|Entrada|Llegó)/ }).click();
+  const dialogo = page.getByRole('dialog');
+  await dialogo.getByLabel('Producto').first().click();
+  await page.getByRole('option', { name: /101/ }).click();
+  await dialogo
+    .getByLabel(/Cantidad|Unidades/)
+    .first()
+    .fill('12');
+  await dialogo.getByRole('button', { name: 'Registrar', exact: true }).click();
+  await expect(dialogo.getByText('¿Lo cargás otra vez?')).toBeVisible();
+  expect(enviado.movimiento).toBeUndefined();
+  await captura(page, 'stock-repetido');
+  await dialogo.getByRole('button', { name: 'Es otra: registrar igual' }).click();
+  await expect(page.getByText('Quedan: 101, 1.')).toBeVisible();
+  expect(enviado.movimiento).toMatchObject([{ producto_id: 'p1', cantidad: 12 }]);
+
+  await page.getByRole('button', { name: 'Movimientos', exact: true }).first().click();
+  await dialogo.getByRole('button', { name: 'Anular', exact: true }).first().click();
+  await dialogo.getByLabel('Por qué se anula').fill('lo cargué dos veces');
+  await captura(page, 'stock-anular');
+  await dialogo.getByRole('button', { name: 'Anular', exact: true }).first().click();
+  await expect(page.getByText(/Movimiento anulado/)).toBeVisible();
+  expect(enviado.movimiento).toMatchObject({
+    anula_a_movimiento_id: 'm1',
+    tipo: 'SALIDA_AJUSTE',
+    cantidad: -12,
+    motivo: 'lo cargué dos veces',
+  });
+});
+
+test('la X avisa lo que ya salió a mano', async ({ page }) => {
+  await abrir(page, '/despacho');
+  await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+  const dialogo = page.getByRole('dialog');
+  await dialogo.getByRole('button', { name: /Factura X/ }).click();
+  await expect(
+    dialogo.getByText('Ya se dio salida a mano de estos productos'),
+  ).toBeVisible();
+  await captura(page, 'x-salida-a-mano');
+});
+
+test('el tutorial de lo nuevo se abre solo la primera vez', async ({ page }) => {
+  await abrir(page, '/despacho', POR_FACTURAR, '20409378472', true);
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo.getByText('Cambiar descuentos en la X')).toBeVisible();
+  await captura(page, 'tutorial-facturar');
 });

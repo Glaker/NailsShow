@@ -463,6 +463,60 @@ export type Database = {
           },
         ]
       }
+      avisos_stock: {
+        Row: {
+          creado_en: string
+          deposito_id: string
+          dias_cobertura: number
+          id: string
+          libre: number
+          libre_fabrica: number
+          producto_id: string
+          resuelto_en: string | null
+          venta_diaria: number
+        }
+        Insert: {
+          creado_en?: string
+          deposito_id: string
+          dias_cobertura: number
+          id?: string
+          libre: number
+          libre_fabrica: number
+          producto_id: string
+          resuelto_en?: string | null
+          venta_diaria: number
+        }
+        Update: {
+          creado_en?: string
+          deposito_id?: string
+          dias_cobertura?: number
+          id?: string
+          libre?: number
+          libre_fabrica?: number
+          producto_id?: string
+          resuelto_en?: string | null
+          venta_diaria?: number
+        }
+        Relationships: []
+      }
+      avisos_stock_leidos: {
+        Row: {
+          aviso_id: string
+          leido_en: string
+          usuario_id: string
+        }
+        Insert: {
+          aviso_id: string
+          leido_en?: string
+          usuario_id?: string
+        }
+        Update: {
+          aviso_id?: string
+          leido_en?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       cajas_aromas: {
         Row: {
           activo: boolean
@@ -7667,6 +7721,27 @@ export type Database = {
           },
         ]
       }
+      v_avisos_stock: {
+        Row: {
+          codigo_interno: string | null
+          creado_en: string | null
+          deposito_id: string | null
+          dias_cobertura: number | null
+          id: string | null
+          leido: boolean | null
+          libre: number | null
+          libre_fabrica: number | null
+          libre_fabrica_hoy: number | null
+          libre_hoy: number | null
+          producto: string | null
+          producto_id: string | null
+          resuelto_en: string | null
+          solo_reventa: boolean | null
+          venta_diaria: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_calle5: {
         Row: {
           codigo_interno: string | null
@@ -10298,6 +10373,7 @@ export type Database = {
       }
     }
     Functions: {
+      actualizar_avisos_stock: { Args: never; Returns: undefined }
       actualizar_factura_venta: {
         Args: { p_factura: Json; p_pedido_id?: string }
         Returns: Json

@@ -568,7 +568,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           />
           <TarjetaIndicador
             etiqueta="Productos con stock"
-            valor={String(conStock.length)}
+            valor={String(conStock.filter((f) => Number(f.saldo) > 0).length)}
             icono={IconPackage}
           />
         </Group>
@@ -579,7 +579,8 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           radius="md"
           icon={<IconInfoCircle size={18} />}
         >
-          Los movimientos no se borran: si uno estuvo mal, se corrige con otro.
+          Los movimientos no se borran: lo que cargaste mal se anula desde «Movimientos»
+          del producto.
         </Alert>
 
         <BuscadorStock
