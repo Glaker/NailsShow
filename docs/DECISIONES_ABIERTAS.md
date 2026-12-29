@@ -2836,6 +2836,49 @@ lo menos de los productos con más movimiento.
 
 Migración `20261229100000`.
 
+### D-ajustes-proveedores-1 · Ajustes y resumen bancario de proveedores — a confirmar por Administración
+
+**Contexto.** Pedido del 2026-12-29: tres opciones que Administración usaba en
+Holistor. «Ajuste acreedor, ajusta las órdenes de pago; ajuste deudor, ajusta las
+facturas de compras; resumen bancario es donde cargamos el gasto de mantenimiento de
+la tarjeta corporativa y sus impuestos».
+
+**Interpretación aplicada, a confirmar.**
+
+- Ajuste acreedor: sube lo que le debemos (haber del pasivo). Se pagó de menos, o no
+  se pagó. Como mucho, el importe del pago que corrige.
+- Ajuste deudor: baja lo que le debemos (debe del pasivo). La factura estaba de más.
+  Como mucho, lo que queda de la factura sin sus notas de crédito. Baja también lo
+  pendiente y lo vencido de esa factura.
+- No mueven caja, stock ni IVA. Decir qué corrigen es opcional. Los cargan
+  Administración y Gerencia; se anulan con motivo.
+- El pago o el comprobante con un ajuste vigente no se anula: primero el ajuste. El
+  ajuste no puede ser anterior a lo que corrige.
+- Una nota de crédito sobre una factura con ajuste solo entra por lo que queda.
+- El resumen es un comprobante de compra del banco. Su IVA suma al crédito fiscal
+  como el de una factura A, y el resto entra en compras del mes. El IVA de cada
+  renglón puede diferir hasta $ 1 de su alícuota.
+- El resumen y su PDF los leen solo Administración, Gerencia y Administrador del
+  sistema. Gerencia de Producción no lo anula.
+
+**Queda abierto.**
+
+- Si el proveedor manda después la nota de crédito de lo mismo que se ajustó y entra
+  en lo que queda de la factura, la base no puede saber que es la misma corrección:
+  hay que anular el ajuste.
+- El ajuste acreedor no reabre la factura que ese pago había cancelado: la deuda sube,
+  pero sin vencimiento, y el pago que la salde queda a cuenta.
+- Las percepciones de IVA e Ingresos Brutos se guardan en su renglón y suman a
+  «otros», como en las facturas. No se descuentan de la posición de IVA.
+- Los intereses arrancan sin IVA: si el resumen se lo cobra, se elige la alícuota.
+- El IVA de un resumen de Virginia (X) suma al crédito fiscal igual que hoy una
+  factura A cargada en X: el informe de IVA no separa empresas.
+- Si el resumen alcanza para tomar el crédito fiscal lo define el contador.
+- Los consumos se cargan con la factura de cada proveedor. Falta definir cómo se
+  registra el pago al banco de esos consumos, para que no queden dos veces.
+
+Migraciones `20261229140000` y `20261229150000`.
+
 ### D-deuda-por-x-1 · Qué hace cada comprobante de venta — adoptada 2026-12-29
 
 **Pedido.** La factura X aumenta la deuda y baja el stock; la A y la B bajan la deuda

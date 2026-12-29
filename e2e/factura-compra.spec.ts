@@ -58,8 +58,44 @@ async function factura(browser: Browser, formato: 'pdf' | 'foto', cuit = 3071111
     : { name: 'foto.jpg', mimeType: 'image/jpeg', buffer };
 }
 
-async function abrir(page: Page, anteriores: object[] = [], desdeFicha = true) {
-  const guardado: { ruta?: string; fila?: Record<string, unknown>; bytes?: Buffer } = {};
+const FACTURA_CC = {
+  proveedor_id: 'p1',
+  fecha: '2026-12-10',
+  movimiento: 'COMPROBANTE',
+  detalle_tipo: 'FACTURA_A',
+  referencia: '0012-00003456',
+  comprobante_id: 'c1',
+  pago_id: null,
+  ajuste_id: null,
+  debe: 125500,
+  haber: 0,
+  vencimiento_pago: null,
+  empresa: '30715187821',
+};
+const PAGO_CC = {
+  ...FACTURA_CC,
+  fecha: '2026-12-15',
+  movimiento: 'PAGO',
+  detalle_tipo: 'TRANSFERENCIA',
+  referencia: 'T-77',
+  comprobante_id: null,
+  pago_id: 'g1',
+  debe: 0,
+  haber: 100000,
+};
+
+async function abrir(
+  page: Page,
+  anteriores: object[] = [],
+  desdeFicha = true,
+  cuenta: object[] = [],
+) {
+  const guardado: {
+    ruta?: string;
+    fila?: Record<string, unknown>;
+    bytes?: Buffer;
+    ajuste?: Record<string, unknown>;
+  } = {};
   const exp = Math.floor(Date.now() / 1000) + 86400;
   const id = '00000000-0000-4000-8000-000000000001';
   const claims = { sub: id, exp, role: 'authenticated', rol: 'ADMINISTRACION' };
@@ -98,22 +134,33 @@ async function abrir(page: Page, anteriores: object[] = [], desdeFicha = true) {
     }
     if (pathname.endsWith('/v_cuenta_corriente_proveedores'))
       return route.fulfill({
-        json: guardado.fila
+        json: guardado.ajuste
           ? [
+              ...cuenta,
               {
-                proveedor_id: 'p1',
-                fecha: '2026-12-10',
-                detalle_tipo: 'FACTURA_A',
-                referencia: '0012-00003456',
-                comprobante_id: 'c1',
+                ...PAGO_CC,
+                fecha: '2026-12-29',
+                movimiento: 'AJUSTE_ACREEDOR',
+                detalle_tipo: 'AJUSTE_ACREEDOR',
+                referencia: 'se transfirió menos',
                 pago_id: null,
-                debe: 125500,
+                ajuste_id: 'a1',
+                debe: 10000,
                 haber: 0,
-                vencimiento_pago: null,
               },
             ]
-          : [],
+          : guardado.fila
+            ? [FACTURA_CC]
+            : cuenta,
       });
+    if (pathname.endsWith('/ajustes_proveedor')) {
+      guardado.ajuste = pedido.postDataJSON() as Record<string, unknown>;
+      return route.fulfill({ status: 201, json: null });
+    }
+    if (pathname.endsWith('/rpc/anular_ajuste_proveedor')) {
+      delete guardado.ajuste;
+      return route.fulfill({ status: 200, json: null });
+    }
     if (pathname.endsWith('/usuarios')) {
       const u = {
         id,
@@ -127,6 +174,12 @@ async function abrir(page: Page, anteriores: object[] = [], desdeFicha = true) {
     return route.fulfill({ json: una ? null : [] });
   });
   await page.goto('/cuentas-proveedores');
+  if (cuenta.length) {
+    await expect(page.getByRole('button', { name: 'Ajuste deudor' })).toBeVisible({
+      timeout: 120_000,
+    });
+    return guardado;
+  }
   if (!desdeFicha) {
     await page
       .getByRole('button', { name: 'Cargar factura' })
@@ -275,5 +328,116 @@ test('«Cargar factura»: elige proveedor y sugiere lo de la última', async ({ 
     importe_neto: 100,
     importe_iva: 21,
     importe_total: 121,
+  });
+});
+
+/** Las dos medidas que se usan: teléfono y computadora. */
+const capturas = async (page: Page, nombre: string) => {
+  if (!process.env.CAPTURAS) return;
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `test-results/${nombre}-${width}.png` });
+  }
+};
+const elegirEn = async (page: Page, m: ReturnType<typeof modal>, campo: string) => {
+  await m.getByRole('textbox', { name: campo }).click();
+  await page.getByRole('option', { name: PROVEEDOR.razon_social }).click();
+};
+
+test('ajuste acreedor: muestra cómo queda, se guarda y se anula', async ({ page }) => {
+  const guardado = await abrir(page, [], false, [FACTURA_CC, PAGO_CC]);
+  await page.getByRole('button', { name: 'Ajuste acreedor' }).click();
+  const m = page.getByRole('dialog', { name: 'Ajuste acreedor' });
+  const guardar = m.getByRole('button', { name: 'Guardar ajuste' });
+  await expect(m.getByText('Sube lo que le debemos')).toBeVisible();
+  await elegirEn(page, m, 'Proveedor');
+  await m.getByText('Nail Show', { exact: true }).click();
+  await m.getByLabel('Importe').fill('10000');
+  const saldo = m.getByRole('status', { name: 'Cómo queda el saldo' });
+  await expect(saldo).toContainText('ahora: Le debemos $ 25.500');
+  await expect(saldo).toContainText('Después del ajuste: Le debemos $ 35.500');
+  await m.getByRole('textbox', { name: 'Pago que corrige' }).click();
+  await page.getByRole('option', { name: /T-77/ }).click();
+  await expect(guardar).toBeDisabled();
+  await m.getByLabel('Motivo').fill('se transfirió menos');
+  await capturas(page, 'ajuste-acreedor');
+  await guardar.click();
+  await expect(m).toBeHidden();
+  expect(guardado.ajuste).toMatchObject({
+    tipo: 'ACREEDOR',
+    proveedor_id: 'p1',
+    empresa: '30715187821',
+    importe: 10000,
+    motivo: 'se transfirió menos',
+    pago_id: 'g1',
+  });
+  await page.getByPlaceholder('Ir a un proveedor').click();
+  await page.getByRole('option', { name: PROVEEDOR.razon_social }).click();
+  const fila = page.getByRole('row', { name: /ajuste acreedor/ });
+  await expect(fila).toBeVisible();
+  await capturas(page, 'ficha');
+  await fila.getByRole('button', { name: 'Anular' }).click();
+  const a = page.getByRole('dialog', { name: /Anular el ajuste/ });
+  await a.getByLabel('Motivo').fill('error');
+  await a.getByRole('button', { name: 'Anular' }).click();
+  await expect(fila).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await capturas(page, 'cuentas');
+});
+
+test('ajuste deudor: baja la deuda y ofrece solo facturas', async ({ page }) => {
+  const guardado = await abrir(page, [], false, [FACTURA_CC, PAGO_CC]);
+  await page.getByRole('button', { name: 'Ajuste deudor' }).click();
+  const m = page.getByRole('dialog', { name: 'Ajuste deudor' });
+  await elegirEn(page, m, 'Proveedor');
+  await m.getByText('Nail Show', { exact: true }).click();
+  await m.getByLabel('Importe').fill('30000');
+  await expect(m.getByText('Después del ajuste: A nuestro favor $ 4.500')).toBeVisible();
+  await m.getByRole('textbox', { name: 'Factura que corrige' }).click();
+  await expect(page.getByRole('option')).toHaveCount(1);
+  await page.getByRole('option', { name: /0012-00003456/ }).click();
+  await m.getByLabel('Motivo').fill('facturó de más');
+  await capturas(page, 'ajuste-deudor');
+  await m.getByRole('button', { name: 'Guardar ajuste' }).click();
+  await expect(m).toBeHidden();
+  expect(guardado.ajuste).toMatchObject({ tipo: 'DEUDOR', comprobante_id: 'c1' });
+});
+
+test('resumen bancario: suma los renglones y guarda el detalle', async ({ page }) => {
+  const guardado = await abrir(page, [], false, [FACTURA_CC]);
+  await page.getByRole('button', { name: 'Resumen bancario' }).click();
+  const m = page.getByRole('dialog', { name: 'Resumen bancario' });
+  const cargar = m.getByRole('button', { name: 'Cargar resumen' });
+  await expect(m.getByText('compras hechas con la tarjeta no van acá')).toBeVisible();
+  await elegirEn(page, m, 'Banco');
+  await m.getByText('Nail Show', { exact: true }).click();
+  await m.getByLabel('Fecha del resumen').fill('20/12/2026');
+  await m.getByLabel('Fecha del resumen').blur();
+  await m.getByLabel('N.° de resumen').fill('4321');
+  await expect(cargar).toBeDisabled();
+  await m.getByLabel('Mantenimiento y comisiones, sin IVA').fill('10000');
+  await expect(m.getByLabel('IVA', { exact: true })).toHaveValue('$ 2.100');
+  await m.getByLabel('Impuesto de sellos').fill('120');
+  await expect(m.getByText('Total $ 12.220')).toBeVisible();
+  await capturas(page, 'resumen');
+  await cargar.scrollIntoViewIfNeeded();
+  await capturas(page, 'resumen-abajo');
+  await cargar.click();
+  await expect(m).toBeHidden();
+  expect(guardado.fila).toMatchObject({
+    tipo: 'RESUMEN_BANCARIO',
+    proveedor_id: 'p1',
+    empresa: '30715187821',
+    fecha: '2026-12-20',
+    referencia: '4321',
+    importe_total: 12220,
+    detalle: [
+      { concepto: 'MANTENIMIENTO', importe: 10000, alicuota: 21, iva: 2100 },
+      { concepto: 'SELLOS', importe: 120 },
+    ],
   });
 });

@@ -14,6 +14,94 @@ export type Database = {
   }
   comercial: {
     Tables: {
+      ajustes_proveedor: {
+        Row: {
+          anulado_en: string | null
+          anulado_por: string | null
+          comprobante_id: string | null
+          empresa: string
+          fecha: string
+          id: string
+          importe: number
+          motivo: string
+          motivo_anulacion: string | null
+          pago_id: string | null
+          proveedor_id: string
+          registrado_en: string
+          registrado_por: string
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_en?: string | null
+          anulado_por?: string | null
+          comprobante_id?: string | null
+          empresa: string
+          fecha?: string
+          id?: string
+          importe: number
+          motivo: string
+          motivo_anulacion?: string | null
+          pago_id?: string | null
+          proveedor_id: string
+          registrado_en?: string
+          registrado_por?: string
+          tipo: string
+        }
+        Update: {
+          anulado_en?: string | null
+          anulado_por?: string | null
+          comprobante_id?: string | null
+          empresa?: string
+          fecha?: string
+          id?: string
+          importe?: number
+          motivo?: string
+          motivo_anulacion?: string | null
+          pago_id?: string | null
+          proveedor_id?: string
+          registrado_en?: string
+          registrado_por?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ajustes_proveedor_comprobante_id_fkey"
+            columns: ["comprobante_id"]
+            isOneToOne: false
+            referencedRelation: "comprobantes_proveedor"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ajustes_proveedor_comprobante_id_fkey"
+            columns: ["comprobante_id"]
+            isOneToOne: false
+            referencedRelation: "v_comprobantes_proveedor_pendientes"
+            referencedColumns: ["comprobante_id"]
+          },
+          {
+            foreignKeyName: "ajustes_proveedor_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "pagos_proveedor"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ajustes_proveedor_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "v_proveedores_por_insumo"
+            referencedColumns: ["proveedor_id"]
+          },
+          {
+            foreignKeyName: "ajustes_proveedor_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_proveedores"
+            referencedColumns: ["proveedor_id"]
+          },
+        ]
+      }
       armados_pack: {
         Row: {
           cantidad: number
@@ -999,6 +1087,7 @@ export type Database = {
           anulado_en: string | null
           anulado_por: string | null
           comprobante_asociado_id: string | null
+          detalle: Json | null
           empresa: string | null
           fecha: string
           id: string
@@ -1012,6 +1101,7 @@ export type Database = {
           proveedor_id: string
           punto_venta: number | null
           recepcion_id: string | null
+          referencia: string | null
           registrado_en: string
           registrado_por: string
           tipo: Database["comercial"]["Enums"]["tipo_comprobante_proveedor_enum"]
@@ -1023,6 +1113,7 @@ export type Database = {
           anulado_en?: string | null
           anulado_por?: string | null
           comprobante_asociado_id?: string | null
+          detalle?: Json | null
           empresa?: string | null
           fecha?: string
           id?: string
@@ -1036,6 +1127,7 @@ export type Database = {
           proveedor_id: string
           punto_venta?: number | null
           recepcion_id?: string | null
+          referencia?: string | null
           registrado_en?: string
           registrado_por?: string
           tipo: Database["comercial"]["Enums"]["tipo_comprobante_proveedor_enum"]
@@ -1046,6 +1138,7 @@ export type Database = {
           anulado_en?: string | null
           anulado_por?: string | null
           comprobante_asociado_id?: string | null
+          detalle?: Json | null
           empresa?: string | null
           fecha?: string
           id?: string
@@ -1059,6 +1152,7 @@ export type Database = {
           proveedor_id?: string
           punto_venta?: number | null
           recepcion_id?: string | null
+          referencia?: string | null
           registrado_en?: string
           registrado_por?: string
           tipo?: Database["comercial"]["Enums"]["tipo_comprobante_proveedor_enum"]
@@ -7998,6 +8092,7 @@ export type Database = {
       }
       v_comprobantes_proveedor_pendientes: {
         Row: {
+          ajustado: number | null
           comprobante_id: string | null
           empresa: string | null
           fecha: string | null
@@ -8009,6 +8104,7 @@ export type Database = {
           proveedor_id: string | null
           punto_venta: number | null
           recepcion_id: string | null
+          referencia: string | null
           tipo:
             | Database["comercial"]["Enums"]["tipo_comprobante_proveedor_enum"]
             | null
@@ -8508,6 +8604,7 @@ export type Database = {
       }
       v_cuenta_corriente_proveedores: {
         Row: {
+          ajuste_id: string | null
           comprobante_id: string | null
           debe: number | null
           detalle_tipo: string | null
@@ -10514,6 +10611,10 @@ export type Database = {
       }
       alicuota_iva_arca: { Args: { p_alicuota: number }; Returns: number }
       alta_producto_de_sku: { Args: { p_sku_id: string }; Returns: string }
+      anular_ajuste_proveedor: {
+        Args: { p_id: string; p_motivo: string }
+        Returns: undefined
+      }
       anular_cobro_cliente: {
         Args: { p_id: string; p_motivo: string }
         Returns: undefined
@@ -11898,6 +11999,7 @@ export type Database = {
         | "NOTA_CREDITO_B"
         | "NOTA_CREDITO_C"
         | "SIN_FACTURA"
+        | "RESUMEN_BANCARIO"
       tipo_cuenta_fondos_enum: "CAJA" | "BANCO" | "BILLETERA"
       tipo_documento_enum: "CUIT" | "CUIL" | "DNI" | "SIN_IDENTIFICAR"
       tipo_linea_cotizacion_enum: "CATALOGO" | "NUEVO" | "LIBRE"
@@ -16403,6 +16505,7 @@ export const Constants = {
         "NOTA_CREDITO_B",
         "NOTA_CREDITO_C",
         "SIN_FACTURA",
+        "RESUMEN_BANCARIO",
       ],
       tipo_cuenta_fondos_enum: ["CAJA", "BANCO", "BILLETERA"],
       tipo_documento_enum: ["CUIT", "CUIL", "DNI", "SIN_IDENTIFICAR"],

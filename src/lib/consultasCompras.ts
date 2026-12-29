@@ -9,7 +9,7 @@ import type { Database } from './database.types';
 import { avisarError, avisarExito } from './consultas';
 import { comercial, supabase } from './supabase';
 import { rutaAdjunto } from './comprobanteCompra';
-import { invalidarAdministracion } from './consultasAdministracion';
+import { invalidarAdministracion, pesos } from './consultasAdministracion';
 import { traerTodo } from './traerTodo';
 
 export type TipoComprobanteProveedor =
@@ -38,6 +38,8 @@ export type NuevoComprobanteProveedor = Pick<
       | 'observacion'
       | 'adjunto_ruta'
       | 'empresa'
+      | 'referencia'
+      | 'detalle'
     >
   >;
 
@@ -49,16 +51,44 @@ export const ETIQUETA_COMPROBANTE: Record<TipoComprobanteProveedor, string> = {
   NOTA_CREDITO_B: 'Nota de crédito B',
   NOTA_CREDITO_C: 'Nota de crédito C',
   SIN_FACTURA: 'Sin factura',
+  RESUMEN_BANCARIO: 'Resumen bancario',
 };
+
+/** Lo que cobra el banco en el resumen de la tarjeta. Solo los dos primeros pueden llevar IVA. */
+export const CONCEPTOS_RESUMEN = [
+  { id: 'MANTENIMIENTO', nombre: 'Mantenimiento y comisiones', conIva: true },
+  { id: 'INTERESES', nombre: 'Intereses', conIva: true },
+  { id: 'PERCEPCION_IVA', nombre: 'Percepción de IVA', conIva: false },
+  { id: 'PERCEPCION_IIBB', nombre: 'Percepción de Ingresos Brutos', conIva: false },
+  { id: 'SELLOS', nombre: 'Impuesto de sellos', conIva: false },
+  { id: 'OTROS', nombre: 'Otros impuestos y gastos sin IVA', conIva: false },
+] as const;
+
+/** Un renglón del resumen, como lo guarda la base (fn_resumen_bancario). */
+export type RenglonResumen = {
+  concepto: (typeof CONCEPTOS_RESUMEN)[number]['id'];
+  importe: number;
+  alicuota?: number;
+  iva?: number;
+};
+
+/** «Mantenimiento y comisiones $ 100 + IVA $ 21 · Impuesto de sellos $ 5». */
+export const textoResumen = (detalle: RenglonResumen[]) =>
+  detalle
+    .map((r) => {
+      const nombre = CONCEPTOS_RESUMEN.find((c) => c.id === r.concepto)?.nombre;
+      return `${nombre ?? r.concepto} ${pesos(r.importe)}${r.iva ? ` + IVA ${pesos(r.iva)}` : ''}`;
+    })
+    .join(' · ');
 
 /** Solo las clases A discriminan IVA: es el crédito fiscal. */
 export const discriminaIva = (t: TipoComprobanteProveedor) => t.endsWith('_A');
 
-/** «0003-00001234», o «solo remito». */
+/** «0003-00001234», la referencia de un resumen bancario, o «solo remito». */
 export function numeroComprobante(
-  c: Pick<ComprobanteProveedorRow, 'punto_venta' | 'numero'>,
+  c: Pick<ComprobanteProveedorRow, 'punto_venta' | 'numero' | 'referencia'>,
 ) {
-  if (c.punto_venta === null || c.numero === null) return 'solo remito';
+  if (c.punto_venta === null || c.numero === null) return c.referencia ?? 'solo remito';
   return `${String(c.punto_venta).padStart(4, '0')}-${String(c.numero).padStart(8, '0')}`;
 }
 

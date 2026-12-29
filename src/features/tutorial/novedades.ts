@@ -138,8 +138,8 @@ export const TUTORIAL_AVISOS: TutorialDef = {
 };
 
 export const TUTORIAL_FACTURA_PROVEEDOR: TutorialDef = {
-  id: 'novedades-factura-proveedor-2026-12-29',
-  titulo: 'Cargar la factura de un proveedor',
+  id: 'novedades-cuentas-proveedores-2026-12-29',
+  titulo: 'Facturas, ajustes y resumen bancario',
   roles: ['ADMINISTRACION', 'GERENCIA'],
   abrirEn: '/cuentas-proveedores',
   botonEn: ['/cuentas-proveedores'],
@@ -159,6 +159,45 @@ export const TUTORIAL_FACTURA_PROVEEDOR: TutorialDef = {
         'Mirá el tipo, punto de venta, empresa, concepto, vencimiento y alícuota: podés cambiarlos.',
         'El número y los importes los ponés vos. El IVA se calcula con la alícuota.',
         'Tocá «Cargar»: se suma a lo que le debemos.',
+      ],
+    },
+    {
+      titulo: 'Ajuste acreedor',
+      resumen: 'Sube lo que le debemos. Corrige una orden de pago.',
+      pasos: [
+        'Ejemplo: cargaste un pago de $ 100.000 y se transfirieron $ 90.000.',
+        'Tocá «Ajuste acreedor», elegí proveedor y empresa, y poné $ 10.000.',
+        'Si querés, elegí el pago que corrige. Escribí el motivo.',
+        'Mirá «Después del ajuste»: tiene que subir $ 10.000. Tocá «Guardar ajuste».',
+      ],
+    },
+    {
+      titulo: 'Ajuste deudor',
+      resumen: 'Baja lo que le debemos. Corrige una factura de compra.',
+      pasos: [
+        'Ejemplo: la factura vino con $ 5.000 de más.',
+        'Tocá «Ajuste deudor», elegí proveedor y empresa, y poné $ 5.000.',
+        'Si querés, elegí la factura que corrige. Escribí el motivo y guardá.',
+        'Si el proveedor mandó una nota de crédito, cargá la nota y no el ajuste.',
+      ],
+    },
+    {
+      titulo: 'Resumen bancario',
+      resumen:
+        'Lo que cobra el banco por la tarjeta: mantenimiento, intereses e impuestos.',
+      pasos: [
+        'Tocá «Resumen bancario» y elegí el banco, o «Nuevo proveedor» si no está.',
+        'Con el PDF a la vista, copiá cada importe en su renglón. Podés adjuntar el PDF.',
+        'Ejemplo: mantenimiento $ 10.000, IVA $ 2.100 y sellos $ 120 suman $ 12.220.',
+        'Las compras hechas con la tarjeta no van acá: cargá la factura de cada proveedor.',
+      ],
+    },
+    {
+      titulo: 'Si te equivocaste',
+      resumen: 'Nada se edita ni se borra: se anula y se carga de nuevo.',
+      pasos: [
+        'Abrí la cuenta del proveedor y tocá «Anular» en ese renglón.',
+        'Escribí el motivo. El saldo vuelve a como estaba.',
       ],
     },
   ],
