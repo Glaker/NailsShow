@@ -2600,12 +2600,35 @@ salen las notas de crédito. Lo que se imprime se guarda aparte al emitir
 que absorbe el redondeo a pesos del pedido. Una caja mixta facturada entera va
 en dos renglones; en parte, en uno con el promedio. Sin pedido se escribe la
 «Bonificación general %».
+**Descuentos (2026-12-29, pedido de Johanna).** Con pedido, al emitir se propone
+el descuento del pedido y se pueden cambiar el general y el de cada producto
+(`20261229090000`). El pedido no se modifica; la diferencia queda en la factura,
+con quién la emitió. La A o B sigue con los precios del pedido.
 **Emisor.** El mismo CUIT que en Holistor, cargado en `configuracion_fiscal` sin
 activar. Sigue diciendo «Documento no válido como factura».
 **Límite.** El padrón no tiene número de cliente ni teléfono: no se imprimen. Las
 A y B no cambian.
 **Dónde está.** `20261228150000`, `20261228160000`, `PaginaFacturaXImprimir.tsx`,
 `facturaXImpresa.ts`, `probar_emitir_factura_x.mjs`.
+
+### D-factura-concepto-1 · Athene factura por concepto, y la fecha se elige — adoptada 2026-12-29
+
+**Pedido de Administración.** En las A y B de Athene la hoja lleva un solo
+concepto, «PRODUCTOS DE BELLEZA PARA UÑAS», y se elige la fecha.
+**Cómo.** El concepto es solo de impresión (`facturas.concepto_impreso`, lo pone
+la base según el CUIT del emisor; las notas toman el de su factura).
+`factura_renglones` sigue guardando los productos y cantidades reales: de ahí
+salen la baja de stock, las notas y los reportes. A ARCA no viajan renglones, ni
+antes ni ahora. El importe no se escribe: es el total de las cantidades elegidas
+a los precios del pedido.
+**Fecha.** Con cualquier emisor: de hoy a 5 días atrás, y nunca anterior a la
+última autorizada o en curso del mismo emisor, punto de venta y comprobante.
+**Nota por importe.** Un ajuste de precio o una nota de débito conserva su propio
+concepto («Flete», «Intereses»…).
+**A confirmar con el estudio contable.** La RG 1415 pide describir los bienes
+vendidos: un concepto genérico podría observarse.
+**Dónde está.** `20261229110000_comercial_factura_concepto_athene.sql`,
+`FacturaArca.tsx`, `FacturaImpresa.tsx`, `probar_factura_concepto.mjs`.
 
 ### D-factura-x-2 · Tres salidas de Berna y «Despachado» sin stock — decidida 2026-11-18
 
@@ -2787,3 +2810,28 @@ las facturas X ni lo que se debía de antes. Decidido por el usuario el 2026-12-
 **Datos.** Los saldos de clientes y proveedores no van en migraciones: el
 repositorio es público. Se cargan con `comercial.cargar_saldo_inicial`.
 Migración `20261224150000`.
+
+### D-avisos-stock-1 · Avisos de poco stock en Berna — adoptada 2026-12-29
+
+**Contexto.** Pedido del 2026-12-29: una campanita que guarde los avisos de «quedan
+pocas unidades en el depósito de Casiopea», para mandar de fábrica o producir, por
+lo menos de los productos con más movimiento.
+
+**Decidido.**
+
+- Los ven Ventas, Gerencia de Producción y Despacho; cada uno marca lo que leyó.
+- Un aviso abierto por producto y depósito. Se cierra solo y no se edita ni se borra.
+- Sin tarea programada (D-47): lo revisa la sesión de quien entra, al abrir la app y
+  cada 15 minutos.
+
+**Criterios aplicados, a confirmar por Ventas.** Están juntos en
+`comercial.actualizar_avisos_stock`:
+
+- Se miran los 30 productos propios que más salieron por venta de Berna en 60 días.
+- Avisa si lo libre (sin lo reservado ni lo retenido) alcanza para menos de 15 días;
+  se cierra al llegar a 20, o si el producto deja de estar entre los 30.
+- La venta se cuenta neta de las devoluciones con documento. Las devoluciones sin
+  documento no se restan: son cargas de stock a mano y taparían la venta.
+- Si no hay en fábrica, el aviso dice «producir»; en lo de reventa, «comprar».
+
+Migración `20261229100000`.

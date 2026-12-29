@@ -3,6 +3,7 @@
  * un PDF y de una foto torcida, se completan los datos y se guarda el archivo.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { sinTutoriales } from './sin-tutoriales';
 import QRCode from 'qrcode';
 
 // Leer un PDF carga pdf.js entero: con la máquina ocupada tarda mucho más que el resto.
@@ -57,11 +58,12 @@ async function factura(browser: Browser, formato: 'pdf' | 'foto', cuit = 3071111
     : { name: 'foto.jpg', mimeType: 'image/jpeg', buffer };
 }
 
-async function abrir(page: Page) {
+async function abrir(page: Page, anteriores: object[] = [], desdeFicha = true) {
   const guardado: { ruta?: string; fila?: Record<string, unknown>; bytes?: Buffer } = {};
   const exp = Math.floor(Date.now() / 1000) + 86400;
   const id = '00000000-0000-4000-8000-000000000001';
   const claims = { sub: id, exp, role: 'authenticated', rol: 'ADMINISTRACION' };
+  await sinTutoriales(page);
   await page.addInitScript(
     (s) => localStorage.setItem('sb-falso-auth-token', s),
     JSON.stringify({
@@ -91,7 +93,7 @@ async function abrir(page: Page) {
         return route.fulfill({ status: 201, json: null });
       }
       return route.fulfill({
-        json: guardado.fila ? [{ id: 'c1', ...guardado.fila }] : [],
+        json: guardado.fila ? [{ id: 'c1', ...guardado.fila }] : anteriores,
       });
     }
     if (pathname.endsWith('/v_cuenta_corriente_proveedores'))
@@ -125,6 +127,12 @@ async function abrir(page: Page) {
     return route.fulfill({ json: una ? null : [] });
   });
   await page.goto('/cuentas-proveedores');
+  if (!desdeFicha) {
+    await page
+      .getByRole('button', { name: 'Cargar factura' })
+      .click({ timeout: 120_000 });
+    return guardado;
+  }
   await page.getByPlaceholder('Ir a un proveedor').click({ timeout: 120_000 });
   await page.getByRole('option', { name: PROVEEDOR.razon_social }).click();
   await page.getByRole('button', { name: 'Cargar comprobante' }).click();
@@ -217,4 +225,55 @@ test('avisa si es de otro proveedor o si el archivo no sirve', async ({
     buffer: Buffer.from('<html>'),
   });
   await expect(m.getByText('tiene que ser un PDF o una foto')).toBeVisible();
+});
+
+test('«Cargar factura»: elige proveedor y sugiere lo de la última', async ({ page }) => {
+  const guardado = await abrir(
+    page,
+    [
+      {
+        id: 'c0',
+        proveedor_id: 'p1',
+        tipo: 'FACTURA_A',
+        fecha: '2026-11-01',
+        punto_venta: 7,
+        numero: 1,
+        empresa: '30715187821',
+        observacion: 'Envases',
+        vencimiento_pago: '2026-12-01',
+        importe_neto: 1000,
+        importe_iva: 210,
+        anulado_en: null,
+      },
+    ],
+    false,
+  );
+  const m = page.getByRole('dialog', { name: 'Cargar factura' });
+  const cargar = m.getByRole('button', { name: 'Cargar', exact: true });
+  await expect(cargar).toBeDisabled();
+  await m.getByRole('textbox', { name: 'Proveedor' }).click();
+  await page.getByRole('option', { name: PROVEEDOR.razon_social }).click();
+  await expect(m.getByText('Sugerido según la última factura')).toBeVisible();
+  await expect(m.getByLabel('Punto de venta')).toHaveValue('7');
+  await expect(m.getByLabel('Concepto / observación')).toHaveValue('Envases');
+  await expect(m.getByLabel('Número')).toHaveValue('');
+  await m.getByLabel('Número').fill('2');
+  await m.getByLabel('Fecha').fill('10/12/2026');
+  await m.getByLabel('Fecha').blur();
+  await m.getByLabel('Neto gravado').fill('100');
+  await expect(m.getByLabel('IVA', { exact: true })).toHaveValue('$ 21');
+  await expect(m.getByLabel('Vence el pago')).toHaveValue('09/01/2027');
+  await cargar.click();
+  await expect(m).toBeHidden();
+  expect(guardado.fila).toMatchObject({
+    proveedor_id: 'p1',
+    tipo: 'FACTURA_A',
+    empresa: '30715187821',
+    punto_venta: 7,
+    numero: 2,
+    vencimiento_pago: '2027-01-09',
+    importe_neto: 100,
+    importe_iva: 21,
+    importe_total: 121,
+  });
 });

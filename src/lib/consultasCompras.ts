@@ -97,6 +97,8 @@ export function useRecepcionesSinComprobante() {
 export function useComprobantesProveedor(filtro: { proveedorId?: string } = {}) {
   return useQuery({
     queryKey: ['comprobantes-proveedor', filtro.proveedorId ?? null],
+    // '' = todavía no se eligió proveedor: no hay nada que traer.
+    enabled: filtro.proveedorId !== '',
     queryFn: () =>
       traerTodo((d, h) => {
         let consulta = comercial()
@@ -109,6 +111,28 @@ export function useComprobantesProveedor(filtro: { proveedorId?: string } = {}) 
         return consulta.range(d, h);
       }),
   });
+}
+
+/**
+ * Lo que se repite de un proveedor, según su última factura vigente. Número e
+ * importes no: son de cada factura.
+ */
+export function sugerirComprobante(comprobantes: ComprobanteProveedorRow[]) {
+  const ultima = comprobantes
+    .filter((c) => !c.anulado_en && c.tipo.startsWith('FACTURA_'))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+  if (!ultima) return null;
+  const { fecha: f, vencimiento_pago: v, importe_neto, importe_iva } = ultima;
+  const dias = v ? Math.round((Date.parse(v) - Date.parse(f)) / 86_400_000) : -1;
+  const pct = (Number(importe_iva) / Number(importe_neto)) * 100;
+  return {
+    tipo: ultima.tipo,
+    punto_venta: ultima.punto_venta,
+    empresa: ultima.empresa,
+    observacion: ultima.observacion,
+    plazo: dias >= 0 ? dias : null,
+    alicuota: ([21, 10.5, 27] as const).find((a) => Math.abs(pct - a) < 0.5) ?? null,
+  };
 }
 
 const ALMACEN = 'comprobantes-proveedor';

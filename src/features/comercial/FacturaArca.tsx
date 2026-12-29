@@ -9,11 +9,12 @@ import {
   Skeleton,
   Stack,
   Text,
+  TextInput,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { IconAlertTriangle, IconPrinter } from '@tabler/icons-react';
 import { mensajeError } from '@/lib/consultas';
-import { numero } from '@/lib/formato';
+import { fecha as textoFecha, fechaISO, numero } from '@/lib/formato';
 import { usePedido, useRenglonesPedido } from '@/lib/consultasComercial';
 import {
   TEXTO_CONDICION,
@@ -37,6 +38,11 @@ import {
   type Cantidades,
 } from '@/features/despacho/CantidadesPedido';
 import { AvisoTope } from './Emisores';
+
+/** Athene factura por concepto. Lo decide la base; acá solo se avisa (D-factura-concepto-1). */
+const CUIT_ATHENE = '30717978575';
+/** Lo que acepta ARCA para productos; la base valida lo mismo. */
+const DIAS_ATRAS = 5;
 
 /**
  * Factura A o B de un pedido (C si el emisor es monotributista): a nombre de
@@ -63,6 +69,7 @@ export function FacturaArca({
   const emitir = useEmitirFactura();
   const [emisorElegido, setEmisorElegido] = useState<string | null>(null);
   const [cambios, setCambios] = useState<Cantidades | null>(null);
+  const [fechaElegida, setFechaElegida] = useState<string | null>(null);
 
   const error = [consultaPedido, renglones, porFacturar, facturas, clientes, emisores]
     .map((c) => c.error)
@@ -147,6 +154,11 @@ export function FacturaArca({
       lineas.map((x) => [x.producto_id, yaFacturado ? x.facturado : x.pedido]),
     );
   const van = elegidas(cantidades);
+  const dia = new Date();
+  const hoy = fechaISO(dia)!;
+  dia.setDate(dia.getDate() - DIAS_ATRAS);
+  const desde = fechaISO(dia)!;
+  const fecha = fechaElegida ?? hoy;
 
   const faltas: string[] = [];
   if (!pendiente) {
@@ -161,6 +173,8 @@ export function FacturaArca({
     if (!emisor) faltas.push('elegí a nombre de quién');
     if (deVenta && Object.keys(van).length === 0)
       faltas.push('poné la cantidad de al menos un producto');
+    if (fecha < desde || fecha > hoy)
+      faltas.push(`la fecha va del ${textoFecha(desde)} a hoy`);
   }
 
   // Lo que la factura impresa muestra y acá falta: se avisa, no se frena.
@@ -179,6 +193,7 @@ export function FacturaArca({
       // La pendiente ya tiene su emisor y sus cantidades.
       emisorId: pendiente ? null : (emisor?.id ?? null),
       ...(deVenta && !pendiente && { cantidades: van }),
+      ...(!pendiente && { fecha }),
     });
   const total = deVenta
     ? lineas.reduce((t, x) => t + (van[x.producto_id] ?? 0) * x.precio_iva, 0)
@@ -191,7 +206,8 @@ export function FacturaArca({
         <Text size="sm">
           Factura {clase} a <b>{cliente?.razon_social}</b> por <b>$ {numero(total, 2)}</b>
           , a nombre de{' '}
-          <b>{emisor?.razon_social ?? formatearCuit(emisor?.cuit_emisor ?? '')}</b>.
+          <b>{emisor?.razon_social ?? formatearCuit(emisor?.cuit_emisor ?? '')}</b>, con
+          fecha {textoFecha(fecha)}.
           {real ? ' Es real: después solo se corrige con nota de crédito.' : ''}
         </Text>
       ),
@@ -246,6 +262,21 @@ export function FacturaArca({
           <AvisoTope
             facturado={(facturado.data ?? []).find((f) => f.emisor_id === emisor?.id)}
           />
+          <TextInput
+            type="date"
+            label="Fecha de la factura"
+            size="md"
+            min={desde}
+            max={hoy}
+            value={fecha}
+            onChange={(e) => setFechaElegida(e.currentTarget.value)}
+          />
+          {emisor?.cuit_emisor === CUIT_ATHENE ? (
+            <Alert color="blue" variant="light" radius="md">
+              En la factura va un solo concepto: PRODUCTOS DE BELLEZA PARA UÑAS. Los
+              productos de abajo definen el importe y lo que baja del stock.
+            </Alert>
+          ) : null}
           {deVenta ? (
             <>
               <CantidadesPedido
@@ -263,7 +294,11 @@ export function FacturaArca({
                     : 'En modo de prueba no baja stock.'}
               </Text>
             </>
-          ) : null}
+          ) : (
+            <Text ta="right" size="xl" fw={700}>
+              Total con IVA: $ {numero(total, 2)}
+            </Text>
+          )}
           {cliente && sinImprimir.length > 0 ? (
             <Text size="sm" c="estadoEnAnalisis">
               La factura impresa va a salir sin {sinImprimir.join(' ni ')}: después no se

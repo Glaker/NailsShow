@@ -4,6 +4,7 @@
  * Capturas: CAPTURAS=1 npx playwright test factura-x → test-results/.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { sinTutoriales } from './sin-tutoriales';
 
 const PEDIDO = {
   id: 'v1',
@@ -123,9 +124,23 @@ interface Enviado {
   arca?: unknown;
   nota?: unknown;
   conciliacion?: unknown;
+  movimiento?: unknown;
 }
 
-async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
+/** Fecha local corrida en días, AAAA-MM-DD: la misma cuenta que hace el formulario. */
+const dia = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+async function abrir(
+  page: Page,
+  ruta: string,
+  porFacturar = POR_FACTURAR,
+  cuitEmisor = '20409378472',
+  tutoriales = false,
+) {
   const enviado: Enviado = {};
   const exp = Math.floor(Date.now() / 1000) + 86400;
   const id = '00000000-0000-4000-8000-000000000001';
@@ -137,6 +152,7 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
     expires_at: exp,
     user: { id, aud: 'authenticated', role: 'authenticated', email: 'demo@x.test' },
   };
+  if (!tutoriales) await sinTutoriales(page);
   await page.addInitScript(
     (s) => localStorage.setItem('sb-falso-auth-token', s),
     JSON.stringify(sesion),
@@ -161,7 +177,7 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
       {
         id: 'e1',
         razon_social: 'EMISOR DE PRUEBA S.R.L.',
-        cuit_emisor: '20409378472',
+        cuit_emisor: cuitEmisor,
         condicion_iva: 'RESPONSABLE_INSCRIPTO',
         ambiente: 'HOMOLOGACION',
         vigente: true,
@@ -249,6 +265,34 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
       detalle_tipo: movimiento === 'COBRO' ? 'EFECTIVO' : 'B',
       referencia: '',
     })),
+    v_stock_pt: [
+      {
+        producto_id: 'p1',
+        producto: 'Monómero 1 L',
+        deposito_id: 'd1',
+        deposito: 'Berna',
+        saldo: -11,
+        retenido: 0,
+      },
+    ],
+    movimientos_pt: [
+      ['m1', 'ENTRADA_DEVOLUCION', 12],
+      ['m2', 'SALIDA_VENTA', -4],
+    ].map(([mov, tipo, cantidad]) => ({
+      id: mov,
+      producto_id: 'p1',
+      deposito_id: 'd1',
+      tipo,
+      cantidad,
+      motivo: 'cargado a mano',
+      ocurrido_en: new Date().toISOString(),
+      registrado_por: id,
+      orden_id: null,
+      documento_tipo: null,
+      documento_id: null,
+      despacho_id: null,
+      anula_a_movimiento_id: null,
+    })),
     usuarios: [
       {
         id,
@@ -264,8 +308,19 @@ async function abrir(page: Page, ruta: string, porFacturar = POR_FACTURAR) {
     const nombre = url.pathname.split('/').pop()!;
     const una = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
     if (nombre === 'renglones_por_facturar') return route.fulfill({ json: porFacturar });
+    if (nombre === 'descuentos_de_pedido')
+      return route.fulfill({
+        json: [
+          { producto_id: 'p1', general_pct: 0, precio_lista: 1210, bonificacion_pct: 0 },
+          { producto_id: 'p2', general_pct: 0, precio_lista: 2000, bonificacion_pct: 10 },
+        ],
+      });
     if (/^conciliaciones_/.test(nombre) && route.request().method() === 'POST') {
       enviado.conciliacion = route.request().postDataJSON();
+      return route.fulfill({ status: 201, json: null });
+    }
+    if (nombre === 'movimientos_pt' && route.request().method() === 'POST') {
+      enviado.movimiento = route.request().postDataJSON();
       return route.fulfill({ status: 201, json: null });
     }
     if (nombre === 'emitir_factura_x') {
@@ -358,6 +413,29 @@ test('X de un pedido: propone lo que falta', async ({ page }) => {
   expect(enviado.x).toEqual({ p_pedido_id: 'v1', p_cantidades: { p1: 6 } });
 });
 
+for (const ancho of [390, 1280])
+  test(`X de un pedido con otros descuentos a ${ancho} px`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    const enviado = await abrir(page, '/pedidos/v1');
+    await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+    const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+    await modal.getByRole('button', { name: /Factura X/ }).click();
+    await expect(modal.getByLabel('Bonificación de 102')).toHaveValue('10');
+    await modal.getByLabel('Bonificación de 101').fill('5');
+    await modal.getByLabel('Bonificación general %').fill('40');
+    // (6 × 1210 × 0,95 + 5 × 2000 × 0,90) × 0,60
+    await expect(modal.getByText('Total con IVA: $ 9.538,20')).toBeVisible();
+    await captura(page, `x-descuentos-${ancho}`);
+    await modal.getByRole('button', { name: 'Emitir y descontar stock' }).click();
+    await expect(modal.getByText('Factura X 00101-00000007')).toBeVisible();
+    expect(enviado.x).toEqual({
+      p_pedido_id: 'v1',
+      p_cantidades: { p1: 6, p2: 5 },
+      p_bonificacion_general: 40,
+      p_bonificaciones: { p1: 5, p2: 10 },
+    });
+  });
+
 test('hoja de la X: no válida como factura, sin CAE', async ({ page }) => {
   await abrir(page, '/facturas-x/x1/imprimir').catch(() => undefined);
   const hoja = page.locator('.hoja-factura');
@@ -410,8 +488,43 @@ for (const [ruta, donde] of [
       pedido_id: 'v1',
       emisor_id: 'e1',
       cantidades: { p1: 7, p2: 5 },
+      fecha: dia(0),
     });
   });
+
+test('Athene: avisa que va un solo concepto y manda la fecha elegida', async ({
+  page,
+}) => {
+  const enviado = await abrir(
+    page,
+    '/pedidos/v1',
+    POR_FACTURAR.map((r) => ({ ...r, facturado: 0 })),
+    '30717978575',
+  );
+  await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+  const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+  await modal.getByRole('button', { name: /Factura A o B/ }).click();
+  await expect(
+    modal.getByText('un solo concepto: PRODUCTOS DE BELLEZA PARA UÑAS'),
+  ).toBeVisible();
+  await expect(modal.getByText('Total con IVA: $ 21.100,00')).toBeVisible();
+  const fecha = modal.getByLabel('Fecha de la factura');
+  await expect(fecha).toHaveValue(dia(0));
+  const emitir = modal.getByRole('button', { name: 'Emitir factura A', exact: true });
+  await fecha.fill(dia(-6));
+  await expect(emitir).toBeDisabled();
+  await fecha.fill(dia(-2));
+  await captura(page, 'arca-athene');
+  await emitir.click();
+  await page.getByRole('button', { name: 'Sí, emitir' }).click();
+  await expect(modal.getByText('ARCA rechazó el comprobante')).toBeVisible();
+  expect(enviado.arca).toEqual({
+    pedido_id: 'v1',
+    emisor_id: 'e1',
+    cantidades: { p1: 10, p2: 5 },
+    fecha: dia(-2),
+  });
+});
 
 test('con una X previa, la A o B copia sus cantidades', async ({ page }) => {
   await abrir(page, '/pedidos/v1');
@@ -521,4 +634,59 @@ test('nota de crédito X por mercadería fallada', async ({ page }) => {
         cantidades: { p1: 1 },
       },
     });
+});
+
+test('stock en negativo a la vista, carga repetida y anular lo cargado a mano', async ({
+  page,
+}) => {
+  const enviado = await abrir(page, '/stock?vista=depositos&dep=BER');
+  await expect(page.getByRole('table').getByText('-11', { exact: true })).toBeVisible();
+  await captura(page, 'stock-negativo');
+
+  await page.getByRole('button', { name: /^(Entró|Entrada|Llegó)/ }).click();
+  const dialogo = page.getByRole('dialog');
+  await dialogo.getByLabel('Producto').first().click();
+  await page.getByRole('option', { name: /101/ }).click();
+  await dialogo
+    .getByLabel(/Cantidad|Unidades/)
+    .first()
+    .fill('12');
+  await dialogo.getByRole('button', { name: 'Registrar', exact: true }).click();
+  await expect(dialogo.getByText('¿Lo cargás otra vez?')).toBeVisible();
+  expect(enviado.movimiento).toBeUndefined();
+  await captura(page, 'stock-repetido');
+  await dialogo.getByRole('button', { name: 'Es otra: registrar igual' }).click();
+  await expect(page.getByText('Quedan: 101, 1.')).toBeVisible();
+  expect(enviado.movimiento).toMatchObject([{ producto_id: 'p1', cantidad: 12 }]);
+
+  await page.getByRole('button', { name: 'Movimientos', exact: true }).first().click();
+  await dialogo.getByRole('button', { name: 'Anular', exact: true }).first().click();
+  await dialogo.getByLabel('Por qué se anula').fill('lo cargué dos veces');
+  await captura(page, 'stock-anular');
+  await dialogo.getByRole('button', { name: 'Anular', exact: true }).first().click();
+  await expect(page.getByText(/Movimiento anulado/)).toBeVisible();
+  expect(enviado.movimiento).toMatchObject({
+    anula_a_movimiento_id: 'm1',
+    tipo: 'SALIDA_AJUSTE',
+    cantidad: -12,
+    motivo: 'lo cargué dos veces',
+  });
+});
+
+test('la X avisa lo que ya salió a mano', async ({ page }) => {
+  await abrir(page, '/despacho');
+  await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+  const dialogo = page.getByRole('dialog');
+  await dialogo.getByRole('button', { name: /Factura X/ }).click();
+  await expect(
+    dialogo.getByText('Ya se dio salida a mano de estos productos'),
+  ).toBeVisible();
+  await captura(page, 'x-salida-a-mano');
+});
+
+test('el tutorial de lo nuevo se abre solo la primera vez', async ({ page }) => {
+  await abrir(page, '/despacho', POR_FACTURAR, '20409378472', true);
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo.getByText('Cambiar descuentos en la X')).toBeVisible();
+  await captura(page, 'tutorial-facturar');
 });

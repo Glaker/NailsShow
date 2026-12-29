@@ -55,7 +55,10 @@ export function FacturaImpresa({
   const asociada = f.asociada ?? f.externa;
   // Lo que se informó a ARCA manda: 99 es sin identificar, como en el QR.
   const tipoDoc = f.receptor_doc_tipo === 99 ? 'SIN_IDENTIFICAR' : r.tipo_documento;
-  const hojas = repartirEnHojas(f.renglones);
+  // Athene factura por concepto: los productos quedan en la base, no en la hoja.
+  // Una nota por importe conserva el suyo («Ajuste de precio», «Flete»…).
+  const concepto = f.renglones.length > 0 ? f.concepto_impreso : null;
+  const hojas = repartirEnHojas(concepto ? [] : f.renglones);
 
   return (
     <div className="facturas-impresas">
@@ -156,15 +159,17 @@ export function FacturaImpresa({
                 </tr>
               </thead>
               <tbody>
-                {nota && f.renglones.length === 0 ? (
-                  // Por importe, o sobre una factura de Holistor: va el concepto.
+                {concepto || (nota && f.renglones.length === 0) ? (
+                  // Athene, por importe o sobre una factura de Holistor: va el concepto.
                   <tr>
                     <td />
                     <td className="izq">
                       <div>
-                        {f.externa
-                          ? `Crédito sobre factura ${f.externa.tipo} ${nro(f.externa.punto_venta, f.externa.numero)}`
-                          : textoConcepto(f.concepto)}
+                        {concepto
+                          ? concepto
+                          : f.externa
+                            ? `Crédito sobre factura ${f.externa.tipo} ${nro(f.externa.punto_venta, f.externa.numero)}`
+                            : textoConcepto(f.concepto)}
                       </div>
                     </td>
                     <td>1</td>

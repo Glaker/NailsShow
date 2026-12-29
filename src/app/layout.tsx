@@ -40,6 +40,7 @@ import { Marca } from '@/components/Marca';
 import { useItemsVisibles, type ItemNavegacion } from './navegacion';
 import { useAvisosTareas } from '@/lib/consultasTareas';
 import { BotonTareas } from '@/features/tareas/BotonTareas';
+import { Campana } from '@/features/avisos/Campana';
 
 /** Puntito de aviso: planta terminó tareas que Producción no vio (Tablero). */
 function PuntoAviso({ ruta }: { ruta: string }) {
@@ -381,6 +382,9 @@ function ContenidoBarra({ onNavegar }: { onNavegar?: (() => void) | undefined })
           <BotonTareas />
         </Box>
         <Box mb="sm" px={4}>
+          <Campana />
+        </Box>
+        <Box mb="sm" px={4}>
           <SelectorMoneda />
         </Box>
         <TarjetaUsuario />
@@ -534,7 +538,9 @@ export function Layout({ children }: { children: ReactNode }) {
                 Wandel
               </Text>
             </Group>
-            <Group gap="xs" wrap="nowrap">
+            {/* Se achica el rótulo del rol antes que salirse de la pantalla. */}
+            <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+              <Campana compacto />
               <BotonTareas compacto />
               {claims?.rol ? (
                 <Badge variant="light" color="azul">

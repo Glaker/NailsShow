@@ -598,16 +598,20 @@ export function useEmitirFactura() {
       pedidoId,
       emisorId,
       cantidades,
+      fecha,
     }: {
       pedidoId: string;
       emisorId?: string | null;
       /** Solo pedidos de venta: producto_id → cantidad a facturar. */
       cantidades?: Record<string, number>;
+      /** AAAA-MM-DD. La base la acepta hasta 5 días atrás. */
+      fecha?: string;
     }) =>
       emitir({
         pedido_id: pedidoId,
         ...(emisorId && { emisor_id: emisorId }),
         ...(cantidades && { cantidades }),
+        ...(fecha && { fecha }),
       }),
     onSuccess: (r) => {
       if (r.estado === 'AUTORIZADA')

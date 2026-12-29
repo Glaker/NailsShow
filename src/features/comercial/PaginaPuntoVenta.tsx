@@ -40,13 +40,16 @@ import {
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { TarjetaIndicador } from '@/components/TarjetaIndicador';
 import { Vacio } from '@/components/Vacio';
-import { mensajeError, useDepositos, useProductos } from '@/lib/consultas';
+import { avisarError, mensajeError, useDepositos, useProductos } from '@/lib/consultas';
 import { fecha, fechaHora, fechaISO, numero } from '@/lib/formato';
 import {
   ETIQUETA_MOVIMIENTO_PT,
   TIPOS_MOVIMIENTO_PT,
   TIPOS_PT_CON_MOTIVO,
+  esMovimientoAMano,
+  movimientoRepetido,
   puntaExterna,
+  useAnularMovimientoPt,
   useMovimientosProductoPt,
   useNomina,
   useReferenciasMovimientosPt,
@@ -303,6 +306,9 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
   const [tipo, setTipo] = useState<string>('SALIDA_VENTA');
   const [renglones, setRenglones] = useState<RenglonPt[]>(() => [renglonVacio()]);
   const [motivo, setMotivo] = useState('');
+  /** Lo mismo cargado hace minutos: se pregunta antes de volver a registrarlo. */
+  const [repetido, setRepetido] = useState<string | null>(null);
+  const [revisando, setRevisando] = useState(false);
 
   const delSentido = TIPOS_MOVIMIENTO_PT.filter((t) =>
     sentido === 'entra' ? t.value.startsWith('ENTRADA') : t.value.startsWith('SALIDA'),
@@ -331,8 +337,10 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
     stock.data.map((f) => [f.producto_id ?? '', ubicacion(f.producto_id, f.producto)]),
   );
   const rubroDe = (id: string | null) => rubroSinPromo(ubicados.get(id ?? '')?.rubro);
+  /* También lo que está en negativo: si se ocultara, una entrada que no alcanza
+     a cubrirlo parece no haberse guardado (caso del 2026-12-29). */
   const conStock = stock.data
-    .filter((f) => Number(f.saldo) > 0)
+    .filter((f) => Number(f.saldo) !== 0)
     .sort(
       (a, b) =>
         (ubicados.get(a.producto_id ?? '')?.orden ?? Infinity) -
@@ -357,12 +365,41 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
   function abrir(s: 'entra' | 'sale', t?: string) {
     setSentido(s);
     setTipo(t ?? (s === 'entra' ? 'ENTRADA_DEVOLUCION' : 'SALIDA_VENTA'));
+    setRepetido(null);
     setAbierto(true);
   }
 
-  function guardar() {
+  async function guardar() {
     const listos = completos(renglones);
     if (!deposito || !listos) return;
+    if (!repetido) {
+      setRevisando(true);
+      try {
+        const previo = await movimientoRepetido({
+          depositoId: deposito.id,
+          tipo,
+          renglones: listos,
+        });
+        if (previo) {
+          setRepetido(
+            `${codigoDe.get(previo.producto_id) ?? ''} por ${numero(Math.abs(Number(previo.cantidad)), 0)} unidades ya se registró el ${fechaHora(previo.ocurrido_en)}.`,
+          );
+          return;
+        }
+      } catch (e) {
+        avisarError(e);
+        return;
+      } finally {
+        setRevisando(false);
+      }
+    }
+    const signo = tipo.startsWith('SALIDA') ? -1 : 1;
+    const quedan = new Map<string, number>();
+    for (const r of listos)
+      quedan.set(
+        r.productoId,
+        (quedan.get(r.productoId) ?? saldoDe(r.productoId)) + signo * r.cantidad,
+      );
     registrar.mutate(
       {
         depositoId: deposito.id,
@@ -373,6 +410,9 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           cantidad: r.cantidad,
           loteTexto: r.lote.trim() || null,
         })),
+        aviso: `Movimiento registrado. Quedan: ${[...quedan]
+          .map(([id, n]) => `${codigoDe.get(id) ?? 'producto'}, ${numero(n, 0)}`)
+          .join(' · ')}.`,
       },
       {
         onSuccess: () => {
@@ -387,6 +427,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           setAbierto(false);
           setRenglones([renglonVacio()]);
           setMotivo('');
+          setRepetido(null);
         },
       },
     );
@@ -527,7 +568,7 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           />
           <TarjetaIndicador
             etiqueta="Productos con stock"
-            valor={String(conStock.length)}
+            valor={String(conStock.filter((f) => Number(f.saldo) > 0).length)}
             icono={IconPackage}
           />
         </Group>
@@ -538,7 +579,8 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
           radius="md"
           icon={<IconInfoCircle size={18} />}
         >
-          Los movimientos no se borran: si uno estuvo mal, se corrige con otro.
+          Los movimientos no se borran: lo que cargaste mal se anula desde «Movimientos»
+          del producto.
         </Alert>
 
         <BuscadorStock
@@ -660,9 +702,28 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
                           ))}
                         </Table.Td>
                         <Table.Td ta="right">
-                          <Text size="lg" ff="monospace" fw={700}>
+                          <Text
+                            size="lg"
+                            ff="monospace"
+                            fw={700}
+                            {...(Number(f.saldo) < 0 ? { c: 'red' } : {})}
+                          >
                             {numero(Number(f.saldo), 0)}
                           </Text>
+                          {Number(f.saldo) < 0 ? (
+                            <Button
+                              size="xs"
+                              variant="light"
+                              color="red"
+                              onClick={() => {
+                                setConteoProducto(f.producto_id);
+                                setConteoCantidad('');
+                                setContando(true);
+                              }}
+                            >
+                              Salió más de lo cargado: contar
+                            </Button>
+                          ) : null}
                           {Number(f.retenido) > 0 ? (
                             <Text size="xs" c="estadoEnAnalisis">
                               {numero(Number(f.retenido), 0)} retenidas: lote sin liberar
@@ -815,11 +876,13 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
             filas={envio}
             onChange={setEnvio}
             sinOpciones="Sin stock en este depósito"
-            opciones={conStock.map((f) => ({
-              value: f.producto_id,
-              // Fuera de la fábrica va solo lo liberado o sin lote (R-09).
-              label: `${codigoDe.get(f.producto_id) ?? ''} · ${f.producto} · ${numero(Number(f.saldo) - Number(f.retenido), 0)} para enviar`,
-            }))}
+            opciones={conStock
+              .filter((f) => Number(f.saldo) > 0)
+              .map((f) => ({
+                value: f.producto_id,
+                // Fuera de la fábrica va solo lo liberado o sin lote (R-09).
+                label: `${codigoDe.get(f.producto_id) ?? ''} · ${f.producto} · ${numero(Number(f.saldo) - Number(f.retenido), 0)} para enviar`,
+              }))}
             maximo={(id) => saldoDe(id) - retenidoDe(id)}
           />
           <Text size="sm" c="dimmed">
@@ -872,7 +935,10 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
 
           <RenglonesPt
             filas={renglones}
-            onChange={setRenglones}
+            onChange={(f) => {
+              setRenglones(f);
+              setRepetido(null);
+            }}
             sinOpciones="Sin coincidencias"
             // Código y nombre: se busca por cualquiera de los dos (pedido del 2026-10-26).
             opciones={(productos.data ?? []).map((x) => ({
@@ -896,16 +962,21 @@ export function PaginaPuntoVenta({ config = CALLE5 }: { config?: ConfigDeposito 
             onChange={(e) => setMotivo(e.currentTarget.value)}
           />
 
+          {repetido ? (
+            <Alert color="estadoEnAnalisis" variant="light" title="¿Lo cargás otra vez?">
+              {repetido} Si es la misma mercadería, tocá «Cancelar»: ya está guardada.
+            </Alert>
+          ) : null}
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setAbierto(false)}>
               Cancelar
             </Button>
             <Button
-              onClick={guardar}
-              loading={registrar.isPending}
+              onClick={() => void guardar()}
+              loading={registrar.isPending || revisando}
               disabled={!completos(renglones) || (exigeMotivo && !motivo.trim())}
             >
-              Registrar
+              {repetido ? 'Es otra: registrar igual' : 'Registrar'}
             </Button>
           </Group>
         </Stack>
@@ -1058,6 +1129,16 @@ function HistorialMovimientos({
   ultimoMes?: boolean;
 }) {
   const nomina = useNomina();
+  const mueve = useTieneRol(
+    'ENCARGADA_STOCK',
+    'GERENCIA_PRODUCCION',
+    'GERENCIA',
+    'ADMINISTRACION',
+    'VENTAS',
+  );
+  const anular = useAnularMovimientoPt();
+  const [anulando, setAnulando] = useState<string | null>(null);
+  const [porQue, setPorQue] = useState('');
   // Trae el producto en todos los depósitos: la otra punta de una
   // transferencia está en otro depósito.
   const todas = useMovimientosProductoPt(productoId);
@@ -1088,6 +1169,7 @@ function HistorialMovimientos({
     );
   }
   const aca = nombreDeposito(depositoId);
+  const anulados = new Set((todas.data ?? []).map((m) => m.anula_a_movimiento_id));
 
   return (
     <Stack gap="md">
@@ -1151,6 +1233,53 @@ function HistorialMovimientos({
                 <Text size="xs" c="dimmed">
                   {m.motivo}
                 </Text>
+              ) : null}
+              {anulados.has(m.id) ? (
+                <Text size="xs" fw={600}>
+                  Anulado
+                </Text>
+              ) : mueve && esMovimientoAMano(m) ? (
+                anulando === m.id ? (
+                  <Group gap="xs" mt={4} align="flex-end">
+                    <TextInput
+                      size="md"
+                      label="Por qué se anula"
+                      placeholder="Por ejemplo: lo cargué dos veces"
+                      style={{ flex: 1 }}
+                      value={porQue}
+                      onChange={(e) => setPorQue(e.currentTarget.value)}
+                    />
+                    <Button
+                      size="md"
+                      color="red"
+                      loading={anular.isPending}
+                      disabled={porQue.trim().length < 3}
+                      onClick={() =>
+                        anular.mutate(
+                          { m, motivo: porQue.trim() },
+                          { onSuccess: () => setAnulando(null) },
+                        )
+                      }
+                    >
+                      Anular
+                    </Button>
+                    <Button size="md" variant="default" onClick={() => setAnulando(null)}>
+                      No
+                    </Button>
+                  </Group>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="subtle"
+                    color="red"
+                    onClick={() => {
+                      setAnulando(m.id);
+                      setPorQue('');
+                    }}
+                  >
+                    Anular
+                  </Button>
+                )
               ) : null}
             </Timeline.Item>
           );

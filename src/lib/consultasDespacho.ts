@@ -421,6 +421,28 @@ export function useRenglonesPorFacturar(pedidoId: string | null) {
   });
 }
 
+/** Los descuentos del pedido, para proponerlos al emitir una X. */
+export function useDescuentosDePedido(pedidoId: string) {
+  return useQuery({
+    queryKey: ['facturas-x', 'descuentos', pedidoId],
+    queryFn: async () => {
+      const { data, error } = await comercial().rpc('descuentos_de_pedido', {
+        p_pedido_id: pedidoId,
+      });
+      if (error) throw error;
+      return {
+        general: Number(data[0]?.general_pct ?? 0),
+        porProducto: Object.fromEntries(
+          data.map((r) => [
+            r.producto_id,
+            { lista: Number(r.precio_lista), bonificacion: Number(r.bonificacion_pct) },
+          ]),
+        ),
+      };
+    },
+  });
+}
+
 export interface RenglonFacturaX {
   producto_id: string;
   cantidad: number;
@@ -429,7 +451,12 @@ export interface RenglonFacturaX {
 }
 
 export type EmisionFacturaX =
-  | { pedidoId: string; cantidades: Record<string, number> }
+  | {
+      pedidoId: string;
+      cantidades: Record<string, number>;
+      /** Solo si se cambiaron: si no, van los precios del pedido. */
+      descuentos?: { general: number; porProducto: Record<string, number> };
+    }
   | {
       canal: Canal;
       clienteId: string | null;
@@ -448,7 +475,16 @@ export function useEmitirFacturaX() {
       const { data, error } = await comercial().rpc(
         'emitir_factura_x',
         'pedidoId' in a
-          ? { p_pedido_id: a.pedidoId, p_cantidades: a.cantidades }
+          ? {
+              p_pedido_id: a.pedidoId,
+              p_cantidades: a.cantidades,
+              ...(a.descuentos
+                ? {
+                    p_bonificacion_general: a.descuentos.general,
+                    p_bonificaciones: a.descuentos.porProducto,
+                  }
+                : {}),
+            }
           : {
               p_canal: a.canal,
               ...(a.clienteId ? { p_cliente_id: a.clienteId } : {}),

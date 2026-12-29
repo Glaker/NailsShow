@@ -4,7 +4,7 @@ const NADA_SE_BORRA =
   'Nada se borra: si algo se cargó mal, se corrige con otro registro que lo anula.';
 
 const EMITIR_X_PEDIDO =
-  '«Emitir factura», en la fila del pedido: elegí «Factura A o B» (va a ARCA) o «Factura X» (interna). Si algo no sale o sale menos, cambiá la cantidad en «Facturar». El stock baja por lo facturado y el pedido queda despachado.';
+  '«Emitir factura», en la fila del pedido: elegí «Factura A o B» (va a ARCA) o «Factura X» (interna). Si algo no sale o sale menos, cambiá la cantidad en «Facturar». En la X, si el descuento cambió, corregí el «% Bonif.» de cada producto y la «Bonificación general %». El stock baja por lo facturado y el pedido queda despachado.';
 const EMITIR_X_SIN_PEDIDO =
   '«Emitir factura» (arriba), para una X sin pedido: elegí «Factura X», el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y su bonificación, poné la «Bonificación general %» si hay, y tocá «Emitir y descontar stock». Sale de Berna.';
 const CARGAR_PDF =
@@ -272,6 +272,8 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
     aTener: [
       '«Emisores»: los datos que se imprimen, el punto de venta de cada canal y el tope del monotributo. Los cambia Gerencia o el Administrador del sistema. Un emisor nuevo queda «Sin activar» hasta que se lo active; en producción, recién cuando su certificado está cargado.',
       '«A nombre de» se elige en cada factura. Si el cliente ya pagó, se sugiere el emisor de la cuenta donde entró la plata (se define en Tesorería, al editar la cuenta). Si elegís otro, avisa pero no lo impide.',
+      '«Fecha de la factura»: es la de hoy y se puede elegir hasta 5 días atrás, pero no antes que la última factura del mismo tipo y punto de venta.',
+      'A nombre de Athene, la hoja lleva un solo concepto, «PRODUCTOS DE BELLEZA PARA UÑAS», por el total. Los productos y cantidades que elegís definen ese importe y son los que bajan del stock.',
       '«Ver / imprimir» abre la hoja con el QR de ARCA para imprimirla o guardarla como PDF. Solo en las autorizadas, con los datos del día en que se emitió.',
       'Antes de emitir, completá domicilio, localidad y provincia en «Clientes», y la forma de pago del pedido: después no se pueden agregar.',
       'La nota de crédito sobre una factura de Holistor se verifica en ARCA: si la factura no existe, no está autorizada, es de otro cliente o el importe la supera, no se emite. Resta en la cuenta del cliente si la factura es anterior al saldo inicial o está cargada en la app. Si quedó «En curso», tocá «Reintentar» en su fila.',
@@ -405,7 +407,8 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ADMINISTRACION: [
         'Tocá un proveedor, o usá «Ir a un proveedor», para ver su cuenta; filtrá por período con «Desde» y «Hasta».',
         '«Nuevo proveedor» da de alta uno. Queda «sin dictamen» hasta que Dirección Técnica lo apruebe, pero igual podés pagarle y cargarle comprobantes.',
-        '«Cargar comprobante»: elegí el tipo (Factura A, B o C, nota de crédito A, B o C, o «Sin factura») y a nombre de quién está (Nail Show, Athene o Virginia), completá punto de venta, número, fecha, «Vence el pago» e importes (neto, IVA y otros en facturas A; total en el resto) y tocá «Cargar». Una nota de crédito pide la factura que corrige («Corrige la factura»). «Adjuntar factura (PDF o foto)» lee el QR de ARCA y completa tipo, empresa, punto de venta, número, fecha y total (en un PDF también intenta el neto y el IVA): revisá los datos antes de cargar. Después se ve en la cuenta con «Ver documento».',
+        '«Cargar factura», arriba (también en el inicio de Administración), carga la de cualquier proveedor: elegilo, o dalo de alta con «Nuevo proveedor». Al elegirlo se sugieren tipo, punto de venta, empresa, concepto, vencimiento y alícuota de su última factura: revisalos. El número y los importes van siempre a mano o desde el QR.',
+        '«Cargar comprobante», dentro de la cuenta de un proveedor: elegí el tipo (Factura A, B o C, nota de crédito A, B o C, o «Sin factura») y a nombre de quién está (Nail Show, Athene o Virginia), completá punto de venta, número, fecha, «Vence el pago», «Concepto / observación» e importes (neto, alícuota, IVA y otros en facturas A; total en el resto) y tocá «Cargar». Una nota de crédito pide la factura que corrige («Corrige la factura»). «Adjuntar factura (PDF o foto)» lee el QR de ARCA y completa tipo, empresa, punto de venta, número, fecha y total (en un PDF también intenta el neto y el IVA): revisá los datos antes de cargar. Después se ve en la cuenta con «Ver documento».',
         '«Registrar pago»: elegí de quién es la deuda (Nail Show, Athene o Virginia), de qué cuenta sale («Sale de»), el medio, el importe y la referencia, y en «¿Qué cancela?» a qué comprobantes se imputa, sin pasarte de lo que debe cada uno ni del importe del pago. Lo que no imputás queda a cuenta.',
         'Tocá un saldo para ver cuánto es de cada empresa y de dónde sale. Tocá una empresa para ver solo lo suyo. «Saldo inicial» es lo que se le debía al empezar un día y reemplaza a todo lo anterior.',
         '«Conciliar» compara el saldo de la app con el que informa el proveedor, empresa por empresa: elegí el día, escribí cada saldo informado (o tocá «Coincide»), mirá el total, explicá la diferencia si hay (obligatorio) y tocá «Registrar». La empresa que dejes vacía no se concilia.',
@@ -413,6 +416,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ],
       GERENCIA: [
         'Elegí un proveedor para ver su cuenta; filtrá por período con «Desde» y «Hasta».',
+        '«Cargar factura», arriba, carga la factura del proveedor que elijas y sugiere los datos de su última factura.',
         'Podés usar «Registrar pago», «Cargar comprobante», «Conciliar» y «Saldo inicial». Tocá el saldo para ver de dónde sale.',
         '«Anular» deja sin efecto un pago o comprobante, con un motivo (mínimo 3 letras).',
         '«Historial» muestra quién cambió cada movimiento y cuándo.',
