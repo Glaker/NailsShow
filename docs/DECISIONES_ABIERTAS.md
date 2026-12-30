@@ -2998,3 +2998,25 @@ pagó el cliente y el sistema prepara el documento que corresponde a la cuenta d
   datos se cargan a mano. Modelo: `claude-opus-5-6`; se cambia con `COMPROBANTES_MODELO`.
 
 Migración `20261229190000`. Pruebas: `probar_comprobante_pago.mjs` y `comprobante_pago.test.ts`.
+
+## Rama pago-libre-30-12 (número definitivo al integrar en main)
+
+### D-pago-sin-pedido-1 · Facturar o recibir un pago que no es de un pedido — adoptada 2026-12-30
+
+**Pedido del codirector técnico.** Los mayoristas pagan de más o antes de pedir. Quedan las dos
+formas: el pago de un pedido (como hasta ahora) y el pago a la cuenta del cliente.
+
+- **Athene**: factura A o B por el importe, con el concepto de siempre.
+- **Nail Show**: concepto «ANTICIPO A CUENTA DE MERCADERÍA», y solo si el cliente no debe nada.
+  Con deuda, el pago es de mercadería ya entregada: decir «anticipo» sería falso. Va la factura
+  del pedido, o un recibo.
+- **Recibo**: a la cuenta del cliente. Todos los recibos se numeran (`00102-…`) y salen en PDF,
+  como comprobante del cliente; guardan los datos del cliente y de quien emite ese día.
+- **Consumidor final (descuenta stock)**, en Athene: salen la X, que baja el stock, y la factura
+  por el mismo total. La X va primero: si ARCA rechaza, se reintenta solo la factura.
+- La X sin pedido elige Fábrica, Berna o Calle 5.
+
+**A confirmar con el estudio contable.** El texto del anticipo de Nail Show, y que al facturar
+después ese pedido se descuente lo ya facturado como anticipo.
+
+Migración `20261230100000`. Prueba: `probar_pago_sin_pedido.mjs`.

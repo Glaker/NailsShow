@@ -7,7 +7,7 @@ import type { TutorialDef } from './tipos';
  * vuelve a ver quien ya había visto el anterior.
  */
 export const TUTORIAL_FACTURAR: TutorialDef = {
-  id: 'novedades-facturar-2026-12-29-comprobante',
+  id: 'novedades-facturar-2026-12-30-pago-libre',
   titulo: 'Lo nuevo al facturar',
   roles: ['DESPACHO', 'VENTAS', 'ADMINISTRACION', 'GERENCIA', 'GERENCIA_PRODUCCION'],
   abrirEn: '/despacho',
@@ -19,8 +19,46 @@ export const TUTORIAL_FACTURAR: TutorialDef = {
       pasos: [
         'Factura X: suma la deuda del cliente y baja el stock.',
         'Factura A o B: baja la deuda. No mueve stock.',
-        'Recibo: solo baja la deuda. No sale PDF.',
+        'Recibo: baja la deuda y sale en PDF, para darle al cliente.',
         'Si vendés solo con B, hacé también la X: si no, el stock no baja.',
+      ],
+    },
+    {
+      titulo: 'Pago sin pedido',
+      resumen: 'Para el que paga de más, o paga antes de pedir.',
+      pasos: [
+        'En Despacho, arriba, tocá «Emitir factura» y elegí «Factura A, B o recibo».',
+        'Tocá Athene, Nail Show o «Recibo», y elegí el cliente.',
+        'Poné cuánto pagó: ves cuánto debía y cómo queda. Lo que sobra es saldo a favor.',
+        'Nail Show, así, es solo un anticipo: si el cliente debe, facturalo desde el pedido o cargá un recibo.',
+        'Si el pago es de un pedido, hacelo como siempre desde su fila.',
+      ],
+    },
+    {
+      titulo: 'Consumidor final (descuenta stock)',
+      resumen: 'Venta de mostrador con Athene: la factura y el stock, juntos.',
+      pasos: [
+        'Al facturar por Athene, marcá «Consumidor final (descuenta stock)».',
+        'Sin pedido: elegí cliente, depósito y productos. La factura va por el total.',
+        'Desde un pedido: baja todo lo que falta entregar.',
+        'Sale también una X, que es la que baja el stock. No la hagas aparte.',
+        'Si ARCA rechaza la factura, el stock ya bajó: tocá «Emitir la factura» para reintentar.',
+      ],
+    },
+    {
+      titulo: 'X sin pedido: elegir el depósito',
+      resumen: 'La mercadería puede salir de Fábrica, Berna o Calle 5.',
+      pasos: [
+        'Tocá «Emitir factura», arriba, y elegí «Factura X».',
+        'En «Sale del depósito» viene Berna: cambialo si sale de otro.',
+      ],
+    },
+    {
+      titulo: 'Ver lo que emitiste',
+      resumen: 'La factura, la X o el recibo aparecen apenas salen.',
+      pasos: [
+        'Para mandarlo: «Ver / imprimir» y después «Imprimir o guardar como PDF».',
+        'Un recibo se vuelve a abrir desde la cuenta del cliente, en su renglón.',
       ],
     },
     {

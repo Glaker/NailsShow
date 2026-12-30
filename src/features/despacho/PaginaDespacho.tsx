@@ -416,6 +416,7 @@ function TablaFacturas({
             canal: anulando.canal,
             cliente: anulando.cliente ?? '',
             condicion: p.emitida.condicion_venta,
+            depositoId: p.deposito_id,
             general: hoja.generalPct,
             lineas: hoja.renglones.flatMap((r) =>
               r.producto_id

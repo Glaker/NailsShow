@@ -694,7 +694,9 @@ export function useRegistrarRecibo() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (r: {
-      pedidoId: string;
+      /** Uno de los dos: por un pedido, o a la cuenta del cliente. */
+      pedidoId?: string;
+      clienteId?: string;
       /** Con comprobante, el importe y la fecha son los verificados (D-comprobante-pago-1). */
       comprobanteId?: string;
       importe: number;
@@ -713,7 +715,9 @@ export function useRegistrarRecibo() {
             ...extra,
           })
         : await comercial().rpc('registrar_recibo', {
-            p_pedido_id: r.pedidoId,
+            ...(r.pedidoId
+              ? { p_pedido_id: r.pedidoId }
+              : { p_cliente_id: r.clienteId! }),
             p_importe: r.importe,
             p_fecha: r.fecha,
             ...extra,
@@ -726,6 +730,26 @@ export function useRegistrarRecibo() {
       avisarExito('Recibo cargado: bajó la deuda.');
     },
     onError: avisarError,
+  });
+}
+
+/** Un recibo, con lo que va en la hoja. */
+export function useReciboParaImprimir(id: string | undefined) {
+  return useQuery({
+    queryKey: ['administracion', 'recibo', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('cobros_cliente')
+        .select(
+          'id, fecha, importe, observacion, numero_recibo, receptor_datos, emisor_datos, anulado_en, cuenta_id, pedido:pedido_id(numero), cliente:cliente_id(razon_social, condicion_iva, tipo_documento, numero_documento, domicilio, localidad, provincia)',
+        )
+        .eq('id', id!)
+        .is('cuenta_id', null)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
   });
 }
 

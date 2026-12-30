@@ -1075,6 +1075,7 @@ export type Database = {
           cliente_id: string
           cuenta_id: string | null
           deuda: string
+          emisor_datos: Json | null
           empresa: string | null
           fecha: string
           fuera_del_saldo: boolean
@@ -1082,8 +1083,10 @@ export type Database = {
           importe: number
           medio: Database["comercial"]["Enums"]["medio_pago_enum"]
           motivo_anulacion: string | null
+          numero_recibo: string | null
           observacion: string | null
           pedido_id: string | null
+          receptor_datos: Json | null
           referencia: string | null
           registrado_en: string
           registrado_por: string
@@ -1095,6 +1098,7 @@ export type Database = {
           cliente_id: string
           cuenta_id?: string | null
           deuda?: string
+          emisor_datos?: Json | null
           empresa?: string | null
           fecha?: string
           fuera_del_saldo?: boolean
@@ -1102,8 +1106,10 @@ export type Database = {
           importe: number
           medio: Database["comercial"]["Enums"]["medio_pago_enum"]
           motivo_anulacion?: string | null
+          numero_recibo?: string | null
           observacion?: string | null
           pedido_id?: string | null
+          receptor_datos?: Json | null
           referencia?: string | null
           registrado_en?: string
           registrado_por?: string
@@ -1114,6 +1120,7 @@ export type Database = {
           cliente_id?: string
           cuenta_id?: string | null
           deuda?: string
+          emisor_datos?: Json | null
           empresa?: string | null
           fecha?: string
           fuera_del_saldo?: boolean
@@ -1121,8 +1128,10 @@ export type Database = {
           importe?: number
           medio?: Database["comercial"]["Enums"]["medio_pago_enum"]
           motivo_anulacion?: string | null
+          numero_recibo?: string | null
           observacion?: string | null
           pedido_id?: string | null
+          receptor_datos?: Json | null
           referencia?: string | null
           registrado_en?: string
           registrado_por?: string
@@ -11605,6 +11614,7 @@ export type Database = {
           p_cliente?: string
           p_cliente_id?: string
           p_condicion_venta?: string
+          p_deposito_id?: string
           p_pedido_id?: string
           p_renglones?: Json
         }
@@ -12089,6 +12099,16 @@ export type Database = {
         Args: { p_emisor_id?: string; p_pedido_id: string }
         Returns: Json
       }
+      preparar_factura_pago: {
+        Args: {
+          p_cliente_id: string
+          p_emisor_id: string
+          p_fecha?: string
+          p_importe: number
+          p_otro_pago?: boolean
+        }
+        Returns: Json
+      }
       preparar_factura_venta: {
         Args: {
           p_cantidades: Json
@@ -12217,11 +12237,12 @@ export type Database = {
       }
       registrar_recibo: {
         Args: {
+          p_cliente_id?: string
           p_fecha?: string
           p_fuera_del_saldo?: boolean
-          p_importe: number
+          p_importe?: number
           p_observacion?: string
-          p_pedido_id: string
+          p_pedido_id?: string
         }
         Returns: Json
       }

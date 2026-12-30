@@ -23,6 +23,7 @@ import { PaginaVentas } from '@/features/ventas/PaginaVentas';
 import { PaginaVenta } from '@/features/ventas/PaginaVenta';
 import { PaginaArmado } from '@/features/ventas/PaginaArmado';
 import { PaginaDespacho } from '@/features/despacho/PaginaDespacho';
+import { PaginaReciboImprimir } from '@/features/comercial/ReciboImpreso';
 import { PaginaFacturaXImprimir } from '@/features/despacho/PaginaFacturaXImprimir';
 import { PaginaUsuarios } from '@/features/usuarios/PaginaUsuarios';
 import { PaginaInformes } from '@/features/informes/PaginaInformes';
@@ -110,6 +111,7 @@ export function AppRoutes() {
       <Route path="/gerencia" element={<PaginaGerencia />} />
       <Route path="/facturas" element={<PaginaFacturas />} />
       <Route path="/facturas/:id/imprimir" element={<PaginaFacturaImprimir />} />
+      <Route path="/recibos/:id/imprimir" element={<PaginaReciboImprimir />} />
       <Route path="/facturas-x/:id/imprimir" element={<PaginaFacturaXImprimir />} />
       <Route path="/administracion" element={<PaginaAdministracion />} />
       <Route path="/tesoreria" element={<PaginaTesoreria />} />

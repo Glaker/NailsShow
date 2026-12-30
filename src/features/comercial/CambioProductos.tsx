@@ -159,7 +159,8 @@ function SegunX({ datos, pedidoId, emisorId, empresa }: Partes) {
         title="La factura X ya entregó otros productos"
       >
         {empresa} no puede facturar {no.map((r) => r.codigo).join(', ')}. Si todavía no
-        salieron, tocá «Corregir» en la X (Despacho) y después proponé el cambio.
+        salieron, tocá «Corregir» en la X (Despacho) y después proponé el cambio. Si ya
+        salieron, cargá el pago en «Recibo»: baja la deuda y le das su comprobante.
       </Alert>
     );
   return (

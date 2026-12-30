@@ -4,6 +4,7 @@ import {
   Alert,
   Anchor,
   Button,
+  Checkbox,
   Group,
   NumberInput,
   SimpleGrid,
@@ -13,7 +14,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { IconAlertTriangle, IconPrinter } from '@tabler/icons-react';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { mensajeError } from '@/lib/consultas';
 import { fecha as textoFecha, fechaHora, fechaISO, numero } from '@/lib/formato';
 import { usePedido, useRenglonesPedido } from '@/lib/consultasComercial';
@@ -31,7 +32,8 @@ import {
   useFacturadoEmisores,
   useFacturasDePedido,
 } from '@/lib/consultasFacturacion';
-import { useRenglonesPorFacturar } from '@/lib/consultasDespacho';
+import { useEmitirFacturaX, useRenglonesPorFacturar } from '@/lib/consultasDespacho';
+import { ConteoNegativos } from '@/features/despacho/ConteoNegativos';
 import {
   CantidadesPedido,
   elegidas,
@@ -40,6 +42,7 @@ import {
 import { AvisoTope } from './Emisores';
 import { CambioProductos, confirmadoParaFacturar, faltaCliente } from './CambioProductos';
 import { Recibo, type PagoVerificado } from './Recibo';
+import { VerFactura } from './VerFactura';
 import { useAsociarComprobante } from '@/lib/consultasComprobantesPago';
 import { useDatosCambio, useResolverCambio } from '@/lib/consultasCambio';
 
@@ -77,6 +80,8 @@ export function FacturaArca({
   const cobros = useCobrosDePedido(pedidoId);
   const facturado = useFacturadoEmisores();
   const emitir = useEmitirFactura();
+  const emitirX = useEmitirFacturaX();
+  const [mostrador, setMostrador] = useState(false);
   const resolver = useResolverCambio();
   const asociar = useAsociarComprobante();
   const [tocado, setEmisorElegido] = useState<string | null>(null);
@@ -126,30 +131,19 @@ export function FacturaArca({
     return <Skeleton h={240} />;
 
   const r = emitir.data;
+  const x = emitirX.data;
   if (r?.estado === 'AUTORIZADA')
     return (
       <Stack gap="md">
-        <Alert
-          color="estadoAprobado"
-          variant="light"
-          title={`Factura ${r.tipo} autorizada`}
-        >
-          CAE {r.cae}.
-        </Alert>
-        <Group justify="flex-end">
-          <Button
-            component={Link}
-            to={`/facturas/${r.factura_id}/imprimir`}
-            size="md"
-            variant="light"
-            leftSection={<IconPrinter size={18} />}
-          >
-            Ver / imprimir
-          </Button>
-          <Button size="md" onClick={alTerminar}>
-            Listo
-          </Button>
-        </Group>
+        {x ? (
+          <Alert color="estadoAprobado" variant="light">
+            Factura X {x.numero}: el stock ya bajó.
+          </Alert>
+        ) : null}
+        <VerFactura emitida={r} alTerminar={alTerminar} />
+        {x?.negativos.length || x?.sin_catalogo ? (
+          <ConteoNegativos resultado={x} alTerminar={alTerminar} />
+        ) : null}
       </Stack>
     );
 
@@ -251,7 +245,21 @@ export function FacturaArca({
     pendiente?.tipo ??
     (cliente ? claseFactura(cliente.condicion_iva, emisor?.condicion_iva) : null);
 
-  const enviar = () =>
+  // Lo que falta salir del pedido: «Consumidor final» lo baja con la X.
+  const sinSalir = Object.fromEntries(
+    (porFacturar.data ?? [])
+      .filter((q) => q.pedido > q.facturado)
+      .map((q) => [q.producto_id, q.pedido - q.facturado]),
+  );
+  const conStock = porImporte && mostrador && !x;
+  const enviar = async () => {
+    // La X primero: si el stock no se puede mover, no sale una factura real.
+    if (conStock)
+      try {
+        await emitirX.mutateAsync({ pedidoId, cantidades: sinSalir });
+      } catch {
+        return;
+      }
     emitir.mutate({
       pedidoId,
       // La pendiente ya tiene su emisor y sus cantidades.
@@ -266,6 +274,7 @@ export function FacturaArca({
           comprobanteId: verificado.comprobanteId,
         }),
     });
+  };
   const delPedido = lineas.reduce((t, x) => t + x.pedido * x.precio_iva, 0);
   const pagado = yaPagadas.reduce((t, f) => t + Number(f.importe_total), 0);
   const repetido = porImporte && yaPagadas.some((f) => Number(f.importe_total) === pago);
@@ -287,12 +296,13 @@ export function FacturaArca({
           {repetido ? (
             <b> Ya hay una factura por ese mismo importe: seguí solo si es otro pago.</b>
           ) : null}
+          {conStock ? ' También baja el stock de lo que falta entregar.' : ''}
           {real ? ' Es real: después solo se corrige con nota de crédito.' : ''}
         </Text>
       ),
       labels: { confirm: 'Sí, emitir', cancel: 'Volver' },
       confirmProps: { color: 'azul' },
-      onConfirm: enviar,
+      onConfirm: () => void enviar(),
     });
 
   const pestanias = [
@@ -472,6 +482,20 @@ export function FacturaArca({
                 value={importe}
                 onChange={setImporte}
               />
+              {x ? (
+                <Alert color="estadoEnAnalisis" variant="light">
+                  El stock ya bajó con la X {x.numero}. Falta solo la factura.
+                </Alert>
+              ) : Object.keys(sinSalir).length > 0 ? (
+                <Checkbox
+                  size="md"
+                  label="Consumidor final (descuenta stock)"
+                  description="Además de la factura, sale todo lo que falta entregar del pedido. Si va una parte, hacé la X aparte."
+                  checked={mostrador}
+                  disabled={emitir.isPending || emitirX.isPending}
+                  onChange={(e) => setMostrador(e.currentTarget.checked)}
+                />
+              ) : null}
               <Text size="sm">
                 Pedido: <b>$ {numero(delPedido, 2)}</b>
                 {pagado > 0 ? (
@@ -490,7 +514,8 @@ export function FacturaArca({
               <Text size="sm" c="dimmed">
                 La factura lleva un solo concepto, PRODUCTOS DE BELLEZA PARA UÑAS, sin
                 productos. Al autorizarla ARCA, baja la deuda del cliente por ese importe
-                y no mueve stock. Por el mismo pago no cargues además un recibo.
+                {conStock ? 'y baja el stock' : 'y no mueve stock'}. Por el mismo pago no
+                cargues además un recibo.
               </Text>
             </>
           ) : deVenta && emisor && datos && esperaCliente ? (
@@ -610,9 +635,9 @@ export function FacturaArca({
         </Text>
         <Button
           size="md"
-          loading={emitir.isPending}
+          loading={emitir.isPending || emitirX.isPending}
           disabled={faltas.length > 0}
-          onClick={() => (pendiente ? enviar() : confirmar())}
+          onClick={() => (pendiente ? void enviar() : confirmar())}
         >
           {pendiente ? 'Reintentar' : `Emitir factura${clase ? ` ${clase}` : ''}`}
         </Button>

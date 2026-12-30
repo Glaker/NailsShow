@@ -175,7 +175,11 @@ async function abrir(
         domicilio: 'Av. 7 N° 1234',
       },
     ],
-    depositos: [{ id: 'd1', numero: 'BER', nombre: 'Berna', activo: true }],
+    depositos: [
+      { id: 'd1', numero: 'BER', nombre: 'Berna', activo: true },
+      { id: 'd2', numero: 'PTF', nombre: 'Fábrica', activo: true },
+      { id: 'd3', numero: '05', nombre: 'Materia prima', activo: true },
+    ],
     depositos_holistor: [{ numero: 6, deposito_id: 'd1', cuit_emisor: null }],
     configuracion_fiscal: [
       {
@@ -419,6 +423,11 @@ for (const ancho of [820, 1280])
     await page.getByRole('option', { name: /101/ }).click();
     await modal.getByLabel('Cantidad de 101').fill('2');
     await expect(modal.getByText('Total: $ 2.420,00')).toBeVisible();
+    const deposito = modal.getByRole('textbox', { name: 'Sale del depósito' });
+    await expect(deposito).toHaveValue('Berna');
+    await deposito.click();
+    await expect(page.getByRole('option', { name: 'Materia prima' })).toHaveCount(0);
+    await page.getByRole('option', { name: 'Fábrica' }).click();
     await captura(page, `x-sin-pedido-${ancho}`);
     await modal.getByLabel('Bonificación general %').fill('40');
     await expect(modal.getByText('Total: $ 1.452,00')).toBeVisible();
@@ -432,6 +441,7 @@ for (const ancho of [820, 1280])
       p_canal: 'MAYORISTA',
       p_cliente_id: 'c1',
       p_cliente: 'Comercio de prueba',
+      p_deposito_id: 'd2',
       p_condicion_venta: '',
       p_bonificacion_general: 40,
       p_renglones: [{ producto_id: 'p1', cantidad: 2, precio: 1210, bonificacion: 0 }],
@@ -1064,4 +1074,163 @@ test('comprobante que no se pudo leer: se completa a mano', async ({ page }) => 
   await expect(modal.getByText(/completá los datos a mano/)).toBeVisible();
   await expect(modal.getByRole('button', { name: /seguir/ })).toBeDisabled();
   await expect(modal.getByText('Elegí en qué cuenta entró.')).toBeVisible();
+});
+
+const AUTORIZADA = {
+  id: 'f9',
+  factura_id: 'f9',
+  estado: 'AUTORIZADA',
+  comprobante: 'FACTURA',
+  tipo: 'A',
+  codigo_arca: 1,
+  punto_venta: 4,
+  numero: 12,
+  fecha: '2026-12-30',
+  ambiente: 'HOMOLOGACION',
+  cuit_emisor: '30717978575',
+  cae: '70000000000012',
+  cae_vencimiento: '2027-01-10',
+  receptor_doc_tipo: 80,
+  receptor_doc_numero: '30711111111',
+  importe_neto: 413223.14,
+  importe_iva: 86776.86,
+  importe_total: 500000,
+  alicuotas: [{ Id: 5, BaseImp: 413223.14, Importe: 86776.86, alicuota: 21 }],
+  por_importe: true,
+  concepto_impreso: 'PRODUCTOS DE BELLEZA PARA UÑAS',
+  emisor_datos: { razon_social: 'EMISOR', condicion_iva: 'RESPONSABLE_INSCRIPTO' },
+  receptor_datos: {
+    razon_social: 'Comercio de prueba',
+    condicion_iva: 'RESPONSABLE_INSCRIPTO',
+    tipo_documento: 'CUIT',
+    numero_documento: '30711111111',
+  },
+  renglones: [],
+};
+const abrirPago = async (page: Page, cuit: string, rpc: Record<string, unknown> = {}) => {
+  const enviado = await abrir(page, '/despacho', POR_FACTURAR, cuit, false, rpc);
+  await page.getByRole('button', { name: 'Emitir factura' }).first().click();
+  const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+  await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
+  return { enviado, modal };
+};
+const elegirCliente = async (
+  page: Page,
+  modal: ReturnType<Page['getByRole']>,
+  n: string,
+) => {
+  await modal.getByRole('textbox', { name: 'Cliente', exact: true }).click();
+  await page.getByRole('option', { name: n }).click();
+};
+
+for (const ancho of [390, 1280])
+  test(`pago sin pedido por Athene, y la factura a la vista, a ${ancho} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    let arca: unknown;
+    const { modal } = await abrirPago(page, '30717978575', {
+      'emitir-factura': (b: unknown) => ((arca = b), AUTORIZADA),
+      facturas: (b: unknown) => (b ? null : AUTORIZADA),
+    });
+    await modal.getByRole('button', { name: 'EMISOR DE PRUEBA S.R.L.' }).click();
+    await elegirCliente(page, modal, 'Comercio de prueba');
+    await captura(page, `pago-libre-${ancho}`);
+    // El simulado contesta la factura también a «¿hay una en curso?».
+    await modal.getByRole('button', { name: 'Reintentar' }).click();
+    await expect(modal.getByText('Factura A autorizada')).toBeVisible();
+    await expect(modal.getByText('PRODUCTOS DE BELLEZA PARA UÑAS')).toBeVisible();
+    await captura(page, `pago-libre-factura-${ancho}`);
+    expect(arca).toMatchObject({ cliente_id: 'c1', emisor_id: 'e1' });
+  });
+
+test('pago sin pedido: manda cliente, empresa e importe', async ({ page }) => {
+  const { enviado, modal } = await abrirPago(page, '30717978575');
+  await modal.getByRole('button', { name: 'EMISOR DE PRUEBA S.R.L.' }).click();
+  await elegirCliente(page, modal, 'Comercio de prueba');
+  const emitir = modal.getByRole('button', { name: 'Emitir factura A', exact: true });
+  await expect(emitir).toBeDisabled();
+  await modal.getByLabel('¿Cuánto pagó el cliente?').fill('500000');
+  await expect(modal.getByText(/queda/)).toContainText('$ 500.200 a favor');
+  await emitir.click();
+  await page.getByRole('button', { name: 'Sí, emitir' }).click();
+  await expect(modal.getByText('ARCA rechazó el comprobante')).toBeVisible();
+  expect(enviado.arca).toEqual({
+    cliente_id: 'c1',
+    emisor_id: 'e1',
+    importe: 500000,
+    fecha: dia(0),
+  });
+  expect(enviado.x).toBeUndefined();
+});
+
+test('consumidor final: baja el stock con la X y, si ARCA rechaza, reintenta solo la factura', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  const { enviado, modal } = await abrirPago(page, '30717978575');
+  await modal.getByRole('button', { name: 'EMISOR DE PRUEBA S.R.L.' }).click();
+  await modal.getByLabel('Consumidor final (descuenta stock)').check();
+  await elegirCliente(page, modal, 'Comercio de prueba');
+  await modal.getByRole('textbox', { name: 'Agregar producto' }).click();
+  await page.getByRole('option', { name: /101/ }).click();
+  await captura(page, 'consumidor-final');
+  await modal.getByRole('button', { name: /descontar stock/ }).click();
+  await page.getByRole('button', { name: 'Sí, emitir' }).click();
+  await expect(modal.getByText('ARCA rechazó el comprobante')).toBeVisible();
+  expect(enviado.x).toMatchObject({
+    p_canal: 'MINORISTA',
+    p_cliente_id: 'c1',
+    p_deposito_id: 'd1',
+  });
+  expect(enviado.arca).toMatchObject({ cliente_id: 'c1', importe: RESULTADO.total });
+  delete enviado.x;
+  await modal.getByRole('button', { name: 'Emitir la factura' }).click();
+  await expect(modal.getByText('ARCA rechazó el comprobante')).toBeVisible();
+  expect(enviado.x).toBeUndefined();
+});
+
+test('Athene desde un pedido como consumidor final: también sale lo pendiente', async ({
+  page,
+}) => {
+  const enviado = await abrir(page, '/pedidos/v1', POR_FACTURAR, '30717978575');
+  await page.getByRole('button', { name: 'Emitir factura' }).last().click();
+  const modal = page.getByRole('dialog', { name: /Emitir factura/ });
+  await modal.getByRole('button', { name: /Factura A, B o recibo/ }).click();
+  await modal.getByLabel('¿Cuánto pagó el cliente?').fill('5000');
+  await modal.getByLabel('Consumidor final (descuenta stock)').check();
+  await modal.getByRole('button', { name: 'Emitir factura A', exact: true }).click();
+  await page.getByRole('button', { name: 'Sí, emitir' }).click();
+  await expect(modal.getByText('ARCA rechazó el comprobante')).toBeVisible();
+  expect(enviado.x).toEqual({ p_pedido_id: 'v1', p_cantidades: { p1: 6, p2: 5 } });
+  expect(enviado.arca).toMatchObject({ pedido_id: 'v1', importe: 5000 });
+});
+
+test('recibo sin pedido: va a la cuenta del cliente y se ve la hoja', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  const { enviado, modal } = await abrirPago(page, '30717978575', {
+    cobros_cliente: {
+      id: 'k1',
+      fecha: '2026-12-30',
+      importe: 500,
+      observacion: null,
+      numero_recibo: '00102-00000001',
+      receptor_datos: { razon_social: 'Comercio de prueba' },
+      emisor_datos: null,
+      anulado_en: null,
+      cuenta_id: null,
+      pedido: null,
+      cliente: { razon_social: 'Comercio de prueba' },
+    },
+  });
+  await modal.getByRole('button', { name: 'Recibo', exact: true }).click();
+  await elegirCliente(page, modal, 'Comercio de prueba');
+  await modal.getByLabel('¿Cuánto pagó el cliente?').fill('500');
+  await modal.getByRole('button', { name: 'Cargar recibo' }).click();
+  await expect(modal.getByText('N° 00102-00000001')).toBeVisible();
+  await expect(modal.getByText('Recibimos su pago a cuenta')).toBeVisible();
+  await captura(page, 'recibo-hoja');
+  expect(enviado.recibo).toEqual({ p_cliente_id: 'c1', p_importe: 500, p_fecha: dia(0) });
 });
