@@ -8,7 +8,7 @@ const EMITIR_X_PEDIDO =
 const CAMBIO_CLIENTE =
   'Si la empresa no puede facturar algún producto del pedido, en la A o B aparece una opción por el mismo importe, que podés cambiar: «Consultar al cliente» la guarda. Si dice que no, «Rechazado por el cliente» y sale otra; con «Confirmado por el cliente» se habilita la factura. Lo confirmado es lo que se entrega y baja del stock con la X; el pedido queda como lo pidió.';
 const EMITIR_X_SIN_PEDIDO =
-  '«Emitir factura» (arriba), para una X sin pedido: elegí «Factura X», el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y su bonificación, poné la «Bonificación general %» si hay, y tocá «Emitir y descontar stock». Sale de Berna.';
+  '«Emitir factura» (arriba), para una X sin pedido: elegí «Factura X», el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y su bonificación, poné la «Bonificación general %» si hay, y tocá «Emitir y descontar stock». En «Sale del depósito» elegís Fábrica, Berna o Calle 5; viene Berna.';
 const CARGAR_PDF =
   'Si la factura ya está hecha afuera: «Cargar factura» (arriba) o «Cargar PDF» en la fila del pedido. Elegí el PDF y el canal.';
 const VER_Y_ANULAR =
@@ -16,7 +16,10 @@ const VER_Y_ANULAR =
 const EMITIR_DESDE_PEDIDO =
   'En el pedido, sección «Factura», «Emitir factura»: elegí «Factura X» si sale mercadería, o «Factura A, B o recibo» si el cliente pagó, y corregí las cantidades.';
 const RECIBO =
-  'Recibo: en «Factura A, B o recibo» tocá la pestaña «Recibo», poné cuánto pagó el cliente y tocá «Cargar recibo». Si el pago es anterior al saldo inicial, marcá que ese saldo no lo tenía descontado. Solo baja la deuda: no sale PDF ni mueve stock o Tesorería. No cargues un recibo y además una A o B (o un cobro) por el mismo pago.';
+  'Recibo: en «Factura A, B o recibo» tocá la pestaña «Recibo», poné cuánto pagó el cliente y tocá «Cargar recibo». Si el pago es anterior al saldo inicial, marcá que ese saldo no lo tenía descontado. Baja la deuda y sale en PDF para el cliente («Ver / imprimir»); no mueve stock ni Tesorería. No cargues un recibo y además una A o B (o un cobro) por el mismo pago.';
+
+const PAGO_SIN_PEDIDO =
+  'Pago que no es de un pedido (el cliente paga de más o antes de pedir): «Emitir factura», arriba, «Factura A, B o recibo». Elegí Athene, Nail Show o «Recibo», el cliente y cuánto pagó. Baja su deuda o le deja saldo a favor. Nail Show lo factura como anticipo, así que solo si el cliente no debe nada. Venta de mostrador por Athene: marcá «Consumidor final (descuenta stock)», elegí depósito y productos, y sale la factura y baja el stock.';
 
 const COMPROBANTE =
   '«Cargar comprobante», arriba: adjuntá la captura, el PDF o la foto del ticket con que pagó el cliente. El sistema lee los datos y vos los comparás y corregís: en qué cuenta entró, de qué cliente es (puede haber pagado otra persona), el pedido, el importe y la fecha. Si entró en Athene sigue con la factura por concepto; en Nail Show, con la factura con productos; en Pago Fácil, con el recibo. No se emite nada hasta que lo confirmás. En «Comprobantes de pago» quedan todos, y con «Seguir» terminás el que quedó a medias.';
@@ -120,6 +123,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       DESPACHO: [
         EMITIR_X_PEDIDO,
         RECIBO,
+        PAGO_SIN_PEDIDO,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF + ' El PDF se lee en tu dispositivo y no se guarda.',
         'Si un producto queda en negativo, contá cuántos hay de verdad y cargalo ahí mismo: el stock queda como lo contaste.',
@@ -132,6 +136,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       VENTAS: [
         EMITIR_X_PEDIDO,
         RECIBO,
+        PAGO_SIN_PEDIDO,
         COMPROBANTE,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
@@ -144,6 +149,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ADMINISTRACION: [
         EMITIR_X_PEDIDO,
         RECIBO,
+        PAGO_SIN_PEDIDO,
         COMPROBANTE,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
@@ -155,6 +161,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       GERENCIA_PRODUCCION: [
         EMITIR_X_PEDIDO,
         RECIBO,
+        PAGO_SIN_PEDIDO,
         COMPROBANTE,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
@@ -167,6 +174,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       GERENCIA: [
         EMITIR_X_PEDIDO,
         RECIBO,
+        PAGO_SIN_PEDIDO,
         COMPROBANTE,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,

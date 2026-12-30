@@ -9,9 +9,10 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
+import { Link } from 'react-router-dom';
+import { IconPrinter } from '@tabler/icons-react';
 import { fechaISO, fecha as textoFecha } from '@/lib/formato';
 import { mensajeError } from '@/lib/consultas';
-import type { PedidoRow } from '@/lib/consultasComercial';
 import {
   pesos,
   saldoTexto,
@@ -19,6 +20,7 @@ import {
   useRegistrarRecibo,
   useSaldosClientes,
 } from '@/lib/consultasAdministracion';
+import { VerRecibo } from './ReciboImpreso';
 
 /** Un pago con comprobante, ya verificado por una persona (D-comprobante-pago-1). */
 export interface PagoVerificado {
@@ -32,14 +34,15 @@ export interface PagoVerificado {
 
 /**
  * El cliente pagó y no se le hace factura (D-deuda-por-x-1): baja su deuda y
- * nada más. No sale PDF, no va a ARCA, no mueve stock ni Tesorería.
+ * nada más: no va a ARCA, no mueve stock ni Tesorería. Sale en PDF, para el cliente.
  */
 export function Recibo({
   pedido,
   pago,
   alTerminar,
 }: {
-  pedido: Pick<PedidoRow, 'id' | 'cliente' | 'cliente_id'>;
+  /** Sin id: un pago a la cuenta del cliente, que no es de un pedido. */
+  pedido: { id: string | null; cliente: string; cliente_id: string | null };
   /** Lo verificado del comprobante con que pagó. */
   pago?: PagoVerificado | undefined;
   alTerminar: () => void;
@@ -61,7 +64,18 @@ export function Recibo({
             ? `${pedido.cliente} quedó con ${saldoTexto(registrar.data.saldo)}.`
             : `${pedido.cliente} ahora debe ${pesos(Number(registrar.data.saldo))}.`}
         </Alert>
+        <VerRecibo id={registrar.data.recibo_id} />
         <Group justify="flex-end">
+          <Button
+            component={Link}
+            to={`/recibos/${registrar.data.recibo_id}/imprimir`}
+            target="_blank"
+            size="md"
+            variant="light"
+            leftSection={<IconPrinter size={18} />}
+          >
+            Ver / imprimir
+          </Button>
           <Button size="md" onClick={alTerminar}>
             Listo
           </Button>
@@ -149,8 +163,9 @@ export function Recibo({
         </Alert>
       ) : null}
       <Text size="sm" c="dimmed">
-        Solo baja la deuda: no sale PDF, no va a ARCA y no mueve stock ni Tesorería. Si
-        ese pago ya está como cobro o como factura A o B, no lo cargues de nuevo.
+        Baja la deuda y sale en PDF para el cliente. No va a ARCA y no mueve stock ni
+        Tesorería. Si ese pago ya está como cobro o como factura A o B, no lo cargues de
+        nuevo.
       </Text>
       <Group justify="space-between" wrap="wrap">
         <Text size="sm" c="dimmed">
@@ -162,7 +177,9 @@ export function Recibo({
           disabled={falta !== null}
           onClick={() =>
             registrar.mutate({
-              pedidoId: pedido.id,
+              ...(pedido.id
+                ? { pedidoId: pedido.id }
+                : { clienteId: pedido.cliente_id! }),
               importe: van,
               fecha,
               detalle,

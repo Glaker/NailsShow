@@ -590,12 +590,33 @@ export function refrescarTrasEmitir(qc: ReturnType<typeof useQueryClient>) {
   invalidarAdministracion(qc);
 }
 
+/** La factura de un pago sin pedido que quedó sin respuesta de ARCA. */
+export function useFacturaDePagoEnCurso(clienteId: string | null) {
+  return useQuery({
+    queryKey: ['facturas', 'pago-en-curso', clienteId],
+    enabled: !!clienteId,
+    queryFn: async () => {
+      const { data, error } = await comercial()
+        .from('facturas')
+        .select('id, importe_total, cuit_emisor, tipo, fecha')
+        .eq('cliente_id', clienteId!)
+        .eq('estado', 'PENDIENTE')
+        .eq('por_importe', true)
+        .is('pedido_id', null)
+        .limit(1);
+      if (error) throw error;
+      return data[0] ?? null;
+    },
+  });
+}
+
 /** Emite la factura del pedido, a nombre del emisor elegido si hay varios. */
 export function useEmitirFactura() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({
       pedidoId,
+      clienteId,
       emisorId,
       cantidades,
       fecha,
@@ -603,7 +624,9 @@ export function useEmitirFactura() {
       otroPago,
       comprobanteId,
     }: {
-      pedidoId: string;
+      pedidoId?: string;
+      /** Sin pedido: un pago a la cuenta del cliente (D-pago-sin-pedido-1). */
+      clienteId?: string;
       emisorId?: string | null;
       /** Solo pedidos de venta: producto_id → cantidad a facturar. */
       cantidades?: Record<string, number>;
@@ -617,7 +640,7 @@ export function useEmitirFactura() {
       comprobanteId?: string;
     }) => {
       const r = await emitir({
-        pedido_id: pedidoId,
+        ...(pedidoId ? { pedido_id: pedidoId } : { cliente_id: clienteId }),
         ...(emisorId && { emisor_id: emisorId }),
         ...(cantidades && { cantidades }),
         ...(fecha && { fecha }),

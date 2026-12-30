@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Alert,
   Anchor,
@@ -376,6 +377,17 @@ function FichaCliente({
                       {empresas.nombre(m.empresa)}
                       {m.referencia ? ` · ${m.referencia}` : ''}
                     </Text>
+                    {m.movimiento === 'RECIBO' && m.cobro_id ? (
+                      <Anchor
+                        size="xs"
+                        mr="sm"
+                        component={Link}
+                        to={`/recibos/${m.cobro_id}/imprimir`}
+                        target="_blank"
+                      >
+                        Ver / imprimir
+                      </Anchor>
+                    ) : null}
                     {veHistorial && (m.cobro_id ?? m.factura_id) ? (
                       <Anchor
                         size="xs"

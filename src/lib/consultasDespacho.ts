@@ -471,6 +471,8 @@ export type EmisionFacturaX =
     }
   | {
       canal: Canal;
+      /** De dónde sale. Sin él, Berna. */
+      depositoId: string | null;
       clienteId: string | null;
       cliente: string;
       condicionVenta: string;
@@ -506,6 +508,7 @@ export function useEmitirFacturaX() {
             : {
                 p_canal: a.canal,
                 ...(a.clienteId ? { p_cliente_id: a.clienteId } : {}),
+                ...(a.depositoId ? { p_deposito_id: a.depositoId } : {}),
                 p_cliente: a.cliente,
                 p_condicion_venta: a.condicionVenta,
                 p_bonificacion_general: a.bonificacionGeneral,
@@ -575,6 +578,10 @@ export interface EmisorX {
   iibb?: string | null;
   inicio_actividades?: string | null;
 }
+
+export type FacturaXParaImprimir = NonNullable<
+  ReturnType<typeof useFacturaXParaImprimir>['data']
+>;
 
 /** Una X emitida por la app, con lo que va en la hoja. */
 export function useFacturaXParaImprimir(id: string | undefined) {

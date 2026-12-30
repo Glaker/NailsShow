@@ -450,6 +450,21 @@ textarea {
   overflow-x: auto;
 }
 
+/* La hoja dentro de una ventana, recién emitida. */
+.vista-comprobante {
+  max-height: 60vh;
+  overflow: auto;
+  zoom: 0.8;
+}
+
+/* En el celular entra la hoja entera de ancho. */
+@media (max-width: 600px) {
+  .vista-comprobante {
+    max-height: 140vh;
+    zoom: 0.4;
+  }
+}
+
 .hoja-factura {
   position: relative;
   display: flex;

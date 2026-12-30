@@ -4,6 +4,8 @@
  *
  * POST { "pedido_id": "<uuid>", "emisor_id"?: "<uuid>", "cantidades"?: { … },
  *        "fecha"?: "AAAA-MM-DD", "importe"?: 500000 }                               factura
+ * POST { "cliente_id", "emisor_id", "importe", "fecha"?, "otro_pago"? }   factura por
+ *      un pago que no es de un pedido (20261230100000)
  * POST { "nota_credito_de": "<factura uuid>", "motivo": "…" }   nota de crédito
  * POST { "nota_credito_externa": { … }, "motivo": "…" }         nota de crédito
  *      sobre una factura de Holistor: se consulta la original en ARCA antes de
@@ -136,6 +138,8 @@ async function manejar(req: Request): Promise<Response> {
 
   let entrada: {
     pedido_id?: string;
+    /** Sin pedido: un pago a la cuenta de este cliente. */
+    cliente_id?: string;
     emisor_id?: string;
     /** Pedido de venta: {producto_id: cantidad}. La base la topea en lo pedido. */
     cantidades?: unknown;
@@ -162,6 +166,7 @@ async function manejar(req: Request): Promise<Response> {
   const nota = entrada.nota;
   if (
     !entrada.pedido_id &&
+    !entrada.cliente_id &&
     !entrada.nota_credito_de &&
     !entrada.reintentar &&
     nota === undefined &&
@@ -173,6 +178,11 @@ async function manejar(req: Request): Promise<Response> {
     v !== undefined && !(typeof v === 'string' && ES_UUID.test(v));
   if (
     malFormado(entrada.pedido_id) ||
+    malFormado(entrada.cliente_id) ||
+    (entrada.cliente_id !== undefined &&
+      (entrada.pedido_id !== undefined ||
+        entrada.emisor_id === undefined ||
+        entrada.importe === undefined)) ||
     malFormado(entrada.emisor_id) ||
     malFormado(entrada.nota_credito_de) ||
     malFormado(entrada.reintentar) ||
@@ -277,23 +287,31 @@ async function manejar(req: Request): Promise<Response> {
               p_factura_id: entrada.nota_credito_de,
               p_motivo: entrada.motivo ?? '',
             })
-          : entrada.cantidades !== undefined ||
-              entrada.fecha !== undefined ||
-              entrada.importe !== undefined
-            ? await db.rpc('preparar_factura_venta', {
-                p_pedido_id: entrada.pedido_id,
-                p_emisor_id: entrada.emisor_id ?? null,
-                p_cantidades: entrada.cantidades ?? null,
+          : entrada.cliente_id
+            ? await db.rpc('preparar_factura_pago', {
+                p_cliente_id: entrada.cliente_id,
+                p_emisor_id: entrada.emisor_id,
+                p_importe: entrada.importe,
                 ...(entrada.fecha && { p_fecha: entrada.fecha }),
-                ...(entrada.importe !== undefined && {
-                  p_importe: entrada.importe,
-                  p_otro_pago: entrada.otro_pago === true,
-                }),
+                p_otro_pago: entrada.otro_pago === true,
               })
-            : await db.rpc('preparar_factura', {
-                p_pedido_id: entrada.pedido_id,
-                ...(entrada.emisor_id && { p_emisor_id: entrada.emisor_id }),
-              });
+            : entrada.cantidades !== undefined ||
+                entrada.fecha !== undefined ||
+                entrada.importe !== undefined
+              ? await db.rpc('preparar_factura_venta', {
+                  p_pedido_id: entrada.pedido_id,
+                  p_emisor_id: entrada.emisor_id ?? null,
+                  p_cantidades: entrada.cantidades ?? null,
+                  ...(entrada.fecha && { p_fecha: entrada.fecha }),
+                  ...(entrada.importe !== undefined && {
+                    p_importe: entrada.importe,
+                    p_otro_pago: entrada.otro_pago === true,
+                  }),
+                })
+              : await db.rpc('preparar_factura', {
+                  p_pedido_id: entrada.pedido_id,
+                  ...(entrada.emisor_id && { p_emisor_id: entrada.emisor_id }),
+                });
   if (prep.error) return json({ error: prep.error.message }, 422);
   const f = prep.data as FacturaParaArca;
 

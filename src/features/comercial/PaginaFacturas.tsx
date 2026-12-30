@@ -129,7 +129,7 @@ function ListaFacturas() {
             valor={String(todas.filter((f) => f.estado === 'PENDIENTE').length)}
             icono={IconFileInvoice}
             color="estadoEnAnalisis"
-            detalle="Sin respuesta de ARCA. Las facturas se reintentan desde el pedido; las notas, desde acá."
+            detalle="Sin respuesta de ARCA. Las facturas se reintentan desde el pedido, o en Despacho si no son de uno; las notas, desde acá."
           />
         </SimpleGrid>
 
@@ -222,7 +222,11 @@ function ListaFacturas() {
                             Factura de Holistor {f.externa.tipo}{' '}
                             {numeroComprobante(f.externa)}
                           </Text>
-                        ) : null}
+                        ) : (
+                          <Text size="sm" c="dimmed">
+                            Pago sin pedido
+                          </Text>
+                        )}
                       </Table.Td>
                       <Table.Td ta="right">
                         <Text size="sm" ff="monospace" c="dimmed">

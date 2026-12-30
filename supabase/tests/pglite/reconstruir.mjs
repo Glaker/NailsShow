@@ -107,7 +107,7 @@ export async function reconstruir({ silencioso = false } = {}) {
     // Igual que supabase db push: una sola sesión, sin reiniciar el claim entre
     // archivos. Reiniciarlo escondió el defecto que corrige 20260922205000.
     await db.exec('reset role');
-    let sql = readFileSync(ruta, 'utf8');
+    let sql = readFileSync(ruta, 'utf8').replaceAll('\r\n', '\n');
     // Mezcla esquema con el arreglo de OP-2026-0008, que en PGlite no existe: solo el esquema.
     if (f === '20261113130000_gmp_sustitucion_insumo_orden.sql')
       sql = sql.slice(0, sql.indexOf('-- Órdenes con 135SAN'));
