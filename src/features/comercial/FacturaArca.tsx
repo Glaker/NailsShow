@@ -39,7 +39,8 @@ import {
 } from '@/features/despacho/CantidadesPedido';
 import { AvisoTope } from './Emisores';
 import { CambioProductos, confirmadoParaFacturar, faltaCliente } from './CambioProductos';
-import { Recibo } from './Recibo';
+import { Recibo, type PagoVerificado } from './Recibo';
+import { useAsociarComprobante } from '@/lib/consultasComprobantesPago';
 import { useDatosCambio, useResolverCambio } from '@/lib/consultasCambio';
 
 /** Athene factura por concepto. Lo decide la base; acá solo se avisa (D-factura-concepto-1). */
@@ -57,9 +58,12 @@ const RECIBO = 'RECIBO';
  */
 export function FacturaArca({
   pedidoId,
+  pago: verificado,
   alTerminar,
 }: {
   pedidoId: string;
+  /** Viene de un comprobante: la empresa ya está decidida y los datos, puestos. */
+  pago?: PagoVerificado | undefined;
   alTerminar: () => void;
 }) {
   const consultaPedido = usePedido(pedidoId);
@@ -74,13 +78,19 @@ export function FacturaArca({
   const facturado = useFacturadoEmisores();
   const emitir = useEmitirFactura();
   const resolver = useResolverCambio();
-  const [emisorElegido, setEmisorElegido] = useState<string | null>(null);
+  const asociar = useAsociarComprobante();
+  const [tocado, setEmisorElegido] = useState<string | null>(null);
   const [cambios, setCambios] = useState<Cantidades | null>(null);
-  const [importe, setImporte] = useState<number | string>('');
+  const [importe, setImporte] = useState<number | string>(verificado?.importe ?? '');
   const [fechaElegida, setFechaElegida] = useState<string | null>(null);
 
   // Con uno solo no se pregunta. Sugerencia, no decisión: se puede cambiar (D-37).
   const vigentes = emisores.data ?? [];
+  const emisorElegido = verificado
+    ? verificado.cuit === null
+      ? RECIBO
+      : (vigentes.find((e) => e.cuit_emisor === verificado.cuit)?.id ?? null)
+    : tocado;
   const sugerido = emisorSugerido(cobros.data ?? [], vigentes);
   const emisor =
     vigentes.length === 1
@@ -161,7 +171,7 @@ export function FacturaArca({
     (f) => f.comprobante === 'FACTURA' && f.estado === 'PENDIENTE',
   );
   const athene = vigentes.find((e) => e.cuit_emisor === CUIT_ATHENE);
-  if (autorizada && !enCurso && !(deVenta && athene))
+  if (!verificado && autorizada && !enCurso && !(deVenta && athene))
     return (
       <Stack gap="md">
         <Alert color="blue" variant="light">
@@ -207,7 +217,9 @@ export function FacturaArca({
   const hoy = fechaISO(dia)!;
   dia.setDate(dia.getDate() - DIAS_ATRAS);
   const desde = fechaISO(dia)!;
-  const fecha = fechaElegida ?? hoy;
+  // La del pago, si ARCA todavía la acepta.
+  const delPago = verificado && verificado.fecha >= desde ? verificado.fecha : null;
+  const fecha = fechaElegida ?? delPago ?? hoy;
 
   const faltas: string[] = [];
   if (!pendiente) {
@@ -248,6 +260,11 @@ export function FacturaArca({
         ? { importe: pago, ...(repetido && { otroPago: true }) }
         : deVenta && !pendiente && { cantidades: van }),
       ...(!pendiente && { fecha }),
+      // La que quedó en curso puede ser de otro pago: por otro importe no se anota.
+      ...(verificado &&
+        (!pendiente || Number(pendiente.importe_total) === verificado.importe) && {
+          comprobanteId: verificado.comprobanteId,
+        }),
     });
   const delPedido = lineas.reduce((t, x) => t + x.pedido * x.precio_iva, 0);
   const pagado = yaPagadas.reduce((t, f) => t + Number(f.importe_total), 0);
@@ -290,7 +307,7 @@ export function FacturaArca({
   const conRecibo = emisorElegido === RECIBO;
   const elegida = conRecibo ? RECIBO : pendiente ? '' : emisor?.id;
   const elegir =
-    pestanias.length > 1 ? (
+    pestanias.length > 1 && !verificado ? (
       <Stack gap={6} role="group" aria-label="A nombre de">
         <Text size="sm" fw={600}>
           A nombre de
@@ -315,7 +332,59 @@ export function FacturaArca({
     return (
       <Stack gap="md">
         {elegir}
-        <Recibo pedido={pedido} alTerminar={alTerminar} />
+        <Recibo pedido={pedido} pago={verificado} alTerminar={alTerminar} />
+      </Stack>
+    );
+  // Con comprobante: ¿la factura de ese pago ya estaba hecha?
+  const hechas = verificado
+    ? lista.filter(
+        (f) =>
+          vale(f) &&
+          f.cuit_emisor === verificado.cuit &&
+          (!f.por_importe || Number(f.importe_total) === verificado.importe),
+      )
+    : [];
+  const yaHecha =
+    verificado && hechas.length > 0 ? (
+      <Alert
+        color="yellow"
+        variant="light"
+        title="¿La factura de este pago ya está hecha?"
+      >
+        <Stack gap="sm">
+          {hechas.map((f) => (
+            <Group key={f.id} justify="space-between" wrap="wrap">
+              <Text size="sm">
+                {nombreComprobante(f)} {numeroComprobante(f)} · {textoFecha(f.fecha)} · ${' '}
+                {numero(Number(f.importe_total), 2)}
+              </Text>
+              <Button
+                size="md"
+                variant="light"
+                loading={asociar.isPending}
+                onClick={() =>
+                  asociar.mutate(
+                    { id: verificado.comprobanteId, facturaId: f.id },
+                    { onSuccess: alTerminar },
+                  )
+                }
+              >
+                Sí, es de este pago
+              </Button>
+            </Group>
+          ))}
+        </Stack>
+      </Alert>
+    ) : null;
+  if (autorizada && !pendiente && !porImporte && verificado)
+    return (
+      <Stack gap="md">
+        {yaHecha}
+        <Text size="sm">
+          El pedido ya tiene la {nombreComprobante(autorizada)}{' '}
+          {numeroComprobante(autorizada)}, y de esta empresa va una por pedido. Si este es
+          otro pago, volvé y elegí el pedido que corresponde.
+        </Text>
       </Stack>
     );
   if (autorizada && !pendiente && !porImporte)
@@ -333,6 +402,13 @@ export function FacturaArca({
   return (
     <Stack gap="md">
       {elegir}
+      {yaHecha}
+      {verificado && !pendiente && !delPago ? (
+        <Text size="sm" c="estadoEnAnalisis">
+          Pagó el {textoFecha(verificado.fecha)}. ARCA acepta hasta {DIAS_ATRAS} días
+          atrás: la factura va con la fecha de abajo.
+        </Text>
+      ) : null}
       {pendiente ? (
         <Alert color="estadoEnAnalisis" variant="light" title="Hay una factura en curso">
           No se supo qué contestó ARCA. «Reintentar» consulta si salió, y si no, la emite:
@@ -392,7 +468,7 @@ export function FacturaArca({
                 prefix="$ "
                 hideControls
                 allowNegative={false}
-                disabled={emitir.isPending}
+                disabled={emitir.isPending || Boolean(verificado)}
                 value={importe}
                 onChange={setImporte}
               />
@@ -479,6 +555,15 @@ export function FacturaArca({
         </>
       )}
 
+      {verificado &&
+      !pendiente &&
+      total > 0 &&
+      Math.abs(total - verificado.importe) >= 0.01 ? (
+        <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={18} />}>
+          El comprobante es por <b>$ {numero(verificado.importe, 2)}</b> y la factura va
+          por <b>$ {numero(total, 2)}</b>. La deuda baja por lo que dice la factura.
+        </Alert>
+      ) : null}
       {r ? (
         <Alert
           color={r.estado === 'RECHAZADA' ? 'estadoRechazado' : 'estadoEnAnalisis'}

@@ -18,6 +18,9 @@ const EMITIR_DESDE_PEDIDO =
 const RECIBO =
   'Recibo: en «Factura A, B o recibo» tocá la pestaña «Recibo», poné cuánto pagó el cliente y tocá «Cargar recibo». Si el pago es anterior al saldo inicial, marcá que ese saldo no lo tenía descontado. Solo baja la deuda: no sale PDF ni mueve stock o Tesorería. No cargues un recibo y además una A o B (o un cobro) por el mismo pago.';
 
+const COMPROBANTE =
+  '«Cargar comprobante», arriba: adjuntá la captura, el PDF o la foto del ticket con que pagó el cliente. El sistema lee los datos y vos los comparás y corregís: en qué cuenta entró, de qué cliente es (puede haber pagado otra persona), el pedido, el importe y la fecha. Si entró en Athene sigue con la factura por concepto; en Nail Show, con la factura con productos; en Pago Fácil, con el recibo. No se emite nada hasta que lo confirmás. En «Comprobantes de pago» quedan todos, y con «Seguir» terminás el que quedó a medias.';
+
 const NOTAS =
   '«Nota de crédito o débito»: elegí por qué. Crédito: devolvió mercadería útil (vuelve al stock), fallada (no vuelve) o ajuste de precio. Débito: intereses, diferencia de precio, cheque rechazado o gastos, o flete.';
 const CORREGIR =
@@ -129,6 +132,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       VENTAS: [
         EMITIR_X_PEDIDO,
         RECIBO,
+        COMPROBANTE,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
         'El stock que ves al reservar es orientativo: el real baja con la factura.',
@@ -140,6 +144,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       ADMINISTRACION: [
         EMITIR_X_PEDIDO,
         RECIBO,
+        COMPROBANTE,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
         VER_Y_ANULAR,
@@ -150,6 +155,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       GERENCIA_PRODUCCION: [
         EMITIR_X_PEDIDO,
         RECIBO,
+        COMPROBANTE,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
         'Si un producto queda en negativo, cargá el conteo ahí mismo.',
@@ -161,6 +167,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
       GERENCIA: [
         EMITIR_X_PEDIDO,
         RECIBO,
+        COMPROBANTE,
         EMITIR_X_SIN_PEDIDO,
         CARGAR_PDF,
         VER_Y_ANULAR,

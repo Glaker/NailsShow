@@ -7,7 +7,7 @@ import type { TutorialDef } from './tipos';
  * vuelve a ver quien ya había visto el anterior.
  */
 export const TUTORIAL_FACTURAR: TutorialDef = {
-  id: 'novedades-facturar-2026-12-29-importe',
+  id: 'novedades-facturar-2026-12-29-comprobante',
   titulo: 'Lo nuevo al facturar',
   roles: ['DESPACHO', 'VENTAS', 'ADMINISTRACION', 'GERENCIA', 'GERENCIA_PRODUCCION'],
   abrirEn: '/despacho',
@@ -21,6 +21,18 @@ export const TUTORIAL_FACTURAR: TutorialDef = {
         'Factura A o B: baja la deuda. No mueve stock.',
         'Recibo: solo baja la deuda. No sale PDF.',
         'Si vendés solo con B, hacé también la X: si no, el stock no baja.',
+      ],
+    },
+    {
+      titulo: 'Cargar el comprobante de pago',
+      resumen: 'Adjuntás la foto o el PDF y el sistema completa los datos.',
+      pasos: [
+        'En Despacho, arriba, tocá «Cargar comprobante» y elegí el archivo. Lo usan Ventas, Administración y las gerencias.',
+        'Compará cada dato con el comprobante, que queda al lado. Lo que esté mal, corregilo.',
+        'Elegí de qué cliente es: puede haber pagado desde la cuenta de otra persona.',
+        'Tocá «Los datos están bien, seguir». Athene: factura por concepto. Nail Show: factura con productos. Pago Fácil: recibo.',
+        'Revisá la factura o el recibo y confirmá. Hasta ahí no se emite nada.',
+        'Si lo dejaste por la mitad, está en «Comprobantes de pago»: tocá «Seguir».',
       ],
     },
     {

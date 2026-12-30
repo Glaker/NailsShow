@@ -1247,6 +1247,163 @@ export type Database = {
           },
         ]
       }
+      comprobantes_pago: {
+        Row: {
+          adjunto_ruta: string
+          banco: string | null
+          cliente_id: string
+          cobro_id: string | null
+          destino: string
+          factura_id: string | null
+          fecha: string
+          id: string
+          importe: number
+          leido: Json | null
+          operacion: string | null
+          pagador: string | null
+          pagador_cuit: string | null
+          pedido_id: string
+          verificado_en: string
+          verificado_por: string
+        }
+        ComputedFields: never
+        Insert: {
+          adjunto_ruta: string
+          banco?: string | null
+          cliente_id: string
+          cobro_id?: string | null
+          destino: string
+          factura_id?: string | null
+          fecha: string
+          id?: string
+          importe: number
+          leido?: Json | null
+          operacion?: string | null
+          pagador?: string | null
+          pagador_cuit?: string | null
+          pedido_id: string
+          verificado_en?: string
+          verificado_por?: string
+        }
+        Update: {
+          adjunto_ruta?: string
+          banco?: string | null
+          cliente_id?: string
+          cobro_id?: string | null
+          destino?: string
+          factura_id?: string | null
+          fecha?: string
+          id?: string
+          importe?: number
+          leido?: Json | null
+          operacion?: string | null
+          pagador?: string | null
+          pagador_cuit?: string | null
+          pedido_id?: string
+          verificado_en?: string
+          verificado_por?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comprobantes_pago_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_clientes"
+            referencedColumns: ["cliente_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_cobro_id_fkey"
+            columns: ["cobro_id"]
+            isOneToOne: true
+            referencedRelation: "cobros_cliente"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_cobro_id_fkey"
+            columns: ["cobro_id"]
+            isOneToOne: true
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["cobro_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: true
+            referencedRelation: "facturas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: true
+            referencedRelation: "v_facturas_pendientes_cobro"
+            referencedColumns: ["factura_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_pendientes_despacho"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["pedido_stock_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_pedidas"
+            referencedColumns: ["pedido_id"]
+          },
+        ]
+      }
       comprobantes_proveedor: {
         Row: {
           adjunto_ruta: string | null
@@ -8287,6 +8444,134 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_comprobantes_pago: {
+        Row: {
+          adjunto_ruta: string | null
+          banco: string | null
+          cliente: string | null
+          cliente_id: string | null
+          cobro_id: string | null
+          destino: string | null
+          factura_id: string | null
+          factura_numero: number | null
+          factura_punto_venta: number | null
+          factura_tipo: string | null
+          fecha: string | null
+          id: string | null
+          importe: number | null
+          leido: Json | null
+          operacion: string | null
+          pagador: string | null
+          pagador_cuit: string | null
+          pedido_id: string | null
+          pedido_numero: string | null
+          tiene_documento: boolean | null
+          verificado_en: string | null
+          verificado_nombre: string | null
+          verificado_por: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "comprobantes_pago_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_saldos_clientes"
+            referencedColumns: ["cliente_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_cobro_id_fkey"
+            columns: ["cobro_id"]
+            isOneToOne: true
+            referencedRelation: "cobros_cliente"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_cobro_id_fkey"
+            columns: ["cobro_id"]
+            isOneToOne: true
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["cobro_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: true
+            referencedRelation: "facturas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: true
+            referencedRelation: "v_facturas_pendientes_cobro"
+            referencedColumns: ["factura_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_calle5_tomado_ventas"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_cobros_de_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_faltantes_pedido"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_pendientes_despacho"
+            referencedColumns: ["pedido_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas"
+            referencedColumns: ["pedido_stock_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_pago_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_pedidas"
+            referencedColumns: ["pedido_id"]
+          },
+        ]
+      }
       v_comprobantes_proveedor_pendientes: {
         Row: {
           ajustado: number | null
@@ -10884,6 +11169,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      asociar_comprobante_pago: {
+        Args: { p_factura_id: string; p_id: string }
+        Returns: undefined
+      }
       asociar_lote_orden: {
         Args: { p_lote_id: string; p_orden_id: string }
         Returns: undefined
@@ -11290,6 +11579,10 @@ export type Database = {
         Args: { p_insumo_id: string; p_para: string; p_titular: string }
         Returns: number
       }
+      documento_de_pago_vigente: {
+        Args: { p_cobro_id: string; p_factura_id: string }
+        Returns: boolean
+      }
       duplicar_cotizacion: { Args: { p_id: string }; Returns: string }
       editar_recepcion: {
         Args: { p_cabecera: Json; p_lotes: Json; p_recepcion_id: string }
@@ -11591,6 +11884,22 @@ export type Database = {
           version: string
         }[]
       }
+      guardar_comprobante_pago: {
+        Args: {
+          p_adjunto: string
+          p_banco?: string
+          p_destino: string
+          p_fecha: string
+          p_importe: number
+          p_leido?: Json
+          p_operacion?: string
+          p_otro_pago?: boolean
+          p_pagador?: string
+          p_pagador_cuit?: string
+          p_pedido_id: string
+        }
+        Returns: string
+      }
       habilitar_producto: {
         Args: { p_cuit: string; p_habilitado: boolean; p_producto_id: string }
         Returns: undefined
@@ -11833,6 +12142,14 @@ export type Database = {
       }
       quitar_producto_cotizacion: { Args: { p_id: string }; Returns: undefined }
       recalcular_venta: { Args: { p_pedido_id: string }; Returns: undefined }
+      recibo_de_comprobante: {
+        Args: {
+          p_fuera_del_saldo?: boolean
+          p_id: string
+          p_observacion?: string
+        }
+        Returns: Json
+      }
       registrar_cobro_cliente: {
         Args: {
           p_cliente_id: string

@@ -673,24 +673,51 @@ export const useRegistrarCobro = () =>
   );
 
 /** El cliente pagó: baja su deuda y nada más (D-deuda-por-x-1). */
+/**
+ * Anota en el comprobante de pago la factura que se hizo
+ * (D-comprobante-pago-1). Ya está emitido: si esto falla, se avisa y no se corta.
+ */
+export async function anotarEnComprobante(comprobanteId: string, facturaId: string) {
+  const { error } = await comercial().rpc('asociar_comprobante_pago', {
+    p_id: comprobanteId,
+    p_factura_id: facturaId,
+  });
+  if (error)
+    avisarError(
+      new Error(
+        `La factura salió, pero no quedó anotada en el comprobante de pago: ${error.message}`,
+      ),
+    );
+}
+
 export function useRegistrarRecibo() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (r: {
       pedidoId: string;
+      /** Con comprobante, el importe y la fecha son los verificados (D-comprobante-pago-1). */
+      comprobanteId?: string;
       importe: number;
       fecha: string;
       detalle: string;
       /** Anterior al saldo inicial, que no lo tenía descontado. */
       fueraDelSaldo?: boolean;
     }) => {
-      const { data, error } = await comercial().rpc('registrar_recibo', {
-        p_pedido_id: r.pedidoId,
-        p_importe: r.importe,
-        p_fecha: r.fecha,
+      const extra = {
         ...(r.detalle.trim() && { p_observacion: r.detalle.trim() }),
         ...(r.fueraDelSaldo && { p_fuera_del_saldo: true }),
-      });
+      };
+      const { data, error } = r.comprobanteId
+        ? await comercial().rpc('recibo_de_comprobante', {
+            p_id: r.comprobanteId,
+            ...extra,
+          })
+        : await comercial().rpc('registrar_recibo', {
+            p_pedido_id: r.pedidoId,
+            p_importe: r.importe,
+            p_fecha: r.fecha,
+            ...extra,
+          });
       if (error) throw error;
       return data as unknown as { recibo_id: string; cliente_id: string; saldo: number };
     },

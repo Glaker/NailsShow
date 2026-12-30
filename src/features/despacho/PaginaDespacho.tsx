@@ -17,6 +17,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import {
+  IconCashBanknote,
   IconFileInvoice,
   IconPrinter,
   IconReceipt,
@@ -38,14 +39,18 @@ import {
   type FacturaXCargada,
 } from '@/lib/consultasDespacho';
 import { CargarFacturaX } from './CargarFacturaX';
+import { CargarComprobante } from './CargarComprobante';
+import { ComprobantesDePago } from './ComprobantesDePago';
 import { EmitirFactura, type DestinoFactura } from './EmitirFactura';
+import type { ComprobantePago } from '@/lib/consultasComprobantesPago';
+import { ROLES_FACTURAN } from '@/lib/consultasFacturacion';
 import { useTieneRol } from '@/features/auth/sesion';
 import { ModalNota, type DestinoNota } from '@/features/comercial/ModalNota';
 import { RemitoDePedido } from '@/features/comercial/RemitoDePedido';
 import { textoConcepto } from '@/lib/consultasNotas';
 import { hojaFacturaX } from '@/lib/facturaXImpresa';
 
-type Vista = 'despachar' | 'historial' | 'facturas';
+type Vista = 'despachar' | 'historial' | 'facturas' | 'pagos';
 const CANAL = {
   MAYORISTA: 'Mayorista',
   EDUCADORES: 'Educadores',
@@ -65,6 +70,9 @@ export function PaginaDespacho() {
   const despachar = useDespacharPedidoReservado();
   // «Despachado» cierra el pedido: Ventas, Administración o Despacho. Naza solo carga facturas.
   const cierraPedidos = useTieneRol('VENTAS', 'ADMINISTRACION', 'DESPACHO');
+  // El pago con su comprobante: los que hacen la A, la B y el recibo.
+  const factura = useTieneRol(...ROLES_FACTURAN);
+  const [pagando, setPagando] = useState<{ previo: ComprobantePago | null } | null>(null);
   const [vista, setVista] = useState<Vista>('despachar');
   const [buscar, setBuscar] = useState('');
   const [cargando, setCargando] = useState<{ pedido: string | null } | null>(null);
@@ -129,6 +137,16 @@ export function PaginaDespacho() {
             >
               Cargar factura
             </Button>
+            {factura ? (
+              <Button
+                size="md"
+                variant="light"
+                leftSection={<IconCashBanknote size={20} />}
+                onClick={() => setPagando({ previo: null })}
+              >
+                Cargar comprobante
+              </Button>
+            ) : null}
           </Group>
         }
       />
@@ -141,6 +159,7 @@ export function PaginaDespacho() {
             { value: 'despachar', label: 'Para despachar' },
             { value: 'historial', label: 'Pedidos despachados' },
             { value: 'facturas', label: 'Facturas cargadas' },
+            ...(factura ? [{ value: 'pagos', label: 'Comprobantes de pago' }] : []),
           ]}
         />
         <TextInput
@@ -153,7 +172,9 @@ export function PaginaDespacho() {
         />
       </Group>
 
-      {vista === 'facturas' ? (
+      {vista === 'pagos' ? (
+        <ComprobantesDePago buscar={q} alSeguir={(previo) => setPagando({ previo })} />
+      ) : vista === 'facturas' ? (
         <TablaFacturas
           error={facturas.isError}
           facturas={(facturas.data ?? []).filter(
@@ -287,6 +308,10 @@ export function PaginaDespacho() {
       />
 
       <EmitirFactura destino={emitiendo} cerrar={() => setEmitiendo(null)} />
+
+      {pagando ? (
+        <CargarComprobante previo={pagando.previo} cerrar={() => setPagando(null)} />
+      ) : null}
 
       <Modal
         opened={despachando !== null}

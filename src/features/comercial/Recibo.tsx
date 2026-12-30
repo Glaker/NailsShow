@@ -20,24 +20,37 @@ import {
   useSaldosClientes,
 } from '@/lib/consultasAdministracion';
 
+/** Un pago con comprobante, ya verificado por una persona (D-comprobante-pago-1). */
+export interface PagoVerificado {
+  comprobanteId: string;
+  /** Empresa que lo cobró. Nulo: Pago Fácil, va con recibo. */
+  cuit: string | null;
+  importe: number;
+  fecha: string;
+  detalle: string;
+}
+
 /**
  * El cliente pagó y no se le hace factura (D-deuda-por-x-1): baja su deuda y
  * nada más. No sale PDF, no va a ARCA, no mueve stock ni Tesorería.
  */
 export function Recibo({
   pedido,
+  pago,
   alTerminar,
 }: {
   pedido: Pick<PedidoRow, 'id' | 'cliente' | 'cliente_id'>;
+  /** Lo verificado del comprobante con que pagó. */
+  pago?: PagoVerificado | undefined;
   alTerminar: () => void;
 }) {
   const saldos = useSaldosClientes();
   const arranque = useArranqueCuenta(pedido.cliente_id);
   const registrar = useRegistrarRecibo();
   const hoy = fechaISO(new Date())!;
-  const [importe, setImporte] = useState<number | string>('');
-  const [fecha, setFecha] = useState(hoy);
-  const [detalle, setDetalle] = useState('');
+  const [importe, setImporte] = useState<number | string>(pago?.importe ?? '');
+  const [fecha, setFecha] = useState(pago?.fecha ?? hoy);
+  const [detalle, setDetalle] = useState(pago?.detalle ?? '');
   const [noEstaba, setNoEstaba] = useState(false);
 
   if (registrar.data)
@@ -86,7 +99,7 @@ export function Recibo({
         prefix="$ "
         hideControls
         allowNegative={false}
-        disabled={registrar.isPending}
+        disabled={registrar.isPending || Boolean(pago)}
         value={importe}
         onChange={setImporte}
       />
@@ -107,6 +120,7 @@ export function Recibo({
           label="Fecha del pago"
           size="md"
           max={hoy}
+          disabled={Boolean(pago)}
           value={fecha}
           onChange={(e) => setFecha(e.currentTarget.value)}
         />
@@ -153,6 +167,7 @@ export function Recibo({
               fecha,
               detalle,
               fueraDelSaldo: antes && noEstaba,
+              ...(pago && { comprobanteId: pago.comprobanteId }),
             })
           }
         >

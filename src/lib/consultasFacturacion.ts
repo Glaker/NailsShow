@@ -15,7 +15,7 @@ import type { Database } from './database.types';
 import { comercial, supabase } from './supabase';
 import { avisarError, avisarExito } from './consultas';
 import { MODO_PRACTICA } from './practica';
-import { invalidarAdministracion } from './consultasAdministracion';
+import { anotarEnComprobante, invalidarAdministracion } from './consultasAdministracion';
 import { invalidarFacturasVenta } from './consultasDespacho';
 import { traerTodo } from './traerTodo';
 
@@ -58,7 +58,7 @@ export const TEXTO_CONDICION: Record<CondicionIva, string> = {
 };
 
 /** Para comparar nombres: sin tildes, signos ni «SRL», «SA» y parecidos. */
-const normalizarNombre = (s: string) =>
+export const normalizarNombre = (s: string) =>
   s
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -594,13 +594,14 @@ export function refrescarTrasEmitir(qc: ReturnType<typeof useQueryClient>) {
 export function useEmitirFactura() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       pedidoId,
       emisorId,
       cantidades,
       fecha,
       importe,
       otroPago,
+      comprobanteId,
     }: {
       pedidoId: string;
       emisorId?: string | null;
@@ -612,15 +613,21 @@ export function useEmitirFactura() {
       importe?: number;
       /** Confirmado: es otro pago, por el mismo importe que uno ya facturado. */
       otroPago?: boolean;
-    }) =>
-      emitir({
+      /** El comprobante con que pagó: queda anotado qué factura se hizo. */
+      comprobanteId?: string;
+    }) => {
+      const r = await emitir({
         pedido_id: pedidoId,
         ...(emisorId && { emisor_id: emisorId }),
         ...(cantidades && { cantidades }),
         ...(fecha && { fecha }),
         ...(importe && { importe }),
         ...(otroPago && { otro_pago: true }),
-      }),
+      });
+      if (comprobanteId && r.estado === 'AUTORIZADA')
+        await anotarEnComprobante(comprobanteId, r.factura_id);
+      return r;
+    },
     onSuccess: (r) => {
       if (r.estado === 'AUTORIZADA')
         avisarExito(`Factura ${r.tipo} autorizada. CAE ${r.cae}.`);
