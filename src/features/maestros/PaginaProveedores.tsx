@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Badge,
   Button,
+  Checkbox,
   Grid,
   Group,
   Modal,
@@ -38,6 +39,7 @@ import {
 } from '@/lib/consultas';
 import { fechaHora } from '@/lib/formato';
 import { useTieneRol } from '@/features/auth/sesion';
+import { EliminarProveedor } from './EliminarProveedor';
 
 const esquema = z.object({
   razon_social: z.string().trim().min(2, 'Falta la razón social'),
@@ -163,6 +165,9 @@ export function PaginaProveedores() {
   /* `undefined` = alta; con una ficha = edición, como en insumos. */
   const [enEdicion, setEnEdicion] = useState<Proveedor | undefined>();
   const [busqueda, setBusqueda] = useState('');
+  const [verEliminados, setVerEliminados] = useState(false);
+  const actualizar = useActualizarProveedor();
+  const administra = useTieneRol('ADMINISTRACION', 'GERENCIA');
   const puedeAlta = useTieneRol(...ROLES_CATALOGO);
   const puedeDictaminar = useTieneRol('DIRECCION_TECNICA');
   const abrirAlta = () => {
@@ -172,10 +177,11 @@ export function PaginaProveedores() {
   const q = busqueda.trim().toLowerCase();
   const filas = (proveedores.data ?? []).filter(
     (p) =>
-      !q ||
-      [p.razon_social, p.cuit, p.contacto_nombre].some((x) =>
-        x?.toLowerCase().includes(q),
-      ),
+      p.activo !== verEliminados &&
+      (!q ||
+        [p.razon_social, p.cuit, p.contacto_nombre].some((x) =>
+          x?.toLowerCase().includes(q),
+        )),
   );
 
   const confirmar = (id: string, razon: string, estado: 'APROBADO' | 'RECHAZADO') => {
@@ -261,6 +267,13 @@ export function PaginaProveedores() {
               onChange={(e) => setBusqueda(e.currentTarget.value)}
               styles={{ input: { border: 'none' } }}
             />
+            <Checkbox
+              label="Ver eliminados"
+              px="md"
+              py="sm"
+              checked={verEliminados}
+              onChange={(e) => setVerEliminados(e.currentTarget.checked)}
+            />
             <Table.ScrollContainer minWidth={820}>
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead>
@@ -325,6 +338,22 @@ export function PaginaProveedores() {
                               Editar
                             </Button>
                           ) : null}
+                          {p.activo ? (
+                            <EliminarProveedor id={p.id} nombre={p.razon_social} />
+                          ) : administra ? (
+                            <Button
+                              size="compact-md"
+                              variant="light"
+                              loading={
+                                actualizar.isPending && actualizar.variables.id === p.id
+                              }
+                              onClick={() =>
+                                actualizar.mutate({ id: p.id, cambios: { activo: true } })
+                              }
+                            >
+                              Recuperar
+                            </Button>
+                          ) : null}
                           {puedeDictaminar && p.estado_aprobacion === 'PENDIENTE' ? (
                             <>
                               <Button
@@ -360,7 +389,9 @@ export function PaginaProveedores() {
             </Table.ScrollContainer>
             {filas.length === 0 ? (
               <Text size="sm" c="dimmed" ta="center" py="xl">
-                Ningún proveedor coincide con «{busqueda.trim()}».
+                {q
+                  ? `Ningún proveedor coincide con «${busqueda.trim()}».`
+                  : 'No hay proveedores eliminados.'}
               </Text>
             ) : null}
           </>

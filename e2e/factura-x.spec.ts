@@ -235,13 +235,22 @@ async function abrir(
         },
       },
     ],
-    proveedores: [{ id: 'p1', razon_social: 'Proveedor de prueba', activo: true }],
+    proveedores: [
+      { id: 'p1', razon_social: 'Proveedor de prueba', activo: true },
+      { id: 'p2', razon_social: 'Proveedor saldado', activo: true },
+    ],
     v_saldos_proveedores: [
       {
         proveedor_id: 'p1',
         razon_social: 'Proveedor de prueba',
         saldo: 700,
         por_empresa: { '30717978575': 1000, X: -300 },
+      },
+      {
+        proveedor_id: 'p2',
+        razon_social: 'Proveedor saldado',
+        saldo: 0,
+        por_empresa: { '30717978575': 0 },
       },
     ],
     v_cuenta_corriente_proveedores: [
@@ -1305,4 +1314,35 @@ test('recibo sin pedido: va a la cuenta del cliente y se ve la hoja', async ({
     p_fecha: dia(0),
     p_medio: 'EFECTIVO',
   });
+});
+
+test('proveedores: tacho con y sin saldo, Excel y PDF del listado', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await abrir(page, '/cuentas-proveedores');
+  await page.getByRole('button', { name: 'Eliminar Proveedor de prueba' }).click();
+  const aviso = page.getByRole('dialog', { name: 'Eliminar proveedor' });
+  await expect(aviso).toContainText('todavía tiene saldo');
+  await expect(aviso.getByRole('button', { name: 'Eliminar' })).toHaveCount(0);
+  await captura(page, 'proveedor-tacho-con-saldo');
+  await page.keyboard.press('Escape');
+  await expect(aviso).toBeHidden();
+
+  await page.getByRole('button', { name: 'Eliminar Proveedor saldado' }).click();
+  const cambio = page.waitForRequest(
+    (r) => r.method() === 'PATCH' && r.url().includes('/proveedores'),
+  );
+  await aviso.getByRole('button', { name: 'Eliminar' }).click();
+  expect((await cambio).postDataJSON()).toEqual({ activo: false });
+  await expect(aviso).toBeHidden();
+
+  const bajada = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Excel' }).click();
+  expect((await bajada).suggestedFilename()).toMatch(
+    /^cuentas_corrientes_proveedores_.*\.xlsx$/,
+  );
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('button', { name: 'Cargar factura' })).toBeHidden();
+  await expect(page.getByText(/^Saldos al/)).toBeVisible();
+  if (process.env.CAPTURAS)
+    await page.pdf({ path: 'test-results/proveedores.pdf', preferCSSPageSize: true });
 });

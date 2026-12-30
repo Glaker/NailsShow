@@ -789,9 +789,15 @@ export function useActualizarProveedor() {
       const { error } = await gmp().from('proveedores').update(cambios).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, { cambios }) => {
       void qc.invalidateQueries({ queryKey: ['proveedores'] });
-      avisarExito('Proveedor actualizado.');
+      avisarExito(
+        cambios.activo === false
+          ? 'Proveedor eliminado.'
+          : cambios.activo
+            ? 'Proveedor recuperado.'
+            : 'Proveedor actualizado.',
+      );
     },
     onError: avisarError,
   });

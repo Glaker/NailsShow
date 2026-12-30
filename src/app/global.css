@@ -281,7 +281,8 @@ textarea {
     filter: none !important;
   }
 
-  .no-imprimir {
+  .no-imprimir,
+  .mantine-Notifications-root {
     display: none !important;
   }
 

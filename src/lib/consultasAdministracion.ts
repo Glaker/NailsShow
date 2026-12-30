@@ -380,6 +380,12 @@ export const useConciliarFondos = () =>
 
 /* ------------------------- Proveedores y pagos -------------------------- */
 
+/** Si una cuenta tiene algo pendiente en alguna empresa (sin netear una con otra). */
+export const conSaldo = (porEmpresa: unknown) =>
+  Object.values((porEmpresa ?? {}) as Record<string, number>).some(
+    (n) => Math.round(Number(n) * 100) !== 0,
+  );
+
 export const useSaldosProveedores = () =>
   useQuery(
     lista(['saldos-proveedores'], () =>

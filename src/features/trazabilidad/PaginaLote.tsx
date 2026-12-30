@@ -255,10 +255,9 @@ export function CorregirDatos({
         <Select
           label="Proveedor correcto"
           searchable
-          data={(proveedores.data ?? []).map((p) => ({
-            value: p.id,
-            label: p.razon_social,
-          }))}
+          data={(proveedores.data ?? [])
+            .filter((p) => p.activo || p.id === proveedor)
+            .map((p) => ({ value: p.id, label: p.razon_social }))}
           value={proveedor}
           onChange={setProveedor}
         />
