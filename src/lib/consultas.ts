@@ -791,6 +791,8 @@ export function useActualizarProveedor() {
     },
     onSuccess: (_, { cambios }) => {
       void qc.invalidateQueries({ queryKey: ['proveedores'] });
+      // El nombre también sale en la lista de saldos.
+      void qc.invalidateQueries({ queryKey: ['saldos-proveedores'] });
       avisarExito(
         cambios.activo === false
           ? 'Proveedor eliminado.'

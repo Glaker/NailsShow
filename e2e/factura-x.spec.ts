@@ -237,7 +237,7 @@ async function abrir(
     ],
     proveedores: [
       { id: 'p1', razon_social: 'Proveedor de prueba', activo: true },
-      { id: 'p2', razon_social: 'Proveedor saldado', activo: true },
+      { id: 'p2', razon_social: 'Acetonas de prueba', activo: true },
     ],
     v_saldos_proveedores: [
       {
@@ -248,7 +248,7 @@ async function abrir(
       },
       {
         proveedor_id: 'p2',
-        razon_social: 'Proveedor saldado',
+        razon_social: 'Acetonas de prueba',
         saldo: 0,
         por_empresa: { '30717978575': 0 },
       },
@@ -1319,6 +1319,25 @@ test('recibo sin pedido: va a la cuenta del cliente y se ve la hoja', async ({
 test('proveedores: tacho con y sin saldo, Excel y PDF del listado', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await abrir(page, '/cuentas-proveedores');
+  // Orden: por deuda viene «de prueba» primero; de la A a la Z, «Acetonas».
+  const nombres = page.locator('main tbody tr td:first-child');
+  await expect(nombres.first()).toContainText('Proveedor de prueba');
+  await page.getByText('De la A a la Z').click();
+  await expect(nombres.first()).toContainText('Acetonas de prueba');
+
+  await page.getByRole('button', { name: 'Editar Acetonas de prueba' }).click();
+  const ficha = page.getByRole('dialog', { name: 'Editar proveedor' });
+  await ficha.getByLabel('Razón social').fill('Acetonas del Sur');
+  await captura(page, 'proveedor-editar');
+  const edicion = page.waitForRequest(
+    (r) => r.method() === 'PATCH' && r.url().includes('/proveedores'),
+  );
+  await ficha.getByRole('button', { name: 'Guardar cambios' }).click();
+  expect((await edicion).postDataJSON()).toMatchObject({
+    razon_social: 'Acetonas del Sur',
+  });
+  await expect(ficha).toBeHidden();
+
   await page.getByRole('button', { name: 'Eliminar Proveedor de prueba' }).click();
   const aviso = page.getByRole('dialog', { name: 'Eliminar proveedor' });
   await expect(aviso).toContainText('todavía tiene saldo');
@@ -1327,7 +1346,7 @@ test('proveedores: tacho con y sin saldo, Excel y PDF del listado', async ({ pag
   await page.keyboard.press('Escape');
   await expect(aviso).toBeHidden();
 
-  await page.getByRole('button', { name: 'Eliminar Proveedor saldado' }).click();
+  await page.getByRole('button', { name: 'Eliminar Acetonas de prueba' }).click();
   const cambio = page.waitForRequest(
     (r) => r.method() === 'PATCH' && r.url().includes('/proveedores'),
   );

@@ -208,12 +208,20 @@ export const TUTORIAL_AVISOS: TutorialDef = {
 };
 
 export const TUTORIAL_FACTURA_PROVEEDOR: TutorialDef = {
-  id: 'novedades-cuentas-proveedores-2026-12-30-tacho',
+  id: 'novedades-cuentas-proveedores-2026-12-30-editar',
   titulo: 'Facturas, ajustes y resumen bancario',
   roles: ['ADMINISTRACION', 'GERENCIA'],
   abrirEn: '/cuentas-proveedores',
   botonEn: ['/cuentas-proveedores'],
   pasos: [
+    {
+      titulo: 'Ordenar y editar',
+      resumen: 'De la A a la Z, y el lápiz para cambiar los datos.',
+      pasos: [
+        'Arriba de la lista elegí «Mayor deuda» o «De la A a la Z». El Excel y el PDF salen en ese orden.',
+        'Tocá el lápiz, al lado del nombre: cambiá nombre, CUIT, contacto o domicilio y guardá.',
+      ],
+    },
     {
       titulo: 'Eliminar un proveedor',
       resumen: 'El tacho, al lado del nombre. Solo si no tiene saldo.',

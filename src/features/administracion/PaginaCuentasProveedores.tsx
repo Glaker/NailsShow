@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  ActionIcon,
   Anchor,
   Badge,
   Button,
@@ -23,6 +24,7 @@ import {
   IconCreditCard,
   IconFileInvoice,
   IconFlag,
+  IconPencil,
   IconPlus,
   IconScale,
   IconUsersGroup,
@@ -31,7 +33,7 @@ import { EncabezadoPagina } from '@/components/EncabezadoPagina';
 import { EliminarProveedor } from '@/features/maestros/EliminarProveedor';
 import { FormularioProveedor } from '@/features/maestros/PaginaProveedores';
 import { Vacio } from '@/components/Vacio';
-import { useProveedores } from '@/lib/consultas';
+import { ROLES_CATALOGO, useProveedores } from '@/lib/consultas';
 import { fecha, fechaISO, desdeCalendario } from '@/lib/formato';
 import {
   discriminaIva,
@@ -104,9 +106,20 @@ export function PaginaCuentasProveedores() {
   const eliminados = new Set(
     (proveedores.data ?? []).filter((p) => !p.activo).map((p) => p.id),
   );
-  const filas = (saldos.data ?? []).filter(
+  const [orden, setOrden] = useState<'SALDO' | 'AZ'>('SALDO');
+  const puedeEditar = useTieneRol(...ROLES_CATALOGO);
+  const [editando, setEditando] = useState<string | null>(null);
+  const enEdicion = (proveedores.data ?? []).find((p) => p.id === editando);
+  const visibles = (saldos.data ?? []).filter(
     (f) => !eliminados.has(f.proveedor_id ?? '') || conSaldo(f.por_empresa),
   );
+  // La base los trae de mayor a menor saldo.
+  const filas =
+    orden === 'AZ'
+      ? [...visibles].sort((a, b) =>
+          (a.razon_social ?? '').localeCompare(b.razon_social ?? '', 'es'),
+        )
+      : visibles;
   const columnas = useColumnasSaldo(filas, LADOS_PROVEEDOR);
   const nombre = (id: string | null) =>
     (proveedores.data ?? []).find((p) => p.id === id)?.razon_social ?? '';
@@ -202,7 +215,37 @@ export function PaginaCuentasProveedores() {
         </Text>
         <FormularioProveedor onListo={() => setNuevo(false)} />
       </Modal>
+      <Modal
+        opened={enEdicion !== undefined}
+        onClose={() => setEditando(null)}
+        title="Editar proveedor"
+        centered
+        size="lg"
+      >
+        {enEdicion ? (
+          <FormularioProveedor
+            key={enEdicion.id}
+            proveedor={enEdicion}
+            onListo={() => setEditando(null)}
+          />
+        ) : null}
+      </Modal>
       <Stack gap="lg">
+        <Group gap="sm" className="no-imprimir">
+          <Text size="sm" fw={600}>
+            Ordenar
+          </Text>
+          <SegmentedControl
+            size="md"
+            aria-label="Ordenar proveedores"
+            value={orden}
+            onChange={(v) => setOrden(v as 'SALDO' | 'AZ')}
+            data={[
+              { value: 'SALDO', label: 'Mayor deuda' },
+              { value: 'AZ', label: 'De la A a la Z' },
+            ]}
+          />
+        </Group>
         {saldos.isLoading ? (
           <Skeleton h={200} />
         ) : saldos.isError ? (
@@ -242,12 +285,26 @@ export function PaginaCuentasProveedores() {
                       <Table.Td fw={600}>
                         <Group gap={4} wrap="nowrap">
                           {f.proveedor_id && !eliminados.has(f.proveedor_id) ? (
-                            <span className="no-imprimir">
+                            <Group gap={0} wrap="nowrap" className="no-imprimir">
+                              {puedeEditar ? (
+                                <ActionIcon
+                                  variant="subtle"
+                                  size={44}
+                                  title="Editar proveedor"
+                                  aria-label={`Editar ${f.razon_social ?? ''}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditando(f.proveedor_id);
+                                  }}
+                                >
+                                  <IconPencil size={20} />
+                                </ActionIcon>
+                              ) : null}
                               <EliminarProveedor
                                 id={f.proveedor_id}
                                 nombre={f.razon_social ?? ''}
                               />
-                            </span>
+                            </Group>
                           ) : null}
                           <span>
                             {f.razon_social}

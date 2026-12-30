@@ -432,7 +432,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
     porRol: {
       ADMINISTRACION: [
         'Tocá un proveedor, o usá «Ir a un proveedor», para ver su cuenta; filtrá por período con «Desde» y «Hasta».',
-        'El tacho, al lado del nombre, elimina un proveedor que no tenga saldo: no aparece más en las listas y sus movimientos quedan guardados. Se recupera en Catálogo, Proveedores, «Ver eliminados». «Excel» y «PDF», arriba, sacan el listado de saldos.',
+        'El lápiz, al lado del nombre, cambia el nombre, el CUIT y los demás datos del proveedor. «Ordenar» pone la lista por mayor deuda o de la A a la Z. El tacho elimina un proveedor que no tenga saldo: no aparece más en las listas y sus movimientos quedan guardados. Se recupera en Catálogo, Proveedores, «Ver eliminados». «Excel» y «PDF», arriba, sacan el listado de saldos.',
         '«Nuevo proveedor» da de alta uno. Queda «sin dictamen» hasta que Dirección Técnica lo apruebe, pero igual podés pagarle y cargarle comprobantes.',
         '«Cargar factura», arriba (también en el inicio de Administración), carga la de cualquier proveedor: elegilo, o dalo de alta con «Nuevo proveedor». Al elegirlo se sugieren tipo, punto de venta, empresa, concepto, vencimiento y alícuota de su última factura: revisalos. El número y los importes van siempre a mano o desde el QR.',
         '«Cargar comprobante», dentro de la cuenta de un proveedor: elegí el tipo (Factura A, B o C, nota de crédito A, B o C, o «Sin factura») y a nombre de quién está (Nail Show, Athene o Virginia), completá punto de venta, número, fecha, «Vence el pago», «Concepto / observación» e importes (neto, alícuota, IVA y otros en facturas A; total en el resto) y tocá «Cargar». Una nota de crédito pide la factura que corrige («Corrige la factura»). «Adjuntar factura (PDF o foto)» lee el QR de ARCA y completa tipo, empresa, punto de venta, número, fecha y total (en un PDF también intenta el neto y el IVA): revisá los datos antes de cargar. Después se ve en la cuenta con «Ver documento».',
@@ -450,7 +450,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
         '«Ajuste acreedor» sube lo que le debemos (corrige un pago) y «Ajuste deudor» lo baja (corrige una factura). «Resumen bancario» carga lo que cobra el banco por la tarjeta.',
         '«Anular» deja sin efecto un pago, un comprobante o un ajuste, con un motivo (mínimo 3 letras).',
         '«Historial» muestra quién cambió cada movimiento y cuándo.',
-        'El tacho, al lado del nombre, elimina un proveedor que no tenga saldo: no aparece más en las listas y sus movimientos quedan guardados. Se recupera en Catálogo, Proveedores, «Ver eliminados». «Excel» y «PDF», arriba, sacan el listado de saldos.',
+        'El lápiz, al lado del nombre, cambia el nombre, el CUIT y los demás datos del proveedor. «Ordenar» pone la lista por mayor deuda o de la A a la Z. El tacho elimina un proveedor que no tenga saldo: no aparece más en las listas y sus movimientos quedan guardados. Se recupera en Catálogo, Proveedores, «Ver eliminados». «Excel» y «PDF», arriba, sacan el listado de saldos.',
         '«Nuevo proveedor» da de alta uno; queda «sin dictamen» hasta que Dirección Técnica lo apruebe.',
       ],
     },
