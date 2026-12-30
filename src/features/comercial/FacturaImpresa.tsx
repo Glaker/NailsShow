@@ -131,6 +131,11 @@ export function FacturaImpresa({
               <p>
                 <span>Condición IVA:</span> {TEXTO_CONDICION[r.condicion_iva]}
               </p>
+              {f.deposito_impreso ? (
+                <p>
+                  <span>Depósito:</span> <b>{f.deposito_impreso}</b>
+                </p>
+              ) : null}
               {nota ? (
                 <p className="factura-asociado">
                   <span>Comprobante asociado:</span>{' '}

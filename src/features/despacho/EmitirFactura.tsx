@@ -5,10 +5,12 @@ import { useIsMutating } from '@tanstack/react-query';
 import { FacturaArca } from '@/features/comercial/FacturaArca';
 import { useTieneRol } from '@/features/auth/sesion';
 import { mensajeError } from '@/lib/consultas';
+import { usePedido } from '@/lib/consultasComercial';
 import { ROLES_FACTURAN } from '@/lib/consultasFacturacion';
 import {
   useDescuentosDePedido,
   useEmitirFacturaX,
+  usePedidoConsumidorFinal,
   useRenglonesPorFacturar,
   type EmisionFacturaX,
   type RenglonPorFacturar,
@@ -22,6 +24,7 @@ import {
 } from './CantidadesPedido';
 import { ConteoNegativos } from './ConteoNegativos';
 import { BotonEmitir, Lineas, type InicialX } from './LineasFactura';
+import { ElegirDeposito, EsConsumidorFinal, useDepositoSalida } from './OpcionesSalida';
 import { PagoSinPedido } from './PagoSinPedido';
 import { SalidasAMano } from './SalidasAMano';
 import { VerFacturaX } from './VerFacturaX';
@@ -120,7 +123,7 @@ const OPCIONES: { tipo: Tipo; nombre: string; detalle: string }[] = [
   {
     tipo: 'X',
     nombre: 'Factura X',
-    detalle: 'Sale mercadería: suma la deuda y baja el stock',
+    detalle: 'Sale mercadería: baja el stock y suma la deuda',
   },
 ];
 
@@ -135,12 +138,14 @@ function FacturaX({
 }) {
   const emitir = useEmitirFacturaX();
   const r = emitir.data;
+  const finalEmitida = emitir.variables?.consumidorFinal;
   const enviar = (e: EmisionFacturaX) => emitir.mutate(e);
   if (r)
     return (
       <>
         <Alert color="estadoAprobado" variant="light" title={`Factura X ${r.numero}`}>
           Total $ {numero(r.total, 2)}. El stock bajó por lo facturado.
+          {finalEmitida ? ' Consumidor final: no suma deuda.' : ''}
         </Alert>
         <VerFacturaX id={r.factura_id} />
         <ConteoNegativos resultado={r} alTerminar={alTerminar} />
@@ -169,6 +174,24 @@ function DesdePedido({
   const [cambios, setCambios] = useState<Cantidades | null>(null);
   const [otros, setOtros] = useState<DescuentosX | null>(null);
   const [libre, setLibre] = useState(false);
+  const [elegido, setElegido] = useState<string | null>(null);
+  const [final, setFinal] = useState(false);
+  const fijo = usePedidoConsumidorFinal(pedidoId).data;
+  const pedido = usePedido(pedidoId);
+  // Como la base: sin depósito en el pedido, sale de Calle 5.
+  const salida = useDepositoSalida(elegido, pedido.data?.deposito_origen_id ?? 'C5');
+  // Sin tocarlo no se manda: lo decide el pedido.
+  const extra = { depositoId: elegido, consumidorFinal: fijo ?? final };
+  const opciones = (
+    <>
+      <ElegirDeposito
+        salida={salida}
+        alElegir={setElegido}
+        deshabilitado={pedido.isLoading}
+      />
+      <EsConsumidorFinal fijo={fijo} valor={final} alCambiar={setFinal} />
+    </>
+  );
   if (renglones.isLoading || propuestos.isLoading) return <Skeleton h={200} />;
   if (renglones.isError || propuestos.isError)
     return (
@@ -183,35 +206,38 @@ function DesdePedido({
   const descuentos = otros ?? propuestos.data!;
   if (libre)
     return (
-      <Lineas
-        pedidoId={pedidoId}
-        enviando={enviando}
-        enviar={enviar}
-        inicial={{
-          canal: 'MAYORISTA',
-          cliente: '',
-          condicion: null,
-          general: Number(descuentos.general) || 0,
-          lineas: Object.entries(van).map(([id, cantidad]) => {
-            const d = descuentos.porProducto[id];
-            const final = lista.find((r) => r.producto_id === id)?.precio_iva ?? 0;
-            const conLista =
-              (d?.lista ?? 0) * (1 - (Number(d?.bonificacion) || 0) / 100) * cantidad;
-            // Lo acordado con el cliente tiene un importe justo: el porcentaje, que va
-            // con dos decimales, no lo da. Ahí va el precio final.
-            const justo =
-              !otros &&
-              !Number(descuentos.general) &&
-              Math.abs(conLista - final * cantidad) >= 0.01;
-            return {
-              producto_id: id,
-              cantidad,
-              precio: justo ? final : (d?.lista ?? 0),
-              bonificacion: justo ? 0 : (d?.bonificacion ?? 0),
-            };
-          }),
-        }}
-      />
+      <Stack gap="md">
+        {opciones}
+        <Lineas
+          pedidoId={pedidoId}
+          enviando={enviando}
+          enviar={(e) => enviar({ ...e, ...extra })}
+          inicial={{
+            canal: 'MAYORISTA',
+            cliente: '',
+            condicion: null,
+            general: Number(descuentos.general) || 0,
+            lineas: Object.entries(van).map(([id, cantidad]) => {
+              const d = descuentos.porProducto[id];
+              const final = lista.find((r) => r.producto_id === id)?.precio_iva ?? 0;
+              const conLista =
+                (d?.lista ?? 0) * (1 - (Number(d?.bonificacion) || 0) / 100) * cantidad;
+              // Lo acordado con el cliente tiene un importe justo: el porcentaje, que va
+              // con dos decimales, no lo da. Ahí va el precio final.
+              const justo =
+                !otros &&
+                !Number(descuentos.general) &&
+                Math.abs(conLista - final * cantidad) >= 0.01;
+              return {
+                producto_id: id,
+                cantidad,
+                precio: justo ? final : (d?.lista ?? 0),
+                bonificacion: justo ? 0 : (d?.bonificacion ?? 0),
+              };
+            }),
+          }}
+        />
+      </Stack>
     );
   return (
     <Stack gap="md">
@@ -224,6 +250,7 @@ function DesdePedido({
       >
         Agregar, cambiar o regalar productos
       </Button>
+      {opciones}
       <CantidadesPedido
         renglones={lista}
         cantidades={cantidades}
@@ -257,6 +284,7 @@ function DesdePedido({
           enviar({
             pedidoId,
             cantidades: van,
+            ...extra,
             ...(otros
               ? {
                   descuentos: {

@@ -294,11 +294,42 @@ await prueba('se corrige con nota por importe', async () => {
   ).j;
   igual(Number(j.importe_total), 100);
 });
-await rechaza('Nail Show no factura por importe', IMPORTE, /factura por productos/, [
-  await pedido(),
+const pn = await pedido();
+await prueba(
+  'Nail Show: por lo que pagó, a cuenta del pedido, sin mover stock',
+  async () => {
+    const [s, d] = [await saldo(), await debe()];
+    const f = (await uno(IMPORTE, [pn, nailshow, 100])).j.factura_id;
+    const h = await hoja(f);
+    if (!/^PAGO A CUENTA DE MERCADERÍA, PEDIDO V-C-/.test(h.c)) throw new Error(h.c);
+    igual([h.t, h.r], [100, null]);
+    await autorizar(f);
+    igual([await saldo(), await debe()], [s, d - 100]);
+  },
+);
+await rechaza('y después no factura además el pedido entero', PREPARAR, /por importe/, [
+  pn,
   nailshow,
-  100,
+  cant(10),
+  null,
 ]);
+await prueba('sin el producto habilitado, por importe tampoco', async () => {
+  const p = await pedido();
+  await db.exec('savepoint y');
+  await db.exec('reset role');
+  await db.exec('set session_replication_role = replica');
+  await q(
+    `update comercial.productos_habilitados set habilitado=false where cuit_emisor='30715187821' and producto_id=$1`,
+    [a],
+  );
+  await db.exec('set session_replication_role = origin');
+  await como('mati@x');
+  let e;
+  await uno(IMPORTE, [p, nailshow, 100]).catch((x) => (e = x.message));
+  await db.exec('rollback to savepoint y');
+  await como('mati@x');
+  if (!/no puede facturar: 101/.test(e ?? '')) throw new Error(e ?? 'la dejó pasar');
+});
 await rechaza('importe con más de dos decimales', IMPORTE, /cuánto pagó/, [
   await pedido(),
   athene,

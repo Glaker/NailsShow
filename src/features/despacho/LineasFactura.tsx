@@ -13,11 +13,12 @@ import {
   Text,
 } from '@mantine/core';
 import { IconGift, IconPlus, IconTrash } from '@tabler/icons-react';
-import { useDepositos, useProductos } from '@/lib/consultas';
+import { useProductos } from '@/lib/consultas';
 import { useClientes } from '@/lib/consultasFacturacion';
 import type { Canal, EmisionFacturaX } from '@/lib/consultasDespacho';
 import { FORMAS_PAGO, useListaMayorista } from '@/lib/consultasVentas';
 import { numero } from '@/lib/formato';
+import { ElegirDeposito, EsConsumidorFinal, useDepositoSalida } from './OpcionesSalida';
 import { SalidasAMano } from './SalidasAMano';
 
 interface Envio {
@@ -65,11 +66,9 @@ export interface InicialX {
   condicion: string | null;
   general?: number;
   depositoId?: string;
+  consumidorFinal?: boolean;
   lineas: Omit<Linea, 'clave'>[];
 }
-
-/** De dónde puede salir una X sin pedido. La base lo vuelve a controlar. */
-const SALEN_DE = ['PTF', 'BER', 'C5'];
 
 /** Los productos de una X, a elección: sin pedido, o los que salen de verdad de uno. */
 export function Lineas({
@@ -91,13 +90,11 @@ export function Lineas({
   const productos = useProductos();
   const clientes = useClientes();
   const precios = useListaMayorista();
-  const depositos = (useDepositos().data ?? []).filter((d) =>
-    SALEN_DE.includes(d.numero),
-  );
   const [elegido, setElegido] = useState<string | null>(inicial?.depositoId ?? null);
   // Berna, si no se elige otro.
-  const deposito =
-    depositos.find((d) => d.id === elegido) ?? depositos.find((d) => d.numero === 'BER');
+  const salida = useDepositoSalida(elegido, 'BER');
+  // Con el cliente ya elegido afuera, es siempre una venta de mostrador.
+  const [final, setFinal] = useState(para ? true : (inicial?.consumidorFinal ?? false));
   const [canal, setCanal] = useState<Canal>(inicial?.canal ?? 'MAYORISTA');
   const [cliente, setCliente] = useState(inicial?.cliente ?? '');
   const [condicion, setCondicion] = useState<string | null>(inicial?.condicion ?? null);
@@ -181,14 +178,7 @@ export function Lineas({
                 onChange={setCliente}
               />
             )}
-            <Select
-              size="md"
-              label="Sale del depósito"
-              data={depositos.map((d) => ({ value: d.id, label: d.nombre }))}
-              allowDeselect={false}
-              value={deposito?.id ?? null}
-              onChange={setElegido}
-            />
+            <ElegirDeposito salida={salida} alElegir={setElegido} />
             <Select
               size="md"
               label="Condición de venta (opcional)"
@@ -198,6 +188,7 @@ export function Lineas({
               onChange={setCondicion}
             />
           </SimpleGrid>
+          {para ? null : <EsConsumidorFinal valor={final} alCambiar={setFinal} />}
         </>
       )}
       <Select
@@ -357,7 +348,7 @@ export function Lineas({
         nota={nota}
         texto={texto}
         falta={
-          !pedidoId && !para && !cliente.trim()
+          !pedidoId && !para && !final && !cliente.trim()
             ? 'Falta el cliente.'
             : lineas.length === 0
               ? 'Agregá al menos un producto.'
@@ -374,17 +365,25 @@ export function Lineas({
           }));
           const bonificacionGeneral = Number(general) || 0;
           if (pedidoId)
-            return enviar({ pedidoId, bonificacionGeneral, renglones }, total);
+            return enviar(
+              {
+                pedidoId,
+                bonificacionGeneral,
+                renglones,
+              },
+              total,
+            );
           const homonimos = (clientes.data ?? []).filter(
             (c) => c.razon_social === cliente.trim(),
           );
           enviar(
             {
               canal,
-              depositoId: deposito?.id ?? null,
+              depositoId: salida.id,
+              consumidorFinal: final,
               // Con dos clientes del mismo nombre no se adivina: va solo el nombre.
               clienteId: para?.id ?? (homonimos.length === 1 ? homonimos[0]!.id : null),
-              cliente: para?.nombre ?? cliente.trim(),
+              cliente: para?.nombre ?? (cliente.trim() || 'Consumidor final'),
               condicionVenta: condicion ?? '',
               bonificacionGeneral,
               renglones,

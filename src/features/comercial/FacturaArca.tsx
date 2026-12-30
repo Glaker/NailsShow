@@ -32,13 +32,18 @@ import {
   useFacturadoEmisores,
   useFacturasDePedido,
 } from '@/lib/consultasFacturacion';
-import { useEmitirFacturaX, useRenglonesPorFacturar } from '@/lib/consultasDespacho';
+import {
+  useEmitirFacturaX,
+  usePedidoConsumidorFinal,
+  useRenglonesPorFacturar,
+} from '@/lib/consultasDespacho';
 import { ConteoNegativos } from '@/features/despacho/ConteoNegativos';
 import {
   CantidadesPedido,
   elegidas,
   type Cantidades,
 } from '@/features/despacho/CantidadesPedido';
+import { ElegirDeposito, useDepositoSalida } from '@/features/despacho/OpcionesSalida';
 import { AvisoTope } from './Emisores';
 import { CambioProductos, confirmadoParaFacturar, faltaCliente } from './CambioProductos';
 import { Recibo, type PagoVerificado } from './Recibo';
@@ -82,6 +87,9 @@ export function FacturaArca({
   const emitir = useEmitirFactura();
   const emitirX = useEmitirFacturaX();
   const [mostrador, setMostrador] = useState(false);
+  const fijo = usePedidoConsumidorFinal(pedidoId).data;
+  const [deposito, setDeposito] = useState<string | null>(null);
+  const salida = useDepositoSalida(deposito, pedido?.deposito_origen_id ?? 'C5');
   const resolver = useResolverCambio();
   const asociar = useAsociarComprobante();
   const [tocado, setEmisorElegido] = useState<string | null>(null);
@@ -184,9 +192,9 @@ export function FacturaArca({
   // Con la de productos ya hecha, otro pago va por importe o con recibo.
   const elegibles = autorizada ? vigentes.filter((e) => e === athene) : vigentes;
   // Athene no lleva productos: solo el concepto y lo que pagó el cliente.
-  const porImporte = deVenta && !pendiente && emisor?.cuit_emisor === CUIT_ATHENE;
+  const esAthene = deVenta && !pendiente && emisor?.cuit_emisor === CUIT_ATHENE;
   const pago = Number(importe) || 0;
-  const datos = pendiente || porImporte ? undefined : cambio.data;
+  const datos = pendiente || esAthene ? undefined : cambio.data;
   const esperaCliente = datos ? faltaCliente(datos) : false;
   const confirmado = datos ? confirmadoParaFacturar(datos) : undefined;
 
@@ -199,6 +207,17 @@ export function FacturaArca({
         precio_iva: r.subtotal / r.cantidad,
       }))
     : (porFacturar.data ?? []);
+  const delPedido = lineas.reduce((t, x) => t + x.pedido * x.precio_iva, 0);
+  // Las demás empresas facturan los productos, salvo que el pago no sea justo por
+  // el pedido entero: ahí va por lo que pagó (D-nailshow-importe-1).
+  const porImporte =
+    esAthene ||
+    (deVenta &&
+      !pendiente &&
+      !!emisor &&
+      (yaPagadas.some((f) => f.cuit_emisor === emisor.cuit_emisor) ||
+        (!!verificado &&
+          (!!autorizada || Math.abs(verificado.importe - delPedido) >= 0.01))));
   const cantidades =
     cambios ?? Object.fromEntries(lineas.map((x) => [x.producto_id, x.pedido]));
   // Al cambiar los productos con el cliente, lo escrito para los de antes no cuenta.
@@ -227,7 +246,7 @@ export function FacturaArca({
       faltas.push('hay productos sin precio');
     if (!emisor) faltas.push('elegí a nombre de quién');
     if (porImporte && pago <= 0) faltas.push('poné cuánto pagó el cliente');
-    if (deVenta && emisor && !porImporte && !datos) faltas.push('leyendo los productos');
+    if (deVenta && emisor && !esAthene && !datos) faltas.push('leyendo los productos');
     if (esperaCliente) faltas.push('falta que el cliente confirme los productos');
     else if (deVenta && !porImporte && Object.keys(van).length === 0)
       faltas.push('poné la cantidad de al menos un producto');
@@ -251,12 +270,18 @@ export function FacturaArca({
       .filter((q) => q.pedido > q.facturado)
       .map((q) => [q.producto_id, q.pedido - q.facturado]),
   );
-  const conStock = porImporte && mostrador && !x;
+  const final = fijo === true || (esAthene && mostrador);
+  const conStock = esAthene && mostrador && !x;
   const enviar = async () => {
     // La X primero: si el stock no se puede mover, no sale una factura real.
     if (conStock)
       try {
-        await emitirX.mutateAsync({ pedidoId, cantidades: sinSalir });
+        await emitirX.mutateAsync({
+          pedidoId,
+          cantidades: sinSalir,
+          depositoId: salida.id,
+          consumidorFinal: true,
+        });
       } catch {
         return;
       }
@@ -265,9 +290,14 @@ export function FacturaArca({
       // La pendiente ya tiene su emisor y sus cantidades.
       emisorId: pendiente ? null : (emisor?.id ?? null),
       ...(porImporte
-        ? { importe: pago, ...(repetido && { otroPago: true }) }
+        ? {
+            importe: pago,
+            ...(repetido && { otroPago: true }),
+            ...(final && { consumidorFinal: true }),
+          }
         : deVenta && !pendiente && { cantidades: van }),
       ...(!pendiente && { fecha }),
+      ...(deVenta && !pendiente && { depositoId: salida.id }),
       // La que quedó en curso puede ser de otro pago: por otro importe no se anota.
       ...(verificado &&
         (!pendiente || Number(pendiente.importe_total) === verificado.importe) && {
@@ -275,8 +305,9 @@ export function FacturaArca({
         }),
     });
   };
-  const delPedido = lineas.reduce((t, x) => t + x.pedido * x.precio_iva, 0);
-  const pagado = yaPagadas.reduce((t, f) => t + Number(f.importe_total), 0);
+  const pagado =
+    yaPagadas.reduce((t, f) => t + Number(f.importe_total), 0) +
+    Number(autorizada?.importe_total ?? 0);
   const repetido = porImporte && yaPagadas.some((f) => Number(f.importe_total) === pago);
   const total = porImporte
     ? pago
@@ -386,17 +417,6 @@ export function FacturaArca({
         </Stack>
       </Alert>
     ) : null;
-  if (autorizada && !pendiente && !porImporte && verificado)
-    return (
-      <Stack gap="md">
-        {yaHecha}
-        <Text size="sm">
-          El pedido ya tiene la {nombreComprobante(autorizada)}{' '}
-          {numeroComprobante(autorizada)}, y de esta empresa va una por pedido. Si este es
-          otro pago, volvé y elegí el pedido que corresponde.
-        </Text>
-      </Stack>
-    );
   if (autorizada && !pendiente && !porImporte)
     return (
       <Stack gap="md">
@@ -464,7 +484,20 @@ export function FacturaArca({
             value={fecha}
             onChange={(e) => setFechaElegida(e.currentTarget.value)}
           />
-          {porImporte ? (
+          {deVenta ? (
+            <ElegirDeposito
+              salida={salida}
+              alElegir={setDeposito}
+              // Con la X ya hecha, es el de la X.
+              deshabilitado={emitir.isPending || emitirX.isPending || Boolean(x)}
+              detalle={
+                conStock
+                  ? 'De acá baja el stock, y sale en la factura.'
+                  : 'Sale en la factura. El stock lo baja la X.'
+              }
+            />
+          ) : null}
+          {porImporte && !esperaCliente ? (
             <>
               <NumberInput
                 size="lg"
@@ -486,7 +519,7 @@ export function FacturaArca({
                 <Alert color="estadoEnAnalisis" variant="light">
                   El stock ya bajó con la X {x.numero}. Falta solo la factura.
                 </Alert>
-              ) : Object.keys(sinSalir).length > 0 ? (
+              ) : esAthene && fijo !== false && Object.keys(sinSalir).length > 0 ? (
                 <Checkbox
                   size="md"
                   label="Consumidor final (descuenta stock)"
@@ -501,7 +534,7 @@ export function FacturaArca({
                 {pagado > 0 ? (
                   <>
                     {' '}
-                    · ya facturado por importe: <b>$ {numero(pagado, 2)}</b>
+                    · ya facturado: <b>$ {numero(pagado, 2)}</b>
                   </>
                 ) : null}
               </Text>
@@ -512,10 +545,15 @@ export function FacturaArca({
                 </Text>
               ) : null}
               <Text size="sm" c="dimmed">
-                La factura lleva un solo concepto, PRODUCTOS DE BELLEZA PARA UÑAS, sin
-                productos. Al autorizarla ARCA, baja la deuda del cliente por ese importe
-                {conStock ? 'y baja el stock' : 'y no mueve stock'}. Por el mismo pago no
-                cargues además un recibo.
+                La factura lleva un solo concepto,{' '}
+                {esAthene
+                  ? 'PRODUCTOS DE BELLEZA PARA UÑAS'
+                  : `PAGO A CUENTA DE MERCADERÍA, PEDIDO ${pedido.numero}`}
+                , sin productos.{' '}
+                {final
+                  ? `Es a consumidor final: no toca la cuenta del cliente${conStock ? ', y baja el stock con la X' : ''}.`
+                  : 'Al autorizarla ARCA, baja la deuda del cliente por ese importe y no mueve stock.'}{' '}
+                Por el mismo pago no cargues además un recibo.
               </Text>
             </>
           ) : deVenta && emisor && datos && esperaCliente ? (

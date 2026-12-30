@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Alert, Anchor, Button, Group, Skeleton } from '@mantine/core';
 import { IconPrinter } from '@tabler/icons-react';
 import { mensajeError } from '@/lib/consultas';
-import { useReciboParaImprimir } from '@/lib/consultasAdministracion';
+import { nombreTipoCobro, useReciboParaImprimir } from '@/lib/consultasAdministracion';
 import type { EmisorX } from '@/lib/consultasDespacho';
 import {
   TEXTO_CONDICION,
@@ -81,6 +81,11 @@ export function HojaRecibo({ recibo: k }: { recibo: Recibo }) {
           {r.condicion_iva ? (
             <p>
               <span>Condición IVA:</span> {TEXTO_CONDICION[r.condicion_iva]}
+            </p>
+          ) : null}
+          {nombreTipoCobro(k.medio) ? (
+            <p>
+              <span>Tipo de cobro:</span> <b>{nombreTipoCobro(k.medio)}</b>
             </p>
           ) : null}
         </div>

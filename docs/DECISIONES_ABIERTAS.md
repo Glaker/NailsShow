@@ -3014,9 +3014,57 @@ formas: el pago de un pedido (como hasta ahora) y el pago a la cuenta del client
   como comprobante del cliente; guardan los datos del cliente y de quien emite ese día.
 - **Consumidor final (descuenta stock)**, en Athene: salen la X, que baja el stock, y la factura
   por el mismo total. La X va primero: si ARCA rechaza, se reintenta solo la factura.
-- La X sin pedido elige Fábrica, Berna o Calle 5.
+- La X, con o sin pedido, elige Fábrica, Berna o Calle 5.
 
 **A confirmar con el estudio contable.** El texto del anticipo de Nail Show, y que al facturar
 después ese pedido se descuente lo ya facturado como anticipo.
 
 Migración `20261230100000`. Prueba: `probar_pago_sin_pedido.mjs`.
+
+## Rama consumidor-final (número definitivo al integrar en main)
+
+### D-consumidor-final-1 · Consumidor final paga en el momento — adoptada 2026-12-30
+
+**Pedido del codirector técnico.** El consumidor final paga en el momento y no siempre es un
+cliente mayorista: no debe subir ni bajar ninguna deuda.
+
+- La X (con o sin pedido) tiene la casilla «Consumidor final: paga en el momento»: baja el stock y
+  no suma deuda. Sin pedido, el cliente puede quedar vacío.
+- En Athene, con «Consumidor final (descuenta stock)», ni la X ni la factura tocan la cuenta.
+- Si la X ya estaba hecha, sin pedido se marca «La X ya está hecha: falta solo la factura».
+- Si el pedido salió entero como consumidor final, su factura A o B no baja deuda y no lleva
+  recibo. Las notas de crédito o débito siguen a su factura.
+- Un pedido va entero a la cuenta o entero a consumidor final: con ventas o pagos ya cargados de
+  un lado no se pasa al otro, y al corregir la X se conserva.
+- Toda factura elige el depósito (Fábrica, Berna o Calle 5) y lo lleva impreso; en un pedido viene
+  el suyo. La X baja el stock de ahí, y lo reservado en otro queda libre. En la A o B es informativo
+  (`facturas.deposito_id`): el stock lo baja la X.
+
+Migración `20261230150000`. Pruebas: `probar_pago_sin_pedido.mjs` y `probar_factura_concepto.mjs`.
+
+### D-nailshow-importe-1 · Nail Show factura lo que pagó el cliente — adoptada 2026-12-30
+
+**Pedido del codirector técnico.** Desde «Cargar comprobante», la factura de Nail Show sale por el
+pago y no por el total del pedido.
+
+- Concepto «PAGO A CUENTA DE MERCADERÍA, PEDIDO V-…». Si pagó justo el total, sale con los
+  productos. Puede haber una por cada pago.
+- Los productos del pedido tienen que estar habilitados para Nail Show, como antes.
+- Después de facturar así, lo que falta del pedido también va por importe.
+
+**A confirmar con el estudio contable.** El texto del concepto, y que Nail Show facture por importe
+sin detallar productos.
+
+Migración `20261230150000`. Pruebas: `probar_pago_sin_pedido.mjs` y `probar_factura_concepto.mjs`.
+
+### D-tipo-de-cobro-1 · El recibo dice cómo se cobró — adoptada 2026-12-30
+
+**Pedido del codirector técnico.** Al hacer un recibo hay que elegir el tipo de cobro, que sale
+impreso y se ve en la cuenta.
+
+- **Transferencia**: la más común, también a Pago Fácil.
+- **Depósito**: efectivo depositado en el banco en nuestra cuenta. Conviene hacerlo desde
+  «Cargar comprobante», con la foto del papel.
+- **Efectivo pesos**: solo pagos en efectivo.
+
+Migración `20261230150000`. Pruebas: `probar_pago_sin_pedido.mjs` y `probar_factura_concepto.mjs`.

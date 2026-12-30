@@ -3595,9 +3595,12 @@ export type Database = {
           comprobante: string
           concepto: string | null
           concepto_impreso: string | null
+          consumidor_final: boolean
           creado_en: string
           cuit_emisor: string
           deposito_devolucion_id: string | null
+          deposito_id: string | null
+          deposito_impreso: string | null
           emisor_datos: NonNullable<Json>
           emitida_por: string
           es_pago: boolean
@@ -3636,9 +3639,12 @@ export type Database = {
           comprobante?: string
           concepto?: string | null
           concepto_impreso?: string | null
+          consumidor_final?: boolean
           creado_en?: string
           cuit_emisor: string
           deposito_devolucion_id?: string | null
+          deposito_id?: string | null
+          deposito_impreso?: string | null
           emisor_datos: NonNullable<Json>
           emitida_por?: string
           es_pago?: boolean
@@ -3676,9 +3682,12 @@ export type Database = {
           comprobante?: string
           concepto?: string | null
           concepto_impreso?: string | null
+          consumidor_final?: boolean
           creado_en?: string
           cuit_emisor?: string
           deposito_devolucion_id?: string | null
+          deposito_id?: string | null
+          deposito_impreso?: string | null
           emisor_datos?: NonNullable<Json>
           emitida_por?: string
           es_pago?: boolean
@@ -3856,6 +3865,7 @@ export type Database = {
           cliente_id: string | null
           comprobante: string
           concepto: string | null
+          consumidor_final: boolean
           deposito_id: string
           emisor_cuit: string
           es_pago: boolean
@@ -3882,6 +3892,7 @@ export type Database = {
           cliente_id?: string | null
           comprobante?: string
           concepto?: string | null
+          consumidor_final?: boolean
           deposito_id: string
           emisor_cuit?: string
           es_pago?: boolean
@@ -3907,6 +3918,7 @@ export type Database = {
           cliente_id?: string | null
           comprobante?: string
           concepto?: string | null
+          consumidor_final?: boolean
           deposito_id?: string
           emisor_cuit?: string
           es_pago?: boolean
@@ -11614,6 +11626,7 @@ export type Database = {
           p_cliente?: string
           p_cliente_id?: string
           p_condicion_venta?: string
+          p_consumidor_final?: boolean
           p_deposito_id?: string
           p_pedido_id?: string
           p_renglones?: Json
@@ -11817,11 +11830,19 @@ export type Database = {
         Args: { p_cantidades: Json; p_pedido_id: string }
         Returns: undefined
       }
+      fn_fijar_deposito_factura: {
+        Args: { p_deposito_id: string }
+        Returns: undefined
+      }
       fn_general_de_pedido: { Args: { p_pedido_id: string }; Returns: number }
       fn_hay_x: { Args: { p_pedido_id: string }; Returns: boolean }
       fn_ingresar_devolucion: {
         Args: { p_nota_id: string }
         Returns: undefined
+      }
+      fn_pedido_consumidor_final: {
+        Args: { p_pedido_id: string }
+        Returns: boolean
       }
       fn_precios_del_pedido: {
         Args: { p_pedido_id: string }
@@ -12102,6 +12123,8 @@ export type Database = {
       preparar_factura_pago: {
         Args: {
           p_cliente_id: string
+          p_consumidor_final?: boolean
+          p_deposito_id?: string
           p_emisor_id: string
           p_fecha?: string
           p_importe: number
@@ -12112,6 +12135,8 @@ export type Database = {
       preparar_factura_venta: {
         Args: {
           p_cantidades: Json
+          p_consumidor_final?: boolean
+          p_deposito_id?: string
           p_emisor_id: string
           p_fecha?: string
           p_importe?: number
@@ -12166,6 +12191,7 @@ export type Database = {
         Args: {
           p_fuera_del_saldo?: boolean
           p_id: string
+          p_medio?: string
           p_observacion?: string
         }
         Returns: Json
@@ -12241,6 +12267,7 @@ export type Database = {
           p_fecha?: string
           p_fuera_del_saldo?: boolean
           p_importe?: number
+          p_medio?: string
           p_observacion?: string
           p_pedido_id?: string
         }
@@ -12543,6 +12570,7 @@ export type Database = {
         | "CHEQUE"
         | "TARJETA"
         | "OTRO"
+        | "DEPOSITO"
       metodo_costeo_enum: "PEPS" | "PPP" | "ESTANDAR"
       motivo_ajuste_enum:
         | "ROTURA"
@@ -17046,6 +17074,7 @@ export const Constants = {
         "CHEQUE",
         "TARJETA",
         "OTRO",
+        "DEPOSITO",
       ],
       metodo_costeo_enum: ["PEPS", "PPP", "ESTANDAR"],
       motivo_ajuste_enum: [

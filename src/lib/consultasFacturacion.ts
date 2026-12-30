@@ -622,6 +622,8 @@ export function useEmitirFactura() {
       fecha,
       importe,
       otroPago,
+      consumidorFinal,
+      depositoId,
       comprobanteId,
     }: {
       pedidoId?: string;
@@ -636,6 +638,10 @@ export function useEmitirFactura() {
       importe?: number;
       /** Confirmado: es otro pago, por el mismo importe que uno ya facturado. */
       otroPago?: boolean;
+      /** Pagó en el momento: no mueve su cuenta (D-consumidor-final-1). */
+      consumidorFinal?: boolean;
+      /** De dónde sale: va impreso. El stock lo baja la X. */
+      depositoId?: string | null;
       /** El comprobante con que pagó: queda anotado qué factura se hizo. */
       comprobanteId?: string;
     }) => {
@@ -646,6 +652,8 @@ export function useEmitirFactura() {
         ...(fecha && { fecha }),
         ...(importe && { importe }),
         ...(otroPago && { otro_pago: true }),
+        ...(consumidorFinal && { consumidor_final: true }),
+        ...(depositoId && { deposito_id: depositoId }),
       });
       if (comprobanteId && r.estado === 'AUTORIZADA')
         await anotarEnComprobante(comprobanteId, r.factura_id);
