@@ -24,7 +24,9 @@ export function EncabezadoPagina({ titulo, descripcion, acciones }: Props) {
         ) : null}
       </Stack>
       <Group gap="sm">
-        <BotonAyuda titulo={titulo} />
+        <div className="no-imprimir" style={{ display: 'contents' }}>
+          <BotonAyuda titulo={titulo} />
+        </div>
         {acciones ? <Box>{acciones}</Box> : null}
       </Group>
     </Group>

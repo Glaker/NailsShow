@@ -61,7 +61,12 @@ import {
 } from './compartidos';
 import { EstadoConciliacion, ModalConciliar } from './Conciliar';
 import { DesgloseSaldo, ModalSaldoInicial } from './SaldoInicial';
-import { LADOS_CLIENTE, SaldoPorEmpresa, useColumnasSaldo } from './SaldosEmpresa';
+import {
+  ExportarCuentas,
+  LADOS_CLIENTE,
+  SaldoPorEmpresa,
+  useColumnasSaldo,
+} from './SaldosEmpresa';
 
 /**
  * Cuenta corriente de clientes (§3 del documento de Administración):
@@ -91,17 +96,48 @@ export function PaginaCuentasClientes() {
       <EncabezadoPagina
         titulo="Cuentas corrientes de clientes"
         acciones={
-          <Select
-            placeholder="Ir a un cliente"
-            searchable
-            w={280}
-            data={(clientes.data ?? []).map((c) => ({
-              value: c.id,
-              label: c.razon_social,
-            }))}
-            value={elegido}
-            onChange={(id) => abrir(id)}
-          />
+          <Group gap="sm">
+            <ExportarCuentas
+              de="clientes"
+              encabezados={[
+                'Cliente',
+                ...columnas.excel.encabezados,
+                'A/B hasta 30 días',
+                'A/B 31 a 60',
+                'A/B 61 a 90',
+                'A/B más de 90',
+                'Cobrado sin imputar',
+              ]}
+              filas={
+                filas.length === 0
+                  ? []
+                  : [
+                      ...filas.map((f, i) => [
+                        f.razon_social,
+                        ...columnas.excel.celdas(i),
+                        Number(f.a_30 ?? 0),
+                        Number(f.a_60 ?? 0),
+                        Number(f.a_90 ?? 0),
+                        Number(f.mas_90 ?? 0),
+                        Number(f.cobrado_sin_imputar ?? 0),
+                      ]),
+                      ['Total', ...columnas.excel.total],
+                    ]
+              }
+            />
+            <Select
+              className="no-imprimir"
+              placeholder="Ir a un cliente"
+              searchable
+              w={280}
+              data={(clientes.data ?? []).map((c) => ({
+                value: c.id,
+                label: c.razon_social,
+              }))}
+              value={elegido}
+              onChange={(id) => abrir(id)}
+            />
+          </Group>
         }
       />
       <Stack gap="md">
@@ -110,7 +146,7 @@ export function PaginaCuentasClientes() {
             Las facturas de homologación no son fiscales: no cuentan en los saldos.
           </Alert>
         ) : null}
-        <Text size="sm" c="dimmed">
+        <Text size="sm" c="dimmed" className="no-imprimir">
           Tocá un saldo para ver de dónde sale. Lo de antes del 24/12/2026 entra como
           «Saldo inicial»; desde ese día suman las facturas, las notas y los cobros.
         </Text>
@@ -153,6 +189,7 @@ export function PaginaCuentasClientes() {
           </Paper>
         ) : (
           <Paper
+            className="cuentas-listado"
             withBorder
             style={{ borderColor: 'var(--superficie-borde)', overflow: 'hidden' }}
           >

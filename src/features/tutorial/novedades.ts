@@ -208,12 +208,37 @@ export const TUTORIAL_AVISOS: TutorialDef = {
 };
 
 export const TUTORIAL_FACTURA_PROVEEDOR: TutorialDef = {
-  id: 'novedades-cuentas-proveedores-2026-12-29',
+  id: 'novedades-cuentas-proveedores-2026-12-30-editar',
   titulo: 'Facturas, ajustes y resumen bancario',
   roles: ['ADMINISTRACION', 'GERENCIA'],
   abrirEn: '/cuentas-proveedores',
   botonEn: ['/cuentas-proveedores'],
   pasos: [
+    {
+      titulo: 'Ordenar y editar',
+      resumen: 'De la A a la Z, y el lápiz para cambiar los datos.',
+      pasos: [
+        'Arriba de la lista elegí «Mayor deuda» o «De la A a la Z». El Excel y el PDF salen en ese orden.',
+        'Tocá el lápiz, al lado del nombre: cambiá nombre, CUIT, contacto o domicilio y guardá.',
+      ],
+    },
+    {
+      titulo: 'Eliminar un proveedor',
+      resumen: 'El tacho, al lado del nombre. Solo si no tiene saldo.',
+      pasos: [
+        'Tocá el tacho y confirmá: deja de aparecer en las listas.',
+        'Si tiene saldo, primero registrá el pago o hacé un ajuste hasta dejarlo en cero.',
+        'Sus facturas y pagos quedan guardados. Se recupera en Catálogo, Proveedores, «Ver eliminados».',
+      ],
+    },
+    {
+      titulo: 'Listado en Excel o PDF',
+      resumen: 'Todos los saldos, con el total. También está en las cuentas de clientes.',
+      pasos: [
+        'Tocá «Excel», arriba: se descarga el archivo.',
+        'O tocá «PDF» y, en la ventana de impresión, elegí «Guardar como PDF».',
+      ],
+    },
     {
       titulo: 'Elegir el proveedor',
       resumen: 'Se carga la factura de cualquiera, haya o no una recepción.',

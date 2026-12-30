@@ -1,4 +1,7 @@
 import { Anchor, Box, Button, Group, Stack, Table, Text } from '@mantine/core';
+import { Exportar } from '@/components/Exportar';
+import { fecha, fechaISO } from '@/lib/formato';
+import type { Celda } from '@/lib/xlsx';
 import {
   pesos,
   saldosPorEmpresa,
@@ -54,7 +57,32 @@ export function useColumnasSaldo(filas: { por_empresa: unknown }[], lados: Lados
   const valor = (d: PorEmpresa, k: string) => r2(Number(d[k] ?? 0));
   const totales = datos.map((d) => dosLados(columnas.map((k) => valor(d, k))));
 
+  // En el Excel cada empresa va en dos columnas: así todo es número y sin signo.
+  const dos = (v: number): Celda[] => [v > 0 ? v : null, v < 0 ? -v : null];
   return {
+    excel: {
+      encabezados: [
+        ...columnas.flatMap((k) => [
+          `${nombre(k)}: ${lados.debe.toLowerCase()}`,
+          `${nombre(k)}: ${lados.favor.toLowerCase()}`,
+        ]),
+        `Total: ${lados.debe.toLowerCase()}`,
+        `Total: ${lados.favor.toLowerCase()}`,
+      ],
+      celdas: (i: number): Celda[] => [
+        ...columnas.flatMap((k) => dos(valor(datos[i]!, k))),
+        totales[i]!.debe,
+        totales[i]!.favor,
+      ],
+      total: [
+        ...columnas.flatMap((k) => {
+          const t = dosLados(datos.map((d) => valor(d, k)));
+          return [t.debe, t.favor];
+        }),
+        suma(totales.map((t) => t.debe)),
+        suma(totales.map((t) => t.favor)),
+      ] as Celda[],
+    },
     encabezado: (
       <>
         {columnas.map((k) => (
@@ -127,6 +155,42 @@ export function useColumnasSaldo(filas: { por_empresa: unknown }[], lados: Lados
       </>
     ),
   };
+}
+
+/** El listado de saldos en Excel, o en PDF (la tabla de la pantalla, apaisada). */
+export function ExportarCuentas({
+  de,
+  encabezados,
+  filas,
+}: {
+  de: 'proveedores' | 'clientes';
+  encabezados: string[];
+  filas: Celda[][];
+}) {
+  const hoy = fechaISO(new Date());
+  return (
+    <>
+      <style>{`@media print {
+        @page { size: A4 landscape; margin: 8mm; }
+        .cuentas-listado { border: 0 !important; overflow: visible !important; }
+        .cuentas-listado * { min-width: 0 !important; overflow: visible !important; }
+        .cuentas-listado table { width: 100%; font-size: 8.5px; }
+        .cuentas-listado th, .cuentas-listado td { padding: 3px 4px !important; }
+        .cuentas-listado table * { font-size: 8.5px !important; line-height: 1.3; color: #000 !important; }
+        .cuentas-listado button { padding: 0 !important; }
+        .cuentas-listado tr { break-inside: avoid; }
+        .cuentas-listado tfoot { display: table-row-group; }
+      }`}</style>
+      <span className="solo-impresion" style={{ display: 'none' }}>
+        Saldos al {fecha(hoy)}
+      </span>
+      <Exportar
+        archivo={`cuentas_corrientes_${de}_${hoy}`}
+        encabezados={encabezados}
+        filas={filas}
+      />
+    </>
+  );
 }
 
 /**

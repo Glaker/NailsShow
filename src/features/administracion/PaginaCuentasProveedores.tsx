@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  ActionIcon,
   Anchor,
   Badge,
   Button,
@@ -23,14 +24,16 @@ import {
   IconCreditCard,
   IconFileInvoice,
   IconFlag,
+  IconPencil,
   IconPlus,
   IconScale,
   IconUsersGroup,
 } from '@tabler/icons-react';
 import { EncabezadoPagina } from '@/components/EncabezadoPagina';
+import { EliminarProveedor } from '@/features/maestros/EliminarProveedor';
 import { FormularioProveedor } from '@/features/maestros/PaginaProveedores';
 import { Vacio } from '@/components/Vacio';
-import { useProveedores } from '@/lib/consultas';
+import { ROLES_CATALOGO, useProveedores } from '@/lib/consultas';
 import { fecha, fechaISO, desdeCalendario } from '@/lib/formato';
 import {
   discriminaIva,
@@ -43,6 +46,7 @@ import {
   type TipoComprobanteProveedor,
 } from '@/lib/consultasCompras';
 import {
+  conSaldo,
   pesos,
   periodoCuenta,
   saldoCorrido,
@@ -69,7 +73,12 @@ import {
 } from './compartidos';
 import { EstadoConciliacion, ModalConciliar } from './Conciliar';
 import { DesgloseSaldo, ModalSaldoInicial } from './SaldoInicial';
-import { LADOS_PROVEEDOR, SaldoPorEmpresa, useColumnasSaldo } from './SaldosEmpresa';
+import {
+  ExportarCuentas,
+  LADOS_PROVEEDOR,
+  SaldoPorEmpresa,
+  useColumnasSaldo,
+} from './SaldosEmpresa';
 import { AdjuntarComprobante, ModalDocumento } from './DocumentoComprobante';
 import { ModalAjuste, ModalResumenBancario, SelectorProveedor } from './AjustesProveedor';
 import { leerDocumento, type DocumentoLeido } from '@/lib/comprobanteCompra';
@@ -93,7 +102,24 @@ export function PaginaCuentasProveedores() {
   const [cargar, setCargar] = useState(false);
   const [otro, setOtro] = useState<'RESUMEN' | TipoAjuste | null>(null);
   const administra = useTieneRol('ADMINISTRACION', 'GERENCIA');
-  const filas = saldos.data ?? [];
+  // Uno eliminado sale de la lista, salvo que después le quede algún saldo.
+  const eliminados = new Set(
+    (proveedores.data ?? []).filter((p) => !p.activo).map((p) => p.id),
+  );
+  const [orden, setOrden] = useState<'SALDO' | 'AZ'>('SALDO');
+  const puedeEditar = useTieneRol(...ROLES_CATALOGO);
+  const [editando, setEditando] = useState<string | null>(null);
+  const enEdicion = (proveedores.data ?? []).find((p) => p.id === editando);
+  const visibles = (saldos.data ?? []).filter(
+    (f) => !eliminados.has(f.proveedor_id ?? '') || conSaldo(f.por_empresa),
+  );
+  // La base los trae de mayor a menor saldo.
+  const filas =
+    orden === 'AZ'
+      ? [...visibles].sort((a, b) =>
+          (a.razon_social ?? '').localeCompare(b.razon_social ?? '', 'es'),
+        )
+      : visibles;
   const columnas = useColumnasSaldo(filas, LADOS_PROVEEDOR);
   const nombre = (id: string | null) =>
     (proveedores.data ?? []).find((p) => p.id === id)?.razon_social ?? '';
@@ -104,14 +130,39 @@ export function PaginaCuentasProveedores() {
         titulo="Cuentas corrientes de proveedores"
         acciones={
           <Group gap="sm" wrap="wrap">
+            <ExportarCuentas
+              de="proveedores"
+              encabezados={[
+                'Proveedor',
+                'CUIT',
+                ...columnas.excel.encabezados,
+                'Vencido',
+                'Próximo vencimiento',
+              ]}
+              filas={
+                filas.length === 0
+                  ? []
+                  : [
+                      ...filas.map((f, i) => [
+                        f.razon_social,
+                        f.cuit,
+                        ...columnas.excel.celdas(i),
+                        Number(f.vencido ?? 0),
+                        f.proximo_vencimiento ? fecha(f.proximo_vencimiento) : null,
+                      ]),
+                      ['Total', null, ...columnas.excel.total],
+                    ]
+              }
+            />
             <Button
+              className="no-imprimir"
               leftSection={<IconFileInvoice size={18} />}
               onClick={() => setCargar(true)}
             >
               Cargar factura
             </Button>
             {administra ? (
-              <>
+              <Group gap="sm" className="no-imprimir">
                 <Button
                   variant="default"
                   leftSection={<IconCreditCard size={18} />}
@@ -120,9 +171,10 @@ export function PaginaCuentasProveedores() {
                   Resumen bancario
                 </Button>
                 <BotonesAjuste onElegir={setOtro} />
-              </>
+              </Group>
             ) : null}
             <Button
+              className="no-imprimir"
               variant="default"
               leftSection={<IconPlus size={18} />}
               onClick={() => setNuevo(true)}
@@ -130,6 +182,7 @@ export function PaginaCuentasProveedores() {
               Nuevo proveedor
             </Button>
             <Select
+              className="no-imprimir"
               placeholder="Ir a un proveedor"
               searchable
               w={280}
@@ -162,7 +215,37 @@ export function PaginaCuentasProveedores() {
         </Text>
         <FormularioProveedor onListo={() => setNuevo(false)} />
       </Modal>
+      <Modal
+        opened={enEdicion !== undefined}
+        onClose={() => setEditando(null)}
+        title="Editar proveedor"
+        centered
+        size="lg"
+      >
+        {enEdicion ? (
+          <FormularioProveedor
+            key={enEdicion.id}
+            proveedor={enEdicion}
+            onListo={() => setEditando(null)}
+          />
+        ) : null}
+      </Modal>
       <Stack gap="lg">
+        <Group gap="sm" className="no-imprimir">
+          <Text size="sm" fw={600}>
+            Ordenar
+          </Text>
+          <SegmentedControl
+            size="md"
+            aria-label="Ordenar proveedores"
+            value={orden}
+            onChange={(v) => setOrden(v as 'SALDO' | 'AZ')}
+            data={[
+              { value: 'SALDO', label: 'Mayor deuda' },
+              { value: 'AZ', label: 'De la A a la Z' },
+            ]}
+          />
+        </Group>
         {saldos.isLoading ? (
           <Skeleton h={200} />
         ) : saldos.isError ? (
@@ -177,6 +260,7 @@ export function PaginaCuentasProveedores() {
           </Paper>
         ) : (
           <Paper
+            className="cuentas-listado"
             withBorder
             style={{ borderColor: 'var(--superficie-borde)', overflow: 'hidden' }}
           >
@@ -198,7 +282,36 @@ export function PaginaCuentasProveedores() {
                       onClick={() => abrir(f.proveedor_id)}
                       style={{ cursor: 'pointer' }}
                     >
-                      <Table.Td fw={600}>{f.razon_social}</Table.Td>
+                      <Table.Td fw={600}>
+                        <Group gap={4} wrap="nowrap">
+                          {f.proveedor_id && !eliminados.has(f.proveedor_id) ? (
+                            <Group gap={0} wrap="nowrap" className="no-imprimir">
+                              {puedeEditar ? (
+                                <ActionIcon
+                                  variant="subtle"
+                                  size={44}
+                                  title="Editar proveedor"
+                                  aria-label={`Editar ${f.razon_social ?? ''}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditando(f.proveedor_id);
+                                  }}
+                                >
+                                  <IconPencil size={20} />
+                                </ActionIcon>
+                              ) : null}
+                              <EliminarProveedor
+                                id={f.proveedor_id}
+                                nombre={f.razon_social ?? ''}
+                              />
+                            </Group>
+                          ) : null}
+                          <span>
+                            {f.razon_social}
+                            {eliminados.has(f.proveedor_id ?? '') ? ' (eliminado)' : ''}
+                          </span>
+                        </Group>
+                      </Table.Td>
                       {columnas.celdas(i, f.razon_social ?? '', (e) =>
                         abrir(f.proveedor_id, e),
                       )}
