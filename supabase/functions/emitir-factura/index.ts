@@ -149,6 +149,10 @@ async function manejar(req: Request): Promise<Response> {
     importe?: unknown;
     /** Confirma que es otro pago por el mismo importe. */
     otro_pago?: unknown;
+    /** Venta pagada en el momento: no mueve la cuenta del cliente. */
+    consumidor_final?: unknown;
+    /** De qué depósito sale: va impreso en la factura. */
+    deposito_id?: string;
     nota_credito_de?: string;
     nota_credito_externa?: unknown;
     nota?: unknown;
@@ -184,6 +188,7 @@ async function manejar(req: Request): Promise<Response> {
         entrada.emisor_id === undefined ||
         entrada.importe === undefined)) ||
     malFormado(entrada.emisor_id) ||
+    malFormado(entrada.deposito_id) ||
     malFormado(entrada.nota_credito_de) ||
     malFormado(entrada.reintentar) ||
     (externa !== undefined && !esNotaCreditoExterna(externa, ES_UUID)) ||
@@ -294,6 +299,8 @@ async function manejar(req: Request): Promise<Response> {
                 p_importe: entrada.importe,
                 ...(entrada.fecha && { p_fecha: entrada.fecha }),
                 p_otro_pago: entrada.otro_pago === true,
+                p_consumidor_final: entrada.consumidor_final === true,
+                p_deposito_id: entrada.deposito_id ?? null,
               })
             : entrada.cantidades !== undefined ||
                 entrada.fecha !== undefined ||
@@ -302,10 +309,12 @@ async function manejar(req: Request): Promise<Response> {
                   p_pedido_id: entrada.pedido_id,
                   p_emisor_id: entrada.emisor_id ?? null,
                   p_cantidades: entrada.cantidades ?? null,
+                  p_deposito_id: entrada.deposito_id ?? null,
                   ...(entrada.fecha && { p_fecha: entrada.fecha }),
                   ...(entrada.importe !== undefined && {
                     p_importe: entrada.importe,
                     p_otro_pago: entrada.otro_pago === true,
+                    p_consumidor_final: entrada.consumidor_final === true,
                   }),
                 })
               : await db.rpc('preparar_factura', {

@@ -7,7 +7,7 @@ import type { TutorialDef } from './tipos';
  * vuelve a ver quien ya había visto el anterior.
  */
 export const TUTORIAL_FACTURAR: TutorialDef = {
-  id: 'novedades-facturar-2026-12-30-pago-libre',
+  id: 'novedades-facturar-2026-12-30-consumidor-final',
   titulo: 'Lo nuevo al facturar',
   roles: ['DESPACHO', 'VENTAS', 'ADMINISTRACION', 'GERENCIA', 'GERENCIA_PRODUCCION'],
   abrirEn: '/despacho',
@@ -17,7 +17,7 @@ export const TUTORIAL_FACTURAR: TutorialDef = {
       titulo: 'Qué hace cada comprobante',
       resumen: 'La X es la venta. La A, la B y el recibo son el pago.',
       pasos: [
-        'Factura X: suma la deuda del cliente y baja el stock.',
+        'Factura X: baja el stock y suma la deuda del cliente. A consumidor final no suma deuda.',
         'Factura A o B: baja la deuda. No mueve stock.',
         'Recibo: baja la deuda y sale en PDF, para darle al cliente.',
         'Si vendés solo con B, hacé también la X: si no, el stock no baja.',
@@ -35,22 +35,25 @@ export const TUTORIAL_FACTURAR: TutorialDef = {
       ],
     },
     {
-      titulo: 'Consumidor final (descuenta stock)',
-      resumen: 'Venta de mostrador con Athene: la factura y el stock, juntos.',
+      titulo: 'Consumidor final',
+      resumen: 'Paga en el momento: baja el stock y no suma deuda.',
       pasos: [
-        'Al facturar por Athene, marcá «Consumidor final (descuenta stock)».',
-        'Sin pedido: elegí cliente, depósito y productos. La factura va por el total.',
-        'Desde un pedido: baja todo lo que falta entregar.',
-        'Sale también una X, que es la que baja el stock. No la hagas aparte.',
+        'En la X, con o sin pedido, marcá «Consumidor final: paga en el momento». Sin pedido, el cliente puede quedar vacío.',
+        'Con Athene podés marcar «Consumidor final (descuenta stock)»: salen la factura y la X juntas. Ninguna toca la cuenta del cliente.',
+        'Si la X ya estaba hecha, sin pedido marcá «La X ya está hecha: falta solo la factura».',
+        'Si el pedido salió entero como consumidor final, su factura A o B no baja deuda, y no lleva recibo.',
+        'Las notas de crédito o débito siguen a su factura.',
         'Si ARCA rechaza la factura, el stock ya bajó: tocá «Emitir la factura» para reintentar.',
       ],
     },
     {
-      titulo: 'X sin pedido: elegir el depósito',
+      titulo: 'Elegir el depósito',
       resumen: 'La mercadería puede salir de Fábrica, Berna o Calle 5.',
       pasos: [
-        'Tocá «Emitir factura», arriba, y elegí «Factura X».',
-        'En «Sale del depósito» viene Berna: cambialo si sale de otro.',
+        'Todas las facturas tienen «Sale del depósito», y sale impreso en la hoja.',
+        'El stock baja de ese depósito con la X y con la de consumidor final. En la A o B de un pago es solo para que figure.',
+        'En un pedido viene el depósito del pedido: cambialo si sale de otro. Lo reservado en otro depósito queda libre.',
+        'La A, la B y el recibo de un pago no mueven stock: no lo piden.',
       ],
     },
     {
@@ -68,9 +71,19 @@ export const TUTORIAL_FACTURAR: TutorialDef = {
         'En Despacho, arriba, tocá «Cargar comprobante» y elegí el archivo. Lo usan Ventas, Administración y las gerencias.',
         'Compará cada dato con el comprobante, que queda al lado. Lo que esté mal, corregilo.',
         'Elegí de qué cliente es: puede haber pagado desde la cuenta de otra persona.',
-        'Tocá «Los datos están bien, seguir». Athene: factura por concepto. Nail Show: factura con productos. Pago Fácil: recibo.',
+        'Tocá «Los datos están bien, seguir». Athene: factura por concepto. Nail Show: factura por lo que pagó. Pago Fácil: recibo.',
         'Revisá la factura o el recibo y confirmá. Hasta ahí no se emite nada.',
         'Si lo dejaste por la mitad, está en «Comprobantes de pago»: tocá «Seguir».',
+      ],
+    },
+    {
+      titulo: 'Nail Show: factura por lo que pagó',
+      resumen: 'Desde «Cargar comprobante», sale por el pago y no por todo el pedido.',
+      pasos: [
+        'El concepto dice «PAGO A CUENTA DE MERCADERÍA, PEDIDO V-…».',
+        'Si pagó justo el total, sale con los productos.',
+        'Podés hacer una por cada pago. Lo que falta del pedido también va por importe.',
+        'Los productos del pedido tienen que estar habilitados para Nail Show, como antes.',
       ],
     },
     {
@@ -79,7 +92,10 @@ export const TUTORIAL_FACTURAR: TutorialDef = {
       pasos: [
         'En la fila del pedido tocá «Emitir factura» y elegí «Factura A, B o recibo».',
         'Al lado de Nail Show y Athene, tocá «Recibo».',
-        'Poné cuánto pagó: ves cuánto debía y cuánto queda. Tocá «Cargar recibo».',
+        'Poné cuánto pagó: ves cuánto debía y cuánto queda.',
+        'Elegí el tipo de cobro: Transferencia (la más común, también a Pago Fácil), Depósito (efectivo depositado en el banco en nuestra cuenta) o Efectivo pesos.',
+        'Si es un depósito, conviene hacerlo desde «Cargar comprobante», con la foto del papel.',
+        'Tocá «Cargar recibo». El tipo de cobro sale impreso y se ve en la cuenta.',
         'Si el pago es de antes del saldo inicial, la app te pide confirmar que ese saldo no lo tenía descontado.',
         'Por un mismo pago va una sola cosa: recibo, cobro, o factura A o B.',
         'Si te equivocaste, Administración o Ventas lo anula en la cuenta del cliente.',

@@ -456,46 +456,74 @@ export interface RenglonFacturaX {
   bonificacion: number;
 }
 
-export type EmisionFacturaX =
-  | {
-      pedidoId: string;
-      cantidades: Record<string, number>;
-      /** Solo si se cambiaron: si no, van los precios del pedido. */
-      descuentos?: { general: number; porProducto: Record<string, number> };
-    }
-  | {
-      /** De un pedido, con productos agregados, quitados o de regalo. */
-      pedidoId: string;
-      bonificacionGeneral: number;
-      renglones: RenglonFacturaX[];
-    }
-  | {
-      canal: Canal;
-      /** De dónde sale. Sin él, Berna. */
-      depositoId: string | null;
-      clienteId: string | null;
-      cliente: string;
-      condicionVenta: string;
-      /** De toda la factura, aparte de la de cada producto. */
-      bonificacionGeneral: number;
-      renglones: RenglonFacturaX[];
-    };
+interface SalidaX {
+  /** De dónde sale. Sin él, el del pedido; sin pedido, Berna. */
+  depositoId?: string | null;
+  /** Se pagó en el momento: no suma deuda (D-consumidor-final-1). */
+  consumidorFinal?: boolean;
+}
+
+export type EmisionFacturaX = SalidaX &
+  (
+    | {
+        pedidoId: string;
+        cantidades: Record<string, number>;
+        /** Solo si se cambiaron: si no, van los precios del pedido. */
+        descuentos?: { general: number; porProducto: Record<string, number> };
+      }
+    | {
+        /** De un pedido, con productos agregados, quitados o de regalo. */
+        pedidoId: string;
+        bonificacionGeneral: number;
+        renglones: RenglonFacturaX[];
+      }
+    | {
+        canal: Canal;
+        clienteId: string | null;
+        cliente: string;
+        condicionVenta: string;
+        /** De toda la factura, aparte de la de cada producto. */
+        bonificacionGeneral: number;
+        renglones: RenglonFacturaX[];
+      }
+  );
+
+/** true: el pedido va a consumidor final; false: a la cuenta; null: sin definir. */
+export function usePedidoConsumidorFinal(pedidoId: string | null) {
+  return useQuery({
+    queryKey: ['facturas-x', 'consumidor-final', pedidoId],
+    enabled: !!pedidoId,
+    queryFn: async () => {
+      const { data, error } = await comercial().rpc('fn_pedido_consumidor_final', {
+        p_pedido_id: pedidoId!,
+      });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
 
 /** Emite una X: la base la numera, la carga y baja el stock. No va a ARCA. */
 export function useEmitirFacturaX() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (a: EmisionFacturaX) => {
+      const salida = {
+        ...(a.depositoId ? { p_deposito_id: a.depositoId } : {}),
+        ...(a.consumidorFinal ? { p_consumidor_final: true } : {}),
+      };
       const { data, error } = await comercial().rpc(
         'emitir_factura_x',
         'pedidoId' in a && 'renglones' in a
           ? {
+              ...salida,
               p_pedido_id: a.pedidoId,
               p_bonificacion_general: a.bonificacionGeneral,
               p_renglones: a.renglones as unknown as Json,
             }
           : 'pedidoId' in a
             ? {
+                ...salida,
                 p_pedido_id: a.pedidoId,
                 p_cantidades: a.cantidades,
                 ...(a.descuentos
@@ -506,9 +534,9 @@ export function useEmitirFacturaX() {
                   : {}),
               }
             : {
+                ...salida,
                 p_canal: a.canal,
                 ...(a.clienteId ? { p_cliente_id: a.clienteId } : {}),
-                ...(a.depositoId ? { p_deposito_id: a.depositoId } : {}),
                 p_cliente: a.cliente,
                 p_condicion_venta: a.condicionVenta,
                 p_bonificacion_general: a.bonificacionGeneral,
@@ -592,7 +620,7 @@ export function useFacturaXParaImprimir(id: string | undefined) {
       const { data, error } = await comercial()
         .from('facturas_x')
         .select(
-          'id, tipo, numero, fecha, total, canal, comprobante, deposito_id, pedido:pedido_id(numero), concepto, motivo, anulada_en, asociada:factura_x_asociada_id(tipo, numero, fecha, comprobante), renglones:facturas_x_renglones(*), emitida:facturas_x_emitidas!inner(factura_id, receptor_datos, condicion_venta, emisor_datos, bonificacion_general_pct, renglones_impresos)',
+          'id, tipo, numero, fecha, total, canal, comprobante, deposito_id, pedido:pedido_id(numero), concepto, motivo, anulada_en, asociada:factura_x_asociada_id(tipo, numero, fecha, comprobante), renglones:facturas_x_renglones(*), emitida:facturas_x_emitidas!inner(factura_id, receptor_datos, condicion_venta, emisor_datos, bonificacion_general_pct, renglones_impresos), consumidor_final',
         )
         .eq('id', id!)
         .maybeSingle();

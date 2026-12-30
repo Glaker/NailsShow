@@ -32,6 +32,7 @@ import { useEmitirFacturaX, type EmisionFacturaX } from '@/lib/consultasDespacho
 import { fecha as textoFecha, fechaISO } from '@/lib/formato';
 import { ConteoNegativos } from './ConteoNegativos';
 import { Lineas } from './LineasFactura';
+import { ElegirDeposito, useDepositoSalida } from './OpcionesSalida';
 
 /** Athene factura por concepto; lo decide la base (D-factura-concepto-1). */
 const CUIT_ATHENE = '30717978575';
@@ -45,7 +46,7 @@ const ANONIMO = 'ANONIMO';
  * Un pago que no es de un pedido (D-pago-sin-pedido-1): el cliente paga de más o
  * antes de pedir. Va a su cuenta con factura por el importe o con recibo.
  * Con «Consumidor final» es una venta de mostrador: además de la factura de
- * Athene sale la X, que baja el stock, y la deuda queda en cero.
+ * Athene sale la X, que baja el stock, y ninguna de las dos mueve la cuenta.
  */
 export function PagoSinPedido({ alTerminar }: { alTerminar: () => void }) {
   const clientes = useClientes();
@@ -58,6 +59,9 @@ export function PagoSinPedido({ alTerminar }: { alTerminar: () => void }) {
   const [elegido, setElegido] = useState<string | null>(null);
   const [empresa, setEmpresa] = useState<string | null>(null);
   const [mostrador, setMostrador] = useState(false);
+  const [xHecha, setXHecha] = useState(false);
+  const [deposito, setDeposito] = useState<string | null>(null);
+  const salida = useDepositoSalida(deposito, 'BER');
   const [importe, setImporte] = useState<number | string>('');
   const [otroPago, setOtroPago] = useState(false);
   const dia = new Date();
@@ -102,7 +106,8 @@ export function PagoSinPedido({ alTerminar }: { alTerminar: () => void }) {
   const cliente = activos.find((c) => c.id === elegido);
   const emisor = emisores.data.find((e) => e.id === empresa);
   const athene = emisor?.cuit_emisor === CUIT_ATHENE;
-  const conStock = athene && mostrador;
+  const final = athene && mostrador;
+  const conStock = final && !xHecha;
   const pendiente = conStock ? null : (enCurso.data ?? null);
   const pago = pendiente ? Number(pendiente.importe_total) : Number(importe) || 0;
   const debe = Number(saldos.data?.find((s) => s.cliente_id === elegido)?.saldo_x ?? 0);
@@ -116,9 +121,10 @@ export function PagoSinPedido({ alTerminar }: { alTerminar: () => void }) {
     emitir.isError && mensajeError(emitir.error).includes('Si es otro pago');
   const quien = cliente?.razon_social ?? 'Consumidor final';
 
-  const facturar = (clienteId: string, total: number) =>
+  const facturar = (clienteId: string, total: number, deposito = salida.id) =>
     emitir.mutate({
       clienteId,
+      depositoId: deposito,
       emisorId:
         (pendiente &&
           emisores.data.find((e) => e.cuit_emisor === pendiente.cuit_emisor)?.id) ??
@@ -126,6 +132,7 @@ export function PagoSinPedido({ alTerminar }: { alTerminar: () => void }) {
       importe: total,
       fecha,
       ...(otroPago && { otroPago: true }),
+      ...(final && { consumidorFinal: true }),
     });
   /** La X primero: si el stock no se puede mover, no sale una factura real. */
   const vender = async (e: EmisionFacturaX, clienteId: string | null) => {
@@ -151,7 +158,9 @@ export function PagoSinPedido({ alTerminar }: { alTerminar: () => void }) {
         ).id;
       setElegido(id);
       const hecha = await emitirX.mutateAsync({ ...e, clienteId: id });
-      facturar(id, hecha.total);
+      // El mismo depósito de la X, también si hay que reintentar.
+      setDeposito(e.depositoId ?? null);
+      facturar(id, hecha.total, e.depositoId ?? null);
     } catch {
       /* El aviso ya lo dio la consulta que falló. */
     }
@@ -277,6 +286,15 @@ export function PagoSinPedido({ alTerminar }: { alTerminar: () => void }) {
           }}
         />
       ) : null}
+      {final ? (
+        <Checkbox
+          size="md"
+          label="La X ya está hecha: falta solo la factura"
+          checked={xHecha}
+          disabled={ocupado}
+          onChange={(e) => setXHecha(e.currentTarget.checked)}
+        />
+      ) : null}
       <Select
         size="md"
         label="Cliente"
@@ -333,7 +351,7 @@ export function PagoSinPedido({ alTerminar }: { alTerminar: () => void }) {
               para={{ id: cliente?.id ?? '', nombre: quien }}
               inicial={{ canal: 'MINORISTA', cliente: '', condicion: null, lineas: [] }}
               enviando={ocupado}
-              nota="Baja el stock y sale la factura por el total. No queda deuda."
+              nota="Baja el stock y sale la factura por el total. No toca la cuenta del cliente."
               texto={`Emitir factura ${clase} y descontar stock`}
               enviar={(e, total) =>
                 confirmar(total, () => void vender(e, cliente?.id ?? null))
@@ -372,7 +390,15 @@ export function PagoSinPedido({ alTerminar }: { alTerminar: () => void }) {
                   onChange={setImporte}
                 />
               )}
-              {cliente && saldos.isSuccess ? (
+              {emisor && !pendiente ? (
+                <ElegirDeposito
+                  salida={salida}
+                  alElegir={setDeposito}
+                  deshabilitado={ocupado}
+                  detalle="Sale en la factura. El stock lo baja la X."
+                />
+              ) : null}
+              {cliente && saldos.isSuccess && !final ? (
                 <Text size="sm">
                   Deuda de {cliente.razon_social}: <b>{saldoTexto(debe)}</b>
                   {pago > 0 ? (
@@ -399,8 +425,11 @@ export function PagoSinPedido({ alTerminar }: { alTerminar: () => void }) {
                   {athene
                     ? 'PRODUCTOS DE BELLEZA PARA UÑAS'
                     : 'ANTICIPO A CUENTA DE MERCADERÍA'}
-                  . Baja la deuda o deja saldo a favor, y no mueve stock. Por el mismo
-                  pago no hagas además otra factura ni un recibo.
+                  .{' '}
+                  {final
+                    ? 'Es a consumidor final: no toca la cuenta del cliente ni el stock.'
+                    : 'Baja la deuda o deja saldo a favor, y no mueve stock.'}{' '}
+                  Por el mismo pago no hagas además otra factura ni un recibo.
                 </Text>
               ) : null}
               {resultado}

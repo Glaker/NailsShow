@@ -28,6 +28,16 @@ export const MEDIOS_PAGO: { value: MedioPago; label: string }[] = [
   { value: 'OTRO', label: 'Otro' },
 ];
 
+/** Cómo se cobró un recibo (D-tipo-de-cobro-1). */
+export const TIPOS_COBRO = [
+  { value: 'TRANSFERENCIA', label: 'Transferencia', detalle: 'También a Pago Fácil' },
+  { value: 'DEPOSITO', label: 'Depósito', detalle: 'Efectivo, en el banco' },
+  { value: 'EFECTIVO', label: 'Efectivo pesos', detalle: 'Pagó en mano' },
+] as const satisfies { value: MedioPago; label: string; detalle: string }[];
+export type TipoCobro = (typeof TIPOS_COBRO)[number]['value'];
+export const nombreTipoCobro = (m: string | null) =>
+  TIPOS_COBRO.find((t) => t.value === m)?.label;
+
 export type TipoCuentaFondos = Database['comercial']['Enums']['tipo_cuenta_fondos_enum'];
 
 export type SaldoFondos = Vistas['v_saldos_fondos']['Row'];
@@ -702,10 +712,12 @@ export function useRegistrarRecibo() {
       importe: number;
       fecha: string;
       detalle: string;
+      tipo: TipoCobro;
       /** Anterior al saldo inicial, que no lo tenía descontado. */
       fueraDelSaldo?: boolean;
     }) => {
       const extra = {
+        p_medio: r.tipo,
         ...(r.detalle.trim() && { p_observacion: r.detalle.trim() }),
         ...(r.fueraDelSaldo && { p_fuera_del_saldo: true }),
       };
@@ -742,7 +754,7 @@ export function useReciboParaImprimir(id: string | undefined) {
       const { data, error } = await comercial()
         .from('cobros_cliente')
         .select(
-          'id, fecha, importe, observacion, numero_recibo, receptor_datos, emisor_datos, anulado_en, cuenta_id, pedido:pedido_id(numero), cliente:cliente_id(razon_social, condicion_iva, tipo_documento, numero_documento, domicilio, localidad, provincia)',
+          'id, fecha, importe, medio, observacion, numero_recibo, receptor_datos, emisor_datos, anulado_en, cuenta_id, pedido:pedido_id(numero), cliente:cliente_id(razon_social, condicion_iva, tipo_documento, numero_documento, domicilio, localidad, provincia)',
         )
         .eq('id', id!)
         .is('cuenta_id', null)

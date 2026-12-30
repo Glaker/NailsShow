@@ -39,7 +39,7 @@ export const DESTINOS: Record<
   },
   NAIL_SHOW: {
     nombre: 'Nail Show',
-    documento: 'Factura con productos',
+    documento: 'Factura por lo que pagó',
     cuit: '30715187821',
   },
   PAGO_FACIL: { nombre: 'Pago Fácil', documento: 'Recibo', cuit: null },

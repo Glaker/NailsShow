@@ -5,6 +5,7 @@ import {
   Checkbox,
   Group,
   NumberInput,
+  SimpleGrid,
   Stack,
   Text,
   TextInput,
@@ -14,11 +15,13 @@ import { IconPrinter } from '@tabler/icons-react';
 import { fechaISO, fecha as textoFecha } from '@/lib/formato';
 import { mensajeError } from '@/lib/consultas';
 import {
+  TIPOS_COBRO,
   pesos,
   saldoTexto,
   useArranqueCuenta,
   useRegistrarRecibo,
   useSaldosClientes,
+  type TipoCobro,
 } from '@/lib/consultasAdministracion';
 import { VerRecibo } from './ReciboImpreso';
 
@@ -55,6 +58,7 @@ export function Recibo({
   const [fecha, setFecha] = useState(pago?.fecha ?? hoy);
   const [detalle, setDetalle] = useState(pago?.detalle ?? '');
   const [noEstaba, setNoEstaba] = useState(false);
+  const [tipo, setTipo] = useState<TipoCobro | null>(null);
 
   if (registrar.data)
     return (
@@ -95,11 +99,13 @@ export function Recibo({
   const falta =
     van <= 0
       ? 'Poné cuánto pagó el cliente.'
-      : !fecha || fecha > hoy
-        ? 'La fecha no puede ser futura.'
-        : antes && !noEstaba
-          ? 'Confirmá que el saldo inicial no lo tenía descontado.'
-          : null;
+      : !tipo
+        ? 'Elegí el tipo de cobro.'
+        : !fecha || fecha > hoy
+          ? 'La fecha no puede ser futura.'
+          : antes && !noEstaba
+            ? 'Confirmá que el saldo inicial no lo tenía descontado.'
+            : null;
   return (
     <Stack gap="md">
       <NumberInput
@@ -128,6 +134,38 @@ export function Recibo({
           ) : null}
         </Text>
       ) : null}
+      <Stack gap={6} role="group" aria-label="Tipo de cobro">
+        <Text size="sm" fw={600}>
+          Tipo de cobro
+        </Text>
+        <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="xs">
+          {TIPOS_COBRO.map((t) => (
+            <Button
+              key={t.value}
+              h="auto"
+              py="xs"
+              px="xs"
+              variant={tipo === t.value ? 'filled' : 'default'}
+              aria-pressed={tipo === t.value}
+              disabled={registrar.isPending}
+              onClick={() => setTipo(t.value)}
+            >
+              <Stack gap={0} align="center">
+                <Text fw={700}>{t.label}</Text>
+                <Text size="xs" style={{ whiteSpace: 'normal' }}>
+                  {t.detalle}
+                </Text>
+              </Stack>
+            </Button>
+          ))}
+        </SimpleGrid>
+        {tipo === 'DEPOSITO' && !pago ? (
+          <Text size="sm" c="estadoEnAnalisis">
+            Si tenés la foto del papel del banco, hacelo desde «Cargar comprobante», en
+            Despacho: queda guardada con el recibo.
+          </Text>
+        ) : null}
+      </Stack>
       <Group grow align="flex-start">
         <TextInput
           type="date"
@@ -183,6 +221,7 @@ export function Recibo({
               importe: van,
               fecha,
               detalle,
+              tipo: tipo!,
               fueraDelSaldo: antes && noEstaba,
               ...(pago && { comprobanteId: pago.comprobanteId }),
             })

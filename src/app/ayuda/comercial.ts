@@ -4,11 +4,11 @@ const NADA_SE_BORRA =
   'Nada se borra: si algo se cargó mal, se corrige con otro registro que lo anula.';
 
 const EMITIR_X_PEDIDO =
-  '«Emitir factura», en la fila del pedido: elegí «Factura X» si sale mercadería (suma la deuda y baja el stock), o «Factura A, B o recibo» si el cliente pagó (baja la deuda y no mueve stock). En la X, si algo no sale o sale menos, cambiá la cantidad en «Facturar». Si el descuento cambió, corregí el «% Bonif.» de cada producto y la «Bonificación general %». Para sumar un producto, cambiar uno por otro o mandar un regalo sin cobrar (el ícono de regalo): «Agregar, cambiar o regalar productos». Con la X el stock baja por lo que dice la X y el pedido queda despachado.';
+  '«Emitir factura», en la fila del pedido: elegí «Factura X» si sale mercadería (suma la deuda y baja el stock), o «Factura A, B o recibo» si el cliente pagó (baja la deuda y no mueve stock). En la X, si algo no sale o sale menos, cambiá la cantidad en «Facturar». Si el descuento cambió, corregí el «% Bonif.» de cada producto y la «Bonificación general %». Para sumar un producto, cambiar uno por otro o mandar un regalo sin cobrar (el ícono de regalo): «Agregar, cambiar o regalar productos». Con la X el stock baja por lo que dice la X y el pedido queda despachado. En «Sale del depósito» viene el del pedido; si sale de otro, lo reservado queda libre. Si paga en el momento, marcá «Consumidor final: paga en el momento»: baja el stock y no suma deuda; si el pedido salió entero así, su A o B no baja deuda y no lleva recibo.';
 const CAMBIO_CLIENTE =
   'Si la empresa no puede facturar algún producto del pedido, en la A o B aparece una opción por el mismo importe, que podés cambiar: «Consultar al cliente» la guarda. Si dice que no, «Rechazado por el cliente» y sale otra; con «Confirmado por el cliente» se habilita la factura. Lo confirmado es lo que se entrega y baja del stock con la X; el pedido queda como lo pidió.';
 const EMITIR_X_SIN_PEDIDO =
-  '«Emitir factura» (arriba), para una X sin pedido: elegí «Factura X», el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y su bonificación, poné la «Bonificación general %» si hay, y tocá «Emitir y descontar stock». En «Sale del depósito» elegís Fábrica, Berna o Calle 5; viene Berna.';
+  '«Emitir factura» (arriba), para una X sin pedido: elegí «Factura X», el canal y el cliente (del padrón o escrito), agregá los productos con cantidad, precio con IVA y su bonificación, poné la «Bonificación general %» si hay, y tocá «Emitir y descontar stock». En «Sale del depósito» elegís Fábrica, Berna o Calle 5; viene Berna. Con «Consumidor final: paga en el momento» no suma deuda y el cliente puede quedar vacío.';
 const CARGAR_PDF =
   'Si la factura ya está hecha afuera: «Cargar factura» (arriba) o «Cargar PDF» en la fila del pedido. Elegí el PDF y el canal.';
 const VER_Y_ANULAR =
@@ -16,13 +16,13 @@ const VER_Y_ANULAR =
 const EMITIR_DESDE_PEDIDO =
   'En el pedido, sección «Factura», «Emitir factura»: elegí «Factura X» si sale mercadería, o «Factura A, B o recibo» si el cliente pagó, y corregí las cantidades.';
 const RECIBO =
-  'Recibo: en «Factura A, B o recibo» tocá la pestaña «Recibo», poné cuánto pagó el cliente y tocá «Cargar recibo». Si el pago es anterior al saldo inicial, marcá que ese saldo no lo tenía descontado. Baja la deuda y sale en PDF para el cliente («Ver / imprimir»); no mueve stock ni Tesorería. No cargues un recibo y además una A o B (o un cobro) por el mismo pago.';
+  'Recibo: en «Factura A, B o recibo» tocá la pestaña «Recibo», poné cuánto pagó el cliente, elegí el tipo de cobro y tocá «Cargar recibo». Los tipos son Transferencia (la más común, también a Pago Fácil), Depósito (efectivo depositado en el banco en nuestra cuenta; conviene hacerlo desde «Cargar comprobante», con la foto del papel) y Efectivo pesos; sale impreso y se ve en la cuenta. Si el pago es anterior al saldo inicial, marcá que ese saldo no lo tenía descontado. Baja la deuda y sale en PDF para el cliente («Ver / imprimir»); no mueve stock ni Tesorería. No cargues un recibo y además una A o B (o un cobro) por el mismo pago.';
 
 const PAGO_SIN_PEDIDO =
-  'Pago que no es de un pedido (el cliente paga de más o antes de pedir): «Emitir factura», arriba, «Factura A, B o recibo». Elegí Athene, Nail Show o «Recibo», el cliente y cuánto pagó. Baja su deuda o le deja saldo a favor. Nail Show lo factura como anticipo, así que solo si el cliente no debe nada. Venta de mostrador por Athene: marcá «Consumidor final (descuenta stock)», elegí depósito y productos, y sale la factura y baja el stock.';
+  'Pago que no es de un pedido (el cliente paga de más o antes de pedir): «Emitir factura», arriba, «Factura A, B o recibo». Elegí Athene, Nail Show o «Recibo», el cliente y cuánto pagó. Baja su deuda o le deja saldo a favor. Nail Show lo factura como anticipo, así que solo si el cliente no debe nada. Venta de mostrador por Athene: marcá «Consumidor final (descuenta stock)», elegí depósito y productos, y sale la factura y baja el stock sin tocar la cuenta del cliente. Si la X ya está hecha, marcá «La X ya está hecha: falta solo la factura». En toda A o B elegís «Sale del depósito», que va impreso en la hoja.';
 
 const COMPROBANTE =
-  '«Cargar comprobante», arriba: adjuntá la captura, el PDF o la foto del ticket con que pagó el cliente. El sistema lee los datos y vos los comparás y corregís: en qué cuenta entró, de qué cliente es (puede haber pagado otra persona), el pedido, el importe y la fecha. Si entró en Athene sigue con la factura por concepto; en Nail Show, con la factura con productos; en Pago Fácil, con el recibo. No se emite nada hasta que lo confirmás. En «Comprobantes de pago» quedan todos, y con «Seguir» terminás el que quedó a medias.';
+  '«Cargar comprobante», arriba: adjuntá la captura, el PDF o la foto del ticket con que pagó el cliente. El sistema lee los datos y vos los comparás y corregís: en qué cuenta entró, de qué cliente es (puede haber pagado otra persona), el pedido, el importe y la fecha. Si entró en Athene sigue con la factura por concepto; en Nail Show, con la factura por lo que pagó («PAGO A CUENTA DE MERCADERÍA, PEDIDO V-…»; con los productos si pagó justo el total; una por cada pago, y lo que falta del pedido también va por importe. Los productos tienen que estar habilitados para Nail Show); en Pago Fácil, con el recibo. No se emite nada hasta que lo confirmás. En «Comprobantes de pago» quedan todos, y con «Seguir» terminás el que quedó a medias.';
 
 const NOTAS =
   '«Nota de crédito o débito»: elegí por qué. Crédito: devolvió mercadería útil (vuelve al stock), fallada (no vuelve) o ajuste de precio. Débito: intereses, diferencia de precio, cheque rechazado o gastos, o flete.';
@@ -118,7 +118,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
 
   '/despacho': {
     queEs:
-      'Acá se registra lo que salió de verdad. La factura X suma la deuda y baja el stock; la A y la B bajan la deuda y no mueven stock; el recibo solo baja la deuda. Una J o una C cargada también baja el stock. La factura X se puede emitir desde la app: se numera 00101-…, no va a ARCA y dice «Documento no válido como factura». «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas.',
+      'Acá se registra lo que salió de verdad. La factura X suma la deuda (salvo a consumidor final) y baja el stock; la A y la B bajan la deuda y no mueven stock; el recibo solo baja la deuda. Una J o una C cargada también baja el stock. La factura X se puede emitir desde la app: se numera 00101-…, no va a ARCA y dice «Documento no válido como factura». «Para despachar» lista los pedidos que Ventas aprobó; «Pedidos despachados», los que ya salieron; «Facturas cargadas», todas las facturas.',
     porRol: {
       DESPACHO: [
         EMITIR_X_PEDIDO,
@@ -463,7 +463,7 @@ export const AYUDA_COMERCIAL: MapaAyuda = {
 
   '/cuentas-clientes': {
     queEs:
-      'Lo que nos debe cada cliente en cada empresa (Nail Show, Athene y Virginia, que es la X), con el total. Lo que tiene a favor va aparte. Tocá un saldo para abrir la ventana con el gráfico por empresa y de dónde sale. Las A/B, además, hace cuánto se deben: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas, recibos y cobros. La X suma la deuda; la A y la B de una venta, los recibos y los cobros la bajan, en la cuenta de Virginia (X).',
+      'Lo que nos debe cada cliente en cada empresa (Nail Show, Athene y Virginia, que es la X), con el total. Lo que tiene a favor va aparte. Tocá un saldo para abrir la ventana con el gráfico por empresa y de dónde sale. Las A/B, además, hace cuánto se deben: hasta 30 días, 31 a 60, 61 a 90 y más de 90 (en rojo), y lo cobrado sin imputar a una factura. Al abrir uno se ven sus facturas, notas, recibos y cobros. La X suma la deuda (la de consumidor final no); la A y la B de una venta, los recibos y los cobros la bajan, en la cuenta de Virginia (X).',
     porRol: {
       ADMINISTRACION: [
         'Tocá un cliente, o usá «Ir a un cliente», para ver su cuenta; filtrá por período con «Desde» y «Hasta».',

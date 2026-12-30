@@ -34,6 +34,7 @@ import {
 } from '@/lib/consultasFacturacion';
 import {
   MEDIOS_PAGO,
+  nombreTipoCobro,
   pesos,
   periodoCuenta,
   saldoCorrido,
@@ -366,7 +367,9 @@ function FichaCliente({
                       {m.movimiento === 'COBRO'
                         ? `Cobro · ${(m.detalle_tipo ?? '').toLowerCase()}`
                         : m.movimiento === 'RECIBO'
-                          ? 'Recibo'
+                          ? ['Recibo', nombreTipoCobro(m.detalle_tipo)]
+                              .filter(Boolean)
+                              .join(' · ')
                           : m.movimiento === 'SALDO_INICIAL'
                             ? 'Saldo inicial'
                             : m.movimiento === 'PASO_A_ARCA'
