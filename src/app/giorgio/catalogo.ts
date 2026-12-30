@@ -51,6 +51,7 @@ export const SUBRUTAS_EXCLUIDAS = [
   '/cotizaciones/:id/pdf',
   '/facturas/:id/imprimir',
   '/facturas-x/:id/imprimir',
+  '/recibos/:id/imprimir',
   '/recibos-sueldo/:empleadoId/:mes',
 ];
 

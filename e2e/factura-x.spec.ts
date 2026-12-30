@@ -396,7 +396,10 @@ async function abrir(
         json: { factura_id: 'n1', numero: '00101-00000001', total: 1210 },
       });
     }
-    const filas = tablas[nombre] ?? [];
+    const pedida = url.searchParams.get('id')?.replace(/^eq\./, '');
+    const filas = (tablas[nombre] ?? []).filter(
+      (f) => nombre !== 'depositos' || !pedida || (f as { id: string }).id === pedida,
+    );
     return route.fulfill({ json: una ? (filas[0] ?? null) : filas });
   });
   await page.goto(ruta);
@@ -1128,20 +1131,22 @@ for (const ancho of [390, 1280])
     page,
   }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
-    let arca: unknown;
+    let arca: unknown = null;
     const { modal } = await abrirPago(page, '30717978575', {
       'emitir-factura': (b: unknown) => ((arca = b), AUTORIZADA),
-      facturas: (b: unknown) => (b ? null : AUTORIZADA),
+      // Antes de emitir no hay ninguna en curso; después, la autorizada.
+      facturas: () => (arca ? AUTORIZADA : []),
     });
     await modal.getByRole('button', { name: 'EMISOR DE PRUEBA S.R.L.' }).click();
     await elegirCliente(page, modal, 'Comercio de prueba');
     await captura(page, `pago-libre-${ancho}`);
-    // El simulado contesta la factura también a «¿hay una en curso?».
-    await modal.getByRole('button', { name: 'Reintentar' }).click();
+    await modal.getByLabel('¿Cuánto pagó el cliente?').fill('500000');
+    await modal.getByRole('button', { name: 'Emitir factura A', exact: true }).click();
+    await page.getByRole('button', { name: 'Sí, emitir' }).click();
     await expect(modal.getByText('Factura A autorizada')).toBeVisible();
     await expect(modal.getByText('PRODUCTOS DE BELLEZA PARA UÑAS')).toBeVisible();
     await captura(page, `pago-libre-factura-${ancho}`);
-    expect(arca).toMatchObject({ cliente_id: 'c1', emisor_id: 'e1' });
+    expect(arca).toMatchObject({ cliente_id: 'c1', emisor_id: 'e1', importe: 500000 });
   });
 
 test('pago sin pedido: manda cliente, empresa e importe', async ({ page }) => {
